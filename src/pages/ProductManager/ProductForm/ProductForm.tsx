@@ -57,7 +57,7 @@ import {
 import { AuctionFields } from "../../../seller/AuctionFields";
 import { auctionTermsOf } from "../../../auctions/rules";
 import { VariantsEditor, type RemovedItem } from "../../../variants/VariantsEditor";
-import { itemExtraCoins, variantPriceUnit } from "../../../variants/drafts";
+import { everyItemAtProductPrice, formItems, itemExtraCoins, variantPriceUnit } from "../../../variants/drafts";
 import { joinDescription, splitDescription } from "../../../richtext/embeds";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import { usePointerReorder } from "../../../hooks/usePointerReorder";
@@ -202,6 +202,10 @@ export const ProductForm = ({
   const itemUnit = variantPriceUnit(values, pricing);
   const qortText = (values.prices.QORT ?? "").trim();
   const basePrice = fiat !== null ? (values.fiat ?? "") : qortText ? (itemUnit === "QORT" ? qortText : `${qortText} QORT`) : "";
+  // Use for every item: offered while it would change an item's price.
+  const itemsCount = values.variants ? formItems(values.variants).length : 0;
+  const canPriceEveryItem =
+    !!values.variants && JSON.stringify(everyItemAtProductPrice(values.variants, values, coins, pricing).rows) !== JSON.stringify(values.variants.rows);
 
   const removeImage = (index: number) => onChange((prev) => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
   const makeMain = (index: number) =>
@@ -587,6 +591,22 @@ export const ProductForm = ({
               );
             })}
           </>
+        )}
+        {/* In variants each item has its own price (Variants, below): this price is only theirs when the seller says so. */}
+        {values.sale !== "auction" && values.variants && itemsCount > 0 && (
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+            <Typography variant="body2" color="text.secondary" sx={{ flex: "1 1 220px" }}>
+              Each item has its own price, under Variants. The price here is for new items and any left empty.
+            </Typography>
+            <Button
+              variant="outlined"
+              onClick={() => onChange((prev) => (prev.variants ? { ...prev, variants: everyItemAtProductPrice(prev.variants, prev, coins, pricing) } : prev))}
+              disabled={!canPriceEveryItem}
+              sx={{ minHeight: 44 }}
+            >
+              Use for every item
+            </Button>
+          </Box>
         )}
       </Box>
       <Box component="section" aria-labelledby={descriptionLabel} sx={[panelSx, { gridColumn: "1 / -1" }]}>

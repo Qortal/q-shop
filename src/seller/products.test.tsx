@@ -1140,6 +1140,49 @@ describe("editing a product in variants", () => {
     // Taken out: retired, out of the group, as it was otherwise.
     expect([orange.title, orange.status, orange.isUpdate, orange.variant]).toEqual(["Glasses — Round / Orange", "RETIRED", true, undefined]);
   });
+
+  it("shows each item's own price; the product's price reaches them only by Use for every item (Simon, 2026-12-10)", async () => {
+    installVisibleIntersectionObserver();
+    stubNode();
+    const g = glasses();
+    const store = createAppStore();
+    store.dispatch(addUser({ address: SELLER_ADDRESS, publicKey: SELLER_PK, name: SELLER }));
+    store.dispatch(setCurrentStore({ ...viewedStore, owner: SELLER }));
+    store.dispatch(setDataContainer(g.index));
+    installQortalMock({ FETCH_QDN_RESOURCE: async (req: any) => structuredClone(req.identifier === g.CAT2 ? g.cat2 : g.cat1) });
+    renderWithProviders(
+      <Routes>
+        <Route path="/product-manager/:store" element={<ProductManager />} />
+      </Routes>,
+      { store, initialEntries: [`/product-manager/${STORE_ID}?tab=products`] }
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /^Edit Glasses — Square \/ Pale\b/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit product" });
+    const variants = await within(dialog).findByRole("region", { name: "Variants" });
+    const price = within(dialog).getByRole("region", { name: "Price" });
+    const itemPrice = (item: string) => within(variants).getByRole("textbox", { name: `Price of ${item} in QORT` });
+    const shown = () => ["Round / Pale", "Round / Orange", "Square / Pale"].map((item) => (itemPrice(item) as HTMLInputElement).value);
+    // Every item's field holds its price, those priced like the first one's too.
+    expect(shown()).toEqual(["10", "12", "10"]);
+    expect(price).toHaveTextContent("Each item has its own price, under Variants.");
+    // Offered while it would change an item: Round / Orange is at 12.
+    const useForEvery = within(price).getByRole("button", { name: "Use for every item" });
+    expect(useForEvery).toBeEnabled();
+
+    // A new price under Price changes no item's field…
+    fireEvent.change(within(price).getByRole("textbox", { name: /^Price in QORT/ }), { target: { value: "20" } });
+    expect(shown()).toEqual(["10", "12", "10"]);
+    // …until the seller gives it to every item; then one item's own price.
+    fireEvent.click(useForEvery);
+    expect(shown()).toEqual(["20", "20", "20"]);
+    expect(useForEvery).toBeDisabled();
+    fireEvent.change(itemPrice("Square / Pale"), { target: { value: "15" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save to drafts" }));
+
+    await waitFor(() => expect(Object.keys(store.getState().global.productsToSave)).toHaveLength(3));
+    const saved = store.getState().global.productsToSave as Record<string, any>;
+    expect(g.products.map((p) => saved[p.id].price[0].value)).toEqual([20, 20, 15]);
+  });
 });
 
 describe("variants in a shop that prices in a currency", () => {
