@@ -265,11 +265,35 @@ function itemValues(
 type Base = Record<string, any> & { id: string };
 
 /**
+ * Every item at the product's price (the form's Price): its price in the
+ * items' unit, and in each other coin the product has a price in, as typed
+ * there. An item's own price in a coin the product has none in stays, so no
+ * item stops taking a coin. Unchanged when the product has no price in the
+ * items' unit.
+ */
+export function everyItemAtProductPrice(form: VariantFormValues, values: ProductFormValues, coins: string[], pricing: FiatPricing | null | undefined): VariantFormValues {
+  const price = variantPriceUnit(values, pricing) === "QORT" ? (values.prices.QORT ?? "").trim() : typedFiat(values, pricing) !== null ? (values.fiat ?? "").trim() : "";
+  if (!(parseAmount(price) > 0)) return form;
+  const productCoins = Object.fromEntries(
+    itemExtraCoins(coins, pricing)
+      .map((coin) => [coin, (values.prices[coin] ?? "").trim()])
+      .filter(([, text]) => text)
+  );
+  const rows = { ...form.rows };
+  for (const { key } of formItems(form)) {
+    const { qort: _own, ...row } = rows[key] ?? NO_ROW;
+    rows[key] = { ...row, price, coins: { ...row.coins, ...productCoins } };
+  }
+  return { ...form, rows };
+}
+
+/**
  * An edited group as the form starts from it: its variants and values (with
  * their colours), how lists show it, and a row for each of its items: its
- * product and stock, its price when it isn't the lead's, and its picture
- * when it isn't the product's first. The product's own fields and pictures
- * are the lead's (`lead`, as formValuesFor gives them).
+ * product and stock, its own price (in the items' unit and in the shop's
+ * other coins), and its picture when it isn't the product's first. The
+ * product's own fields and pictures are the lead's (`lead`, as formValuesFor
+ * gives them).
  */
 export function groupFormValues(args: {
   variant: ProductVariant;
@@ -297,18 +321,23 @@ export function groupFormValues(args: {
       picture: picture && picture !== lead.images[0] ? picture : null,
       ...(own.stock?.saved && { stockSaved: own.stock.saved }),
     };
+    // Every item shows its own price, the first one's too, so each field is its item's price (Simon,
+    // 2026-12-10: "When I update a variant, it only changes the price of the first variant"). An item
+    // priced like the first used to show an empty field and follow the product's price, so changing
+    // that changed the first item and the ones priced like it, and none of the others.
     if (unit === "QORT") {
-      if (qortOf(own) && qortOf(own) !== qortOf(lead)) row.price = qortOf(own);
+      if (qortOf(own)) row.price = qortOf(own);
     } else if (fiatOf(own)) {
-      if (fiatOf(own) !== fiatOf(lead)) row.price = fiatOf(own);
+      row.price = fiatOf(own);
     } else if (qortOf(own) && (fiatOf(lead) || qortOf(own) !== qortOf(lead))) {
-      // Priced in QORT only, unlike the product: it keeps that price until one is typed.
+      // Priced in QORT only, unlike the product: it keeps that price until one is typed. (One priced
+      // in QORT like a product without a price in the currency shows that price, "10 QORT", as before.)
       row.qort = qortOf(own);
     }
-    // Its own price in another coin, where it differs from the product's.
+    // Its own price in each other coin.
     for (const coin of itemExtraCoins(coins, pricing)) {
       const mine = (own.prices[coin] ?? "").trim();
-      if (mine && mine !== (lead.prices[coin] ?? "").trim()) row.coins = { ...row.coins, [coin]: mine };
+      if (mine) row.coins = { ...row.coins, [coin]: mine };
     }
     rows[rowKey(option, item[1])] = row;
   }

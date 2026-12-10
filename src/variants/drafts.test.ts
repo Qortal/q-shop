@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ProductFormValues } from "../seller/productDraft";
 import { formValuesFor, validateProductForm } from "../seller/productDraft";
-import { groupEditDrafts, groupFormValues, itemPicture, removedMembers, rowKey, variantDrafts, variantFormProblem, variantPriceUnit, type VariantFormValues } from "./drafts";
+import { everyItemAtProductPrice, groupEditDrafts, groupFormValues, itemPicture, removedMembers, rowKey, variantDrafts, variantFormProblem, variantPriceUnit, type VariantFormValues } from "./drafts";
 import { valuesKey } from "./model";
 
 const A = "data:image/webp;base64,AAA";
@@ -146,14 +146,15 @@ describe("editing a published group", () => {
     // Square / Pale's picture is one of the product's.
     expect(lead.images).toEqual([ROUND, A, B, C]);
     expect(f.rows).toEqual({
-      [rowKey(round, "Pale")]: { productId: members[0].id, status: "AVAILABLE", price: "", picture: null },
+      // Each item's own price, the first one's and those priced like it too: its field is its price.
+      [rowKey(round, "Pale")]: { productId: members[0].id, status: "AVAILABLE", price: "10", picture: null },
       [rowKey(round, "Orange")]: { productId: members[1].id, status: "AVAILABLE", price: "12", picture: ORANGE },
-      [rowKey(square, "Pale")]: { productId: members[2].id, status: "OUT_OF_STOCK", price: "", picture: A },
+      [rowKey(square, "Pale")]: { productId: members[2].id, status: "OUT_OF_STOCK", price: "10", picture: A },
     });
     expect(removedMembers(f, members)).toEqual([]);
   });
 
-  it("saves every item: renamed, re-priced, a new value, one taken out (retired, out of the group)", () => {
+  it("saves every item: renamed, a new value at the product's price, one taken out (retired, out of the group)", () => {
     const members = published();
     const lead = { ...formValuesFor(members[0], ["QORT"]), title: "Glasses" };
     const start = groupFormValues({ variant: members[0].variant, members, lead, coins: ["QORT"] });
@@ -181,10 +182,11 @@ describe("editing a published group", () => {
       now: 2000,
     });
     expect(dropped).toEqual([]);
+    // The product's new price is the new item's; the others keep the prices their fields show.
     expect(drafts.map((d) => [d.id, d.title, d.price[0].value, d.status, d.isUpdate ?? false])).toEqual([
-      [members[0].id, "Blue-light glasses | Oval / Pale", 11, "AVAILABLE", true],
+      [members[0].id, "Blue-light glasses | Oval / Pale", 10, "AVAILABLE", true],
       ["q-store-product-my-shop-UID0000005", "Blue-light glasses | Oval / Blue", 11, "AVAILABLE", false],
-      [members[2].id, "Blue-light glasses | Square / Pale", 11, "AVAILABLE", true],
+      [members[2].id, "Blue-light glasses | Square / Pale", 10, "AVAILABLE", true],
       // Taken out: retired as it was, no longer in the group.
       [members[1].id, "Glasses | Round / Orange", 12, "RETIRED", true],
     ]);
@@ -206,6 +208,25 @@ describe("editing a published group", () => {
     expect(drafts[0].images).toEqual([ROUND, A, B, C]);
     expect(drafts[1].images).toEqual([ROUND]);
     expect(drafts[2].images).toEqual([A]);
+  });
+
+  it("changes only the item whose price is typed, the first one too (Simon, 2026-12-10)", () => {
+    const members = published();
+    const lead = { ...formValuesFor(members[0], ["QORT"]), title: "Glasses" };
+    const start = groupFormValues({ variant: members[0].variant, members, lead, coins: ["QORT"] });
+    const [round, square] = start.options;
+    const save = (values: ProductFormValues, f: VariantFormValues) =>
+      groupEditDrafts({ values, form: f, group: members[0].variant.group, members, coins: ["QORT"], storeId: "q-store-general-my-shop", name: "S", uid, now: 2000 }).drafts.map(
+        (d) => d.price[0].value
+      );
+    const typed = (key: string, price: string): VariantFormValues => ({ ...start, rows: { ...start.rows, [key]: { ...start.rows[key], price } } });
+    // Square / Pale (priced like the first) alone; then the first alone.
+    expect(save(lead, typed(rowKey(square, "Pale"), "15"))).toEqual([10, 12, 15]);
+    expect(save(lead, typed(rowKey(round, "Pale"), "9"))).toEqual([9, 12, 10]);
+    // A new price under Price changes no item, until Use for every item.
+    const raised = { ...lead, prices: { QORT: "20" } };
+    expect(save(raised, start)).toEqual([10, 12, 10]);
+    expect(save(raised, everyItemAtProductPrice(start, raised, ["QORT"], null))).toEqual([20, 20, 20]);
   });
 
   it("an item moved first leads, and a group never published leaves its taken-out drafts", () => {
@@ -309,6 +330,28 @@ describe("item prices in the shop's other coins", () => {
     expect(drafts.map((d) => (d.price as { currency: string; value: number }[]).find((p) => p.currency === "ASSET:81")?.value)).toEqual([3, 5, 3]);
   });
 
+  it("Use for every item gives each item the product's price, in the currency and the Q-Asset", () => {
+    const pricing = { currency: "USD", rates: { QORT: 0.2 }, updated: 1 };
+    const f = form({
+      rows: {
+        [valuesKey(["Round", "Pale"])]: { price: "4", picture: null, coins: { "ASSET:81": "9" } },
+        [valuesKey(["Round", "Orange"])]: { price: "", picture: null, qort: "12" },
+      },
+    });
+    const priced = { ...withAsset, fiat: "5" };
+    const all = everyItemAtProductPrice(f, priced, coins, pricing);
+    expect(Object.values(all.rows).map((r) => [r.price, r.qort, r.coins])).toEqual([
+      ["5", undefined, { "ASSET:81": "3" }],
+      ["5", undefined, { "ASSET:81": "3" }],
+      ["5", undefined, { "ASSET:81": "3" }],
+    ]);
+    // An item's own price in a coin the product has none in stays (it still takes that coin).
+    const noAsset = everyItemAtProductPrice(f, { ...priced, prices: { QORT: "10" } }, coins, pricing);
+    expect(noAsset.rows[valuesKey(["Round", "Pale"])].coins).toEqual({ "ASSET:81": "9" });
+    // Without a price in the items' unit, nothing changes.
+    expect(everyItemAtProductPrice(f, { ...priced, fiat: "" }, coins, pricing)).toBe(f);
+  });
+
   it("checks them, whole units for an asset that can't be split", () => {
     const bad = form({ rows: { [valuesKey(["Round", "Pale"])]: { price: "", picture: null, coins: { "ASSET:81": "x" } } } });
     expect(variantFormProblem(bad, withAsset, null, { label: () => "Gold Bar" })).toBe("Check the Gold Bar price of Round / Pale.");
@@ -323,7 +366,8 @@ describe("item prices in the shop's other coins", () => {
     const lead = { ...formValuesFor(members[0], coins), title: "Glasses" };
     const g = groupFormValues({ variant: members[0].variant, members, lead, coins });
     expect(g.rows[rowKey(g.options[1], "Pale")].coins).toEqual({ "ASSET:81": "7" });
-    expect(g.rows[rowKey(g.options[0], "Orange")].coins).toBeUndefined();
+    // Priced like the product, it shows that price as its own.
+    expect(g.rows[rowKey(g.options[0], "Orange")].coins).toEqual({ "ASSET:81": "3" });
   });
 });
 
