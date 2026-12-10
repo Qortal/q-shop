@@ -2,7 +2,7 @@
  * The version shown in Settings → About and the changelog dialog. Keep it in
  * step with package.json's "version" (a test checks).
  */
-export const APP_VERSION = "2.0.0";
+export const APP_VERSION = "2.0.1";
 
 export interface Release {
   version: string;
@@ -13,6 +13,15 @@ export interface Release {
 
 /** Newest first. */
 export const CHANGELOG: Release[] = [
+  {
+    version: "2.0.1",
+    date: "2026-12-10",
+    title: "Each variant at its own price",
+    notes: [
+      "Editing a product in variants shows every item's own price, in your shop's currency and in each coin it takes, so changing an item's price changes that item. Items priced like the first one used to show an empty field and follow the price under Price, so changing that price changed only the first item and the ones priced like it.",
+      "Use for every item, under Price, gives every item that price, and its prices in your shop's other coins, in one go.",
+    ],
+  },
   {
     version: "2.0.0",
     date: "2026-11-05",
