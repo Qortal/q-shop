@@ -72,10 +72,10 @@ export function NameDialog({
   /** Something was sent: the page's list reads again. */
   onChanged: () => void;
 }) {
-  // The name as Core has it now; read again after something was sent.
+  // The name as Core has it now; read again after something was sent, and once it's in a block.
   const [nonce, setNonce] = useState(0);
   const [read, setRead] = useState<{ key: string; value: NameState | null } | null>(null);
-  const readKey = `${item.name}\n${nonce}`;
+  const readKey = `${item.name}\n${nonce}\n${pending?.at ?? 0}`;
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
