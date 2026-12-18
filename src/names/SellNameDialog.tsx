@@ -284,7 +284,7 @@ export function SellNameDialog({
                   ))}
                 </TextField>
                 <Typography variant="body2" color="text.secondary">
-                  {`The auction is published under ${picked}, so only its owner can run it. When it ends, you list the name at the winning bid and the winner buys it here.`}
+                  {`The auction is published under ${picked}, so only its owner can run it. When it ends, you sign the sale over to the winner and they buy it here.`}
                 </Typography>
               </Stack>
             )}
