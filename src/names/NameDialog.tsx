@@ -6,8 +6,8 @@
  *
  * An auction (names/auctions.ts) follows its bids live (auctions/useAuction:
  * every 30 s, faster near its end), takes bids while it runs, and at its end
- * shows each side the next step: the seller lists the name at the winning
- * bid, the winner buys it.
+ * shows each side the next step (names/AuctionEnd.tsx): the seller signs the
+ * sale for the winner, the winner buys it.
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alert, Box, Button, Chip, Collapse, InputAdornment, Stack, TextField, Typography } from "@mui/material";
@@ -29,7 +29,8 @@ import { CopyLinkButton } from "../pages/Store/CopyLinkButton";
 import { nameLink } from "../qdn/links";
 import { fetchNameState, shortAddress, type NameState } from "./market";
 import { buildNameAuctionEnd, buildNameBidPublish, fetchNameBids, NAME_AUCTION_ID, type NameAuction } from "./auctions";
-import { buyName, cancelNameSale, sellName, type NameTxResult, type PendingName } from "./actions";
+import { buyName, cancelNameSale, type NameTxResult, type PendingName } from "./actions";
+import { AuctionEnd } from "./AuctionEnd";
 import type { MarketItem } from "./useNamesMarket";
 
 const bidUid = new ShortUniqueId({ length: 6 });
@@ -41,6 +42,8 @@ export interface NameViewer {
   address: string | null;
   /** The name they act as (bids are published under it). */
   name: string | null;
+  /** Their account's public key, as Hub gave it (a sale they sign names it). */
+  publicKey: string | null;
   /** Every name they own. */
   names: ReadonlySet<string>;
   signIn: () => void;
@@ -163,7 +166,7 @@ export function NameDialog({
         {!stillYours ? (
           <Alert severity="info">It has changed hands since this list was read: it&apos;s no longer for sale here.</Alert>
         ) : item.auction ? (
-          <NameAuctionBox auction={item.auction} nameState={live} mine={mine} viewer={viewer} sellerName={sellerName} onChanged={() => {
+          <NameAuctionBox auction={item.auction} nameState={live} mine={mine} viewer={viewer} sellerName={sellerName} pending={pending} onChanged={() => {
             onChanged();
             readState();
           }} />
@@ -222,6 +225,7 @@ function NameAuctionBox({
   mine,
   viewer,
   sellerName,
+  pending,
   onChanged,
 }: {
   auction: NameAuction;
@@ -229,6 +233,7 @@ function NameAuctionBox({
   mine: boolean;
   viewer: NameViewer;
   sellerName: string | null;
+  pending: PendingName | undefined;
   onChanged: () => void;
 }) {
   const reader = useCallback((options: { fresh?: boolean }) => fetchNameBids(auction, options), [auction]);
@@ -244,7 +249,6 @@ function NameAuctionBox({
   const winner = a.settling || a.confirming ? null : state.winner;
   const iWon = !!winner && viewer.names.has(winner.bidder);
   const iLead = !!high && viewer.names.has(high.bidder);
-  const listedForWinner = !!winner && !!nameState?.forSale && nameState.price !== null && Math.abs(nameState.price - winner.amount) < 1e-8;
   const typed = amountText.trim() ? parseAmount(amountText) : shown.minNext;
   const seller = sellerName ?? shortAddress(auction.owner);
 
@@ -369,7 +373,7 @@ function NameAuctionBox({
       )}
       {state.phase === "live" && !mine && (
         <Typography variant="body2" color="text.secondary">
-          A bid is published under your name, so everyone can see it. If you win, the seller lists the name at your bid and you buy it here.
+          A bid is published under your name, so everyone can see it. If you win, the seller signs the sale over to you and you buy it here.
         </Typography>
       )}
 
@@ -401,36 +405,8 @@ function NameAuctionBox({
           {state.high ? "It ended below the reserve: no winner." : "It ended without bids."}
         </Alert>
       )}
-      {winner && mine && !listedForWinner && (
-        <Alert
-          severity="success"
-          action={
-            <Button color="inherit" variant="outlined" disabled={busy} onClick={() => void send(() => sellName(auction.name, winner.amount), `Sent. Once the next block confirms it, ${winner.bidder} can buy it.`)} sx={{ minHeight: 44 }}>
-              {`List for ${qort(winner.amount)}`}
-            </Button>
-          }
-        >
-          {`${winner.bidder} won at ${qort(winner.amount)}. List the name at that price so they can buy it (Hub asks you to confirm).`}
-        </Alert>
-      )}
-      {winner && mine && listedForWinner && (
-        <Alert severity="info">{`Listed at ${qort(winner.amount)} for ${winner.bidder}. You're paid when they buy it.`}</Alert>
-      )}
-      {winner && !mine && iWon && (
-        listedForWinner ? (
-          <Alert
-            severity="success"
-            action={
-              <Button variant="contained" disabled={busy} onClick={() => viewer.address && void send(() => buyName(auction.name, viewer.address as string), `Sent. ${auction.name} is yours once the next block confirms it.`)} sx={{ minHeight: 44 }}>
-                {`Buy for ${qort(winner.amount)}`}
-              </Button>
-            }
-          >
-            {`You won. ${seller} has listed it at your bid: buy it now (anyone could buy it at this price meanwhile).`}
-          </Alert>
-        ) : (
-          <Alert severity="success">{`You won at ${qort(winner.amount)}. Waiting for ${seller} to list it at your bid; then buy it here.`}</Alert>
-        )
+      {winner && (mine || iWon) && (
+        <AuctionEnd auction={auction} winner={winner} nameState={nameState} mine={mine} viewer={viewer} seller={seller} pending={pending} onChanged={onChanged} />
       )}
       {winner && !mine && !iWon && <Alert severity="info">{`Won by ${winner.bidder} at ${qort(winner.amount)}.`}</Alert>}
       {notice && (
