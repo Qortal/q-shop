@@ -132,6 +132,12 @@ const NAME_CONTENT = {
   'Sunrise Media': [['VIDEO', 8], ['AUDIO', 2], ['PLAYLIST', 1]],
 };
 const NAME_BIDS = [['Ann Buyer', 60, now - 20 * HOUR], ['bob+builder', 75, now - 3 * HOUR]];
+// Two that ended (names/AuctionEnd.tsx): "Seller Name" sold one and has the sale to sign for its winner,
+// and won the other, whose seller signed the sale for them (q-store-namesale-, names/handover.ts).
+const ENDED_NAME_AUCTIONS = [
+  { name: 'Night Owl', uid: 'AUCTION02', start: now - 4 * DAY, end: now - 5 * HOUR, startingBid: 20, extendMinutes: 5, owner: ME_ADDRESS, bids: [['Ann Buyer', 35, now - 2 * DAY], ['bob+builder', 120, now - 7 * HOUR]] },
+  { name: 'Old Harbor', uid: 'AUCTION03', start: now - 3 * DAY, end: now - 2 * HOUR, startingBid: 50, extendMinutes: 5, owner: NAME_SELLER_ADDRESS, bids: [['Ann Buyer', 60, now - 2 * DAY], [ME, 80, now - 9 * HOUR]], sale: { amount: 80, until: now + 20 * HOUR } },
+];
 // Variants (variants/model.ts): Ålund Ceramics' products 0–3 are one mug in four items (a variant's own glazes), bundled, the first the lead.
 const VARIANT_OPTIONS = [
   { name: '250 ml', values: [{ name: 'Celadon', color: '#9fc5a8' }, { name: 'Tenmoku', color: '#5b3a29' }] },
@@ -426,6 +432,11 @@ function rows() {
   const a = NAME_AUCTION;
   out.push({ name: a.name, service: 'DOCUMENT', identifier: 'q-store-nameauction', created: a.start, updated: a.start, size: 300, metadata: { title: 'Name auction', description: `nameauc:${a.uid};s:${a.start};e:${a.end};b:${a.startingBid};x:${a.extendMinutes};o:${NAME_SELLER_ADDRESS}` } });
   NAME_BIDS.forEach(([name, amount, created], i) => out.push({ name, service: 'DOCUMENT', identifier: `q-store-namebid-${a.uid}-NBID0${i}`, created, updated: created, size: 150, metadata: { title: 'Bid', description: `bid:${amount};to:${encodeURIComponent(a.name)}` } }));
+  for (const e of ENDED_NAME_AUCTIONS) {
+    out.push({ name: e.name, service: 'DOCUMENT', identifier: 'q-store-nameauction', created: e.start, updated: e.start, size: 300, metadata: { title: 'Name auction', description: `nameauc:${e.uid};s:${e.start};e:${e.end};b:${e.startingBid};x:${e.extendMinutes};o:${e.owner}` } });
+    e.bids.forEach(([name, amount, created], i) => out.push({ name, service: 'DOCUMENT', identifier: `q-store-namebid-${e.uid}-NBID0${i}`, created, updated: created, size: 150, metadata: { title: 'Bid', description: `bid:${amount};to:${encodeURIComponent(e.name)}` } }));
+    if (e.sale) out.push({ name: e.name, service: 'DOCUMENT_PRIVATE', identifier: `q-store-namesale-${e.uid}`, created: e.end + HOUR, updated: e.end + HOUR, size: 900, metadata: { title: 'Name sale', description: `namesale:${e.uid};to:${encodeURIComponent(ME)};b:${e.sale.amount};u:${e.sale.until}` } });
+  }
   FAVORITES.forEach(([name, i, p], n) => {
     const s = shops[i];
     const owner = `fav:${encodeURIComponent(s.owner)}`;
@@ -583,6 +594,8 @@ export default {
     if (named) {
       const listed = NAMES_FOR_SALE.find((n) => n.name === named[1]);
       if (listed || named[1] === NAME_AUCTION.name) return json(route, { name: named[1], owner: NAME_SELLER_ADDRESS, isForSale: !!listed, ...(listed && { salePrice: listed.price.toFixed(8) }) }).then(() => true);
+      const ended = ENDED_NAME_AUCTIONS.find((e) => e.name === named[1]);
+      if (ended) return json(route, { name: ended.name, owner: ended.owner, isForSale: false }).then(() => true);
       return json(route, { name: named[1], owner: 'Q' + named[1].replace(/[^A-Za-z0-9]/g, '') + 'Address' }).then(() => true);
     }
     if (p.startsWith('/crosschain/price/')) return route.fulfill({ status: 200, contentType: 'text/plain', body: '25000000' }).then(() => true);
@@ -1220,6 +1233,18 @@ export default {
     { key: 'names-auction', path: '/names', overlay: true, after: async (page) => {
       await page.getByRole('button', { name: 'Bid: Sunrise Media' }).click({ timeout: 8000 });
       await page.getByRole('dialog', { name: 'Sunrise Media' }).getByRole('textbox', { name: 'Your bid' }).waitFor({ timeout: 8000 });
+      await page.waitForTimeout(500);
+    } },
+    // An ended auction's next step (names/AuctionEnd.tsx): the seller signs the sale for the winner; the winner buys a signed sale.
+    { key: 'names-auction-sign', path: '/names', overlay: true, after: async (page) => {
+      await page.getByRole('button', { name: 'Manage: Night Owl' }).click({ timeout: 8000 });
+      await page.getByRole('dialog', { name: 'Night Owl' }).getByRole('button', { name: 'Sign the sale' }).waitFor({ timeout: 8000 });
+      await page.waitForTimeout(500);
+    } },
+    { key: 'names-auction-buy', path: '/names', overlay: true, after: async (page) => {
+      // "Bid" until the card scrolls into view and reads its bids, then "See result".
+      await page.getByRole('button', { name: /^(Bid|See result): Old Harbor$/ }).click({ timeout: 8000 });
+      await page.getByRole('dialog', { name: 'Old Harbor' }).getByRole('button', { name: 'Buy for 80.00 QORT' }).waitFor({ timeout: 8000 });
       await page.waitForTimeout(500);
     } },
     { key: 'names-sell', path: '/names', overlay: true, after: async (page) => {
