@@ -4,7 +4,7 @@
  * and what it shows.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useLocation } from "react-router-dom";
 import { StoreList } from "./StoreList";
 import { renderWithProviders } from "../../test/renderWithProviders";
@@ -91,6 +91,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Unmount before the mocks go: cards still on screen would read their shops
+  // through the real fetch, fail, and retry into a later test.
+  cleanup();
   vi.unstubAllGlobals();
 });
 
