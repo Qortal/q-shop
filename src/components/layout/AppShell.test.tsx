@@ -11,7 +11,6 @@ import { setAllMyStores } from "../../state/features/storeSlice";
 import { setProductToCart } from "../../state/features/cartSlice";
 import { ACTIVE_NAME_STORAGE_KEY } from "../../constants/plus";
 import { AppShell } from "./AppShell";
-import { isWebGateway } from "./shellState";
 
 const ADDRESS = "QSeLLeRAddress";
 
@@ -22,16 +21,15 @@ function Where() {
 
 function renderShell(options: { store?: ReturnType<typeof createAppStore>; path?: string; authenticating?: boolean } = {}) {
   const authenticate = vi.fn();
-  const onGatewaySignIn = vi.fn();
   const result = renderWithProviders(
-    <AppShell authenticate={authenticate} onGatewaySignIn={onGatewaySignIn} authenticating={options.authenticating}>
+    <AppShell authenticate={authenticate} authenticating={options.authenticating}>
       <Routes>
         <Route path="*" element={<Where />} />
       </Routes>
     </AppShell>,
     { store: options.store, initialEntries: [options.path ?? "/"] }
   );
-  return { ...result, authenticate, onGatewaySignIn };
+  return { ...result, authenticate };
 }
 
 function sellerStore() {
@@ -67,7 +65,7 @@ afterEach(() => restore());
 describe("AppShell on desktop", () => {
   it("has the logo, Shops / Products / Orders / Sell, the cart, Settings and Sign in, and the page in <main>", () => {
     restore = mockViewport(DESKTOP);
-    const { authenticate, onGatewaySignIn } = renderShell({ path: "/my-orders" });
+    const { authenticate } = renderShell({ path: "/my-orders" });
     expect(screen.getByRole("banner")).toBeInTheDocument();
     expect(screen.getByRole("main")).toContainElement(screen.getByTestId("where"));
     const nav = screen.getByRole("navigation", { name: "Main" });
@@ -87,7 +85,6 @@ describe("AppShell on desktop", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(authenticate).toHaveBeenCalledTimes(1);
-    expect(onGatewaySignIn).not.toHaveBeenCalled();
   });
 
   it("holds Sign in back while the account request is out", () => {
@@ -96,16 +93,18 @@ describe("AppShell on desktop", () => {
     expect(screen.queryByRole("button", { name: "Sign in" })).toBeNull();
   });
 
-  it("tells a web gateway (https, the page itself) from Hub and GO (in a frame, over http or https)", () => {
-    const page = (protocol: string, framed: boolean): Window => {
-      const win: { location: { protocol: string }; parent?: unknown } = { location: { protocol } };
-      win.parent = framed ? {} : win;
-      return win as unknown as Window;
-    };
-    expect(isWebGateway(page("https:", false))).toBe(true);
-    expect(isWebGateway(page("https:", true))).toBe(false);
-    expect(isWebGateway(page("http:", true))).toBe(false);
-    expect(isWebGateway(page("http:", false))).toBe(false);
+  it("asks for the account on a web gateway too, where Core's gateway script answers Sign in", () => {
+    restore = mockViewport(DESKTOP);
+    const host = window as Window & { _qdnContext?: string };
+    host._qdnContext = "gateway";
+    try {
+      const { authenticate } = renderShell();
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+      expect(authenticate).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      delete host._qdnContext;
+    }
   });
 
   it("counts every shop's cart items on the cart button", () => {
