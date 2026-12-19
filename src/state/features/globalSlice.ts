@@ -73,7 +73,6 @@ export type OwnShopStatus = "idle" | "loading" | "ready" | "none" | "container-m
 interface GlobalState {
   ownShopStatus: OwnShopStatus;
   isOpenCreateStoreModal: boolean;
-  isLoadingGlobal: boolean;
   isOpenEditStoreModal: boolean;
   currentStore: CurrentStore | null;
   dataContainer: DataContainer | null;
@@ -90,7 +89,6 @@ interface GlobalState {
 const initialState: GlobalState = {
   ownShopStatus: "idle",
   isOpenCreateStoreModal: false,
-  isLoadingGlobal: false,
   currentStore: null, // user owns this shop
   isOpenEditStoreModal: false,
   dataContainer: null,
@@ -140,9 +138,6 @@ export const globalSlice = createSlice({
       state.listProducts.sort = "created";
       state.listProducts.products = mappedProducts;
       state.listProducts.categories = Object.keys(categories).map((cat) => cat);
-    },
-    setIsLoadingGlobal: (state, action) => {
-      state.isLoadingGlobal = action.payload;
     },
     clearAllProductsToSave: (state) => {
       state.productsToSave = {};
@@ -198,7 +193,6 @@ export const {
   toggleCreateStoreModal,
   setCurrentStore,
   setDataContainer,
-  setIsLoadingGlobal,
   toggleEditStoreModal,
   updateRecentlyVisitedStoreId,
   removeFromProductsToSave,

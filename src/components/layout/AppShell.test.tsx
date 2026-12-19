@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { renderWithProviders } from "../../test/renderWithProviders";
 import { installQortalMock } from "../../test/qortalMock";
 import { DESKTOP, PHONE_PORTRAIT, mockViewport } from "../../test/viewport";
 import { createAppStore } from "../../state/store";
 import { addUser } from "../../state/features/authSlice";
-import { setCurrentStore, setIsLoadingGlobal, setOwnShopStatus } from "../../state/features/globalSlice";
+import { setCurrentStore, setOwnShopStatus } from "../../state/features/globalSlice";
 import { setAllMyStores } from "../../state/features/storeSlice";
 import { setProductToCart } from "../../state/features/cartSlice";
 import { ACTIVE_NAME_STORAGE_KEY } from "../../constants/plus";
@@ -114,18 +114,6 @@ describe("AppShell on desktop", () => {
     store.dispatch(setProductToCart({ storeId: "s1", storeOwner: "A", productId: "p1", catalogueId: "c1", quantity: 2 }));
     renderShell({ store });
     expect(screen.getByRole("button", { name: "Cart, 2 items" })).toHaveTextContent("2");
-  });
-
-  it("shows a thin progress line, not a blank page, while the app loads", () => {
-    restore = mockViewport(DESKTOP);
-    const store = createAppStore();
-    renderShell({ store });
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    act(() => {
-      store.dispatch(setIsLoadingGlobal(true));
-    });
-    expect(screen.getByRole("progressbar", { name: "Loading" })).toBeInTheDocument();
-    expect(screen.getByTestId("where")).toBeVisible();
   });
 
   it("keeps the Hub frame's height in a CSS variable", () => {
