@@ -2,7 +2,6 @@ import { AppBar, Typography } from "@mui/material";
 import { styled, type Theme } from "@mui/material/styles";
 import { headerFill, primarySoft } from "../../../hub-theme";
 import { PHONE_MEDIA } from "../../../hooks/usePhoneLayout";
-import { CartSVG } from "../../../assets/svgs/CartSVG";
 import { HEADER_OFFSET } from "./useHideOnScroll";
 
 /** The header's slide on phones; sticky sub-headers follow it with the same timing. */
@@ -215,13 +214,3 @@ export const MenuSectionTitle = styled("p")(({ theme }) => ({
   textTransform: "uppercase",
   color: theme.palette.text.secondary,
 }));
-
-/**
- * The original's cart icon, still used by the shop and product pages. It
- * takes its colour from the `color` prop; the hover is theme-neutral.
- */
-export const CartIcon = styled(CartSVG)({
-  cursor: "pointer",
-  transition: "opacity 150ms ease",
-  "&:hover": { opacity: 0.75 },
-});
