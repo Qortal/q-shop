@@ -1,7 +1,7 @@
 /**
  * The order a seller arranges their shop's products in (community request,
  * 2026-10-22: "determine the order my products are displayed to the shopper
- * in"). New data, additive only (CLAUDE.md rule 1): the product index
+ * in"). New data, additive only (the data contract): the product index
  * (`<storeId>-datacontainer`) gains `productOrder`, the product ids in the
  * seller's order. Both apps' product publishes spread the index and keep it;
  * the original never reads it, and its "Recreate shop data" drops it (the

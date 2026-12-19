@@ -70,7 +70,7 @@ The QDN identifiers and JSON shapes are Q-Shop 1's (`src/qdn/identifiers.ts`, `s
 - shop policies and an away notice are the STORE fields `policies` and `away`, the meta description `metaDescription`, and a shipped order's tracking is `tracking` in the seller's status document;
 - name auctions are a DOCUMENT `q-store-nameauction` under the name for sale, with bids `q-store-namebid-<uid>-<uid>`; the sale itself is Core's SELL_NAME / BUY_NAME. The seller's signed sale for the winner is a DOCUMENT_PRIVATE `q-store-namesale-<auction uid>` under the name, encrypted to the seller and the winner (the signed SELL_NAME in base58, the winner, the bid and until when), with a Q-Mail to the winner in the same publish.
 
-Every identifier, shape and the tests that pin them are in the [data contract](https://github.com/SJQortal/Q-Apps-Plus/blob/main/docs/apps/Q-Shop%2B.md#data-contract-binding-claudemd-rule-1).
+Every identifier, shape and the tests that pin them are in the data contract, a section of the [Q-Shop+ brief](https://github.com/SJQortal/Q-Apps-Plus/blob/main/docs/apps/Q-Shop%2B.md).
 
 Browser storage uses the `qshop-` prefix (`src/constants/plus.ts`); Q-Shop+ uses `qshopplus-`, so the two keep separate settings, carts and drafts on the same node.
 
