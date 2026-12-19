@@ -123,27 +123,3 @@ export async function readOrderJson(user: string, orderId: string): Promise<any>
   }
   return json;
 }
-
-/**
- * The original's reader: the order merged with its search row, marked
- * "Received" (the status is read separately) and `isValid`.
- */
-export const fetchAndEvaluateOrders = async (data: { user?: string; orderId?: string; content?: any }) => {
-  const { user, orderId, content } = data;
-  const invalid = { ...content, isValid: false };
-  if (!user || !orderId) return invalid;
-  try {
-    const order = await readOrderJson(user, orderId);
-    return {
-      ...order,
-      ...content,
-      status: "Received",
-      note: "",
-      user,
-      id: orderId,
-      isValid: true,
-    };
-  } catch {
-    return invalid;
-  }
-};

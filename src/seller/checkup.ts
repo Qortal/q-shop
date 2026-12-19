@@ -95,9 +95,6 @@ export function shopCheckup(args: {
   return items;
 }
 
-// Kept with the other shipping words, for the home page's Ships to filter too.
-export { suggestShippingCountries } from "../constants/shippingText";
-
 /**
  * What an owner's own shop page can tell without reading more: steps of the
  * checkup still open among the shop's details, its categories (from its

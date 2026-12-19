@@ -10,7 +10,7 @@
 import { useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../state/store";
-import { setCatalogueHashMap, setDataContainer, setProducts } from "../state/features/globalSlice";
+import { setCatalogueHashMap, setDataContainer } from "../state/features/globalSlice";
 import { dataContainerIdentifier } from "../qdn/identifiers";
 import type { DataContainerDoc } from "../qdn/payloads";
 import { QdnFetchError, fetchQdnJson, mapWithConcurrency } from "../qdn/search";
@@ -80,25 +80,8 @@ export async function indexOnQdn(
 }
 
 /**
- * The index the page must show first, or null when its own copy can be
- * built on: it holds everything the index on QDN names, or the node lags
- * behind it, or can't be asked (a product publish then goes on, as the
- * original did).
- */
-export async function newerIndexOnQdn(
-  name: string,
-  storeId: string,
-  seen: DataContainerDoc,
-  unreadable = INDEX_UNREADABLE_TEXT
-): Promise<DataContainerDoc | null> {
-  const state = await indexOnQdn(name, storeId, seen, unreadable);
-  return state.kind === "newer" ? state.merged : null;
-}
-
-/**
- * Shows an index newer than the page's (newerIndexOnQdn): it replaces the
- * page's copy, and the catalogues the page holds of what changed are read
- * again.
+ * Shows a newer index that indexOnQdn found: it replaces the page's copy,
+ * and the catalogues the page holds of what changed are read again.
  */
 export function useShowNewerIndex() {
   const dispatch = useDispatch<AppDispatch>();
@@ -107,7 +90,6 @@ export function useShowNewerIndex() {
     async (seen: DataContainerDoc, merged: DataContainerDoc, storeId: string, name: string) => {
       const containerId = dataContainerIdentifier(storeId);
       dispatch(setDataContainer({ ...merged, id: containerId }));
-      dispatch(setProducts(Object.keys(merged.products).map((key) => ({ ...merged.products[key], id: key }))));
       const held = changedCatalogueIds(seen, merged).filter((id) => isOwnCatalogue(catalogueHashMap[id], name));
       await mapWithConcurrency(held, CATALOGUE_CONCURRENCY, async (id) => {
         const catalogue = await fetchCatalogue(name, id).catch(() => null);

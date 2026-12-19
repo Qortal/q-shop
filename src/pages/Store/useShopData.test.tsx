@@ -39,7 +39,7 @@ describe("useViewedShop", { timeout: 20_000 }, () => {
     expect(state.storeId).toBe(STORE_ID);
     expect(state.storeOwner).toBe(SELLER);
     expect(state.currentViewedStore?.id).toBe(STORE_ID);
-    expect(state.viewedStoreListProducts.products).toHaveLength(12);
+    expect(Object.keys(state.viewedStoreDataContainer!.products)).toHaveLength(12);
     expect(state.hashMapStores[STORE_ID]?.title).toBe("Seller's Shop");
     expect(store.getState().global.recentlyVisitedStoreId).toBe(STORE_ID);
   });

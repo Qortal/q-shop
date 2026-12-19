@@ -24,7 +24,6 @@ import {
   setProductsToSave,
   removeManyFromProductsToSave,
   setDataContainer,
-  setProducts,
   updateCatalogueHashMap,
   type Catalogue,
 } from "../state/features/globalSlice";
@@ -53,7 +52,7 @@ import { LIST_BUSY_TEXT, LIST_CHANGED_TEXT, releaseListWrite, takeListWrite, use
 export const CATALOGUE_BEHIND_TEXT =
   "Your last change hasn't reached your node yet, so nothing was published. Try again in a minute.";
 
-export { INDEX_CHANGED_TEXT, INDEX_UNREADABLE_TEXT } from "./freshIndex";
+export { INDEX_CHANGED_TEXT } from "./freshIndex";
 
 const uid = new ShortUniqueId({ length: 10 });
 
@@ -202,7 +201,6 @@ export function usePublishProducts() {
     if (draftIds.length === Object.keys(allDrafts).length) dispatch(clearAllProductsToSave());
     else dispatch(removeManyFromProductsToSave(draftIds));
     dispatch(setDataContainer({ ...dc, id: dataContainerIdentifier(storeId) }));
-    dispatch(setProducts(Object.keys(dc.products).map((key) => ({ ...dc.products[key], id: key }))));
     const map: Record<string, Catalogue> = {};
     for (const cat of catalogues) {
       map[cat.id] = cat as unknown as Catalogue;

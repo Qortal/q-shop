@@ -49,10 +49,6 @@ export function assetIdOf(coin: string): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-export function isAssetCoin(coin: string): boolean {
-  return assetIdOf(coin) !== null;
-}
-
 /**
  * The `currency` a product's price entry uses for a coin: the original writes
  * `"qort"` (lower case) for QORT and `"ARRR"` for ARRR; the + app writes

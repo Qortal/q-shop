@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CATALOGUE_CONCURRENCY, fetchCatalogue } from "./fetchCatalogues";
-import { fetchAndEvaluateStoreReviews, fetchReview } from "./fetchStoreReviews";
+import { fetchReview } from "./fetchStoreReviews";
 import { catalogue, SELLER } from "../test/fixtures/shop";
 
 afterEach(() => {
@@ -58,8 +58,5 @@ describe("reviews", () => {
     });
     vi.stubGlobal("fetch", vi.fn(async () => ok({ nope: true })));
     expect(await fetchReview("Ann", "q-store-review-my-shop-BBBBBBBBBB-45")).toBeNull();
-    expect(await fetchAndEvaluateStoreReviews({ owner: "Ann", reviewId: "q-store-review-my-shop-BBBBBBBBBB-45" })).toEqual({
-      isValid: false,
-    });
   });
 });

@@ -1,7 +1,6 @@
 import type { ShopPolicies } from "../../shop/policies";
 import { createSlice } from "@reduxjs/toolkit";
 import { Product } from "./storeSlice";
-import { Order } from "./orderSlice";
 
 export interface ProductDataContainer {
   created: number;
@@ -74,12 +73,8 @@ export type OwnShopStatus = "idle" | "loading" | "ready" | "none" | "container-m
 interface GlobalState {
   ownShopStatus: OwnShopStatus;
   isOpenCreateStoreModal: boolean;
-  isLoadingCurrentBlog: boolean;
-  isLoadingGlobal: boolean;
   isOpenEditStoreModal: boolean;
   currentStore: CurrentStore | null;
-  downloads: any;
-  userAvatarHash: Record<string, string>;
   dataContainer: DataContainer | null;
   listProducts: {
     sort: string;
@@ -88,33 +83,23 @@ interface GlobalState {
   };
   productsToSave: Record<string, Product>;
   catalogueHashMap: Record<string, Catalogue>;
-  products: Product[];
-  myOrders: Order[];
   recentlyVisitedStoreId: string;
-  productsToSaveCategories: string[];
 }
 
 const initialState: GlobalState = {
   ownShopStatus: "idle",
   isOpenCreateStoreModal: false,
-  isLoadingCurrentBlog: true,
-  isLoadingGlobal: false,
   currentStore: null, // user owns this shop
   isOpenEditStoreModal: false,
-  downloads: {},
-  userAvatarHash: {},
   dataContainer: null,
   listProducts: {
     sort: "created",
     products: [],
     categories: []
   },
-  products: [],
   productsToSave: {},
   catalogueHashMap: {},
-  myOrders: [],
-  recentlyVisitedStoreId: "",
-  productsToSaveCategories: []
+  recentlyVisitedStoreId: ""
 };
 
 export const globalSlice = createSlice({
@@ -132,7 +117,6 @@ export const globalSlice = createSlice({
     },
     setCurrentStore: (state, action) => {
       state.currentStore = action.payload;
-      state.isLoadingCurrentBlog = false;
     },
 
     setDataContainer: (state, action) => {
@@ -155,16 +139,6 @@ export const globalSlice = createSlice({
       state.listProducts.products = mappedProducts;
       state.listProducts.categories = Object.keys(categories).map((cat) => cat);
     },
-    setProducts: (state, action) => {
-      state.products = action.payload;
-    },
-    setIsLoadingGlobal: (state, action) => {
-      state.isLoadingGlobal = action.payload;
-    },
-    setAddToDownloads: (state, action) => {
-      const download = action.payload;
-      state.downloads[download.identifier] = download;
-    },
     clearAllProductsToSave: (state) => {
       state.productsToSave = {};
     },
@@ -185,20 +159,6 @@ export const globalSlice = createSlice({
       const product = action.payload;
       state.productsToSave[product.id] = product;
     },
-    updateDownloads: (state, action) => {
-      const { identifier } = action.payload;
-      const download = action.payload;
-      state.downloads[identifier] = {
-        ...state.downloads[identifier],
-        ...download
-      };
-    },
-    setUserAvatarHash: (state, action) => {
-      const avatar = action.payload;
-      if (avatar?.name && avatar?.url) {
-        state.userAvatarHash[avatar?.name] = avatar?.url;
-      }
-    },
     updateCatalogueHashMap: (state, action) => {
       const catalogue = action.payload;
       Object.keys(catalogue).forEach((key) => {
@@ -209,35 +169,10 @@ export const globalSlice = createSlice({
       const catalogue = action.payload;
       state.catalogueHashMap[catalogue.id] = catalogue;
     },
-    upsertProducts: (state, action) => {
-      action.payload.forEach((product: Product) => {
-        const index = state.products.findIndex((p) => p.id === product.id);
-        if (index !== -1) {
-          state.products[index] = product;
-        } else {
-          state.products.push(product);
-        }
-      });
-    },
-    upsertMyOrders: (state, action) => {
-      action.payload.forEach((order: Order) => {
-        const index = state.myOrders.findIndex((p) => p.id === order.id);
-        if (index !== -1) {
-          state.myOrders[index] = order;
-        } else {
-          state.myOrders.push(order);
-        }
-      });
-    },
     updateRecentlyVisitedStoreId: (state, action) => {
       state.recentlyVisitedStoreId = action.payload;
     },
-    addProductsToSaveCategory: (state, action) => {
-      const newCategory = action.payload;
-      state.productsToSaveCategories.push(newCategory);
-    },
     resetProducts: (state) => {
-      state.products = [];
       state.productsToSave = {};
     },
     resetListProducts: (state) => {
@@ -258,24 +193,16 @@ export const {
   toggleCreateStoreModal,
   setCurrentStore,
   setDataContainer,
-  setIsLoadingGlobal,
   toggleEditStoreModal,
-  setAddToDownloads,
   updateRecentlyVisitedStoreId,
-  updateDownloads,
-  setUserAvatarHash,
   removeFromProductsToSave,
   removeManyFromProductsToSave,
   setProductsToSave,
   setCatalogueHashMap,
   updateCatalogueHashMap,
-  upsertProducts,
-  upsertMyOrders,
   resetProducts,
   clearAllProductsToSave,
   resetListProducts,
-  setProducts,
-  addProductsToSaveCategory,
   clearDataCotainer
 } = globalSlice.actions;
 

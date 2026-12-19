@@ -17,7 +17,7 @@ import {
   setOwnShopStatus,
   updateRecentlyVisitedStoreId,
 } from "../state/features/globalSlice";
-import { addToAllMyStores, addToHashMapStores, addToStores } from "../state/features/storeSlice";
+import { addToAllMyStores, addToHashMapStores } from "../state/features/storeSlice";
 import { setNotification } from "../state/features/notificationsSlice";
 import {
   buildCreateStorePublish,
@@ -101,7 +101,6 @@ export function useShopPublish() {
         const full = { ...storeObj, id: identifier, isValid: true, owner: name, created, updated: created };
         dispatch(setCurrentStore(full));
         dispatch(addToHashMapStores(full));
-        dispatch(addToStores(full));
         dispatch(
           addToAllMyStores({
             title: input.title,

@@ -3,7 +3,6 @@ import {
   checkShopDetails,
   DETAIL_CHECK_CONCURRENCY,
   forgetFailedShopDetails,
-  forgetShopDetails,
   getShopDetails,
   markShopDeleted,
   primeShopDetails,
@@ -198,8 +197,6 @@ describe("a shop's details", () => {
     // Not a shop: never replaces what the list shows.
     primeShopDetails("Seller Name", "q-store-general-my-shop", { title: "No ships-to" });
     expect(getShopDetails(KEY)).toMatchObject({ shop: { title: "Renamed" } });
-    forgetShopDetails("Seller Name", "q-store-general-my-shop");
-    expect(getShopDetails(KEY)).toBeUndefined();
   });
 
   it("checks many shops five at a time", async () => {

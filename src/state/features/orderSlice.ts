@@ -84,10 +84,6 @@ export interface Order {
   isValid?: boolean;
 }
 
-export interface Status {
-  status: string;
-}
-
 /** What the seller's status document says about an order. */
 export interface OrderStatusInfo {
   /** "known": read, or no document (then "Received"); "error": a document exists but couldn't be read. */
@@ -372,24 +368,6 @@ export const orderSlice = createSlice({
       if (previous === undefined) delete state.delivered[orderId];
       else state.delivered[orderId] = previous;
     },
-
-    // ---------------------------------------------------- the original's actions
-
-    /** The seller's list rows (kept for code that still uses it). */
-    upsertOrders: (state, action: PayloadAction<Order[]>) => {
-      state.orders = mergeOrderRows(state.orders, action.payload);
-    },
-    /**
-     * One opened order. The original threw on a failed one (`order.details` of
-     * undefined), which ended the loop over the rest of the page (Bugs 4);
-     * now a missing or unreadable order is skipped.
-     */
-    addToHashMap: (state, action: PayloadAction<Order | null | undefined>) => {
-      const order = action.payload;
-      if (!order?.id || !order.details) return;
-      state.hashMapOrders[order.id] = { ...order, totalPrice: order.details.totalPrice };
-      delete state.openState[order.id];
-    },
     /** Forget the seller's list (another shop was picked). Opened orders stay cached. */
     resetOrders: (state) => {
       state.orders = [];
@@ -413,8 +391,6 @@ export const {
   deliveredSending,
   deliveredSent,
   deliveredRestored,
-  upsertOrders,
-  addToHashMap,
   resetOrders,
 } = orderSlice.actions;
 
