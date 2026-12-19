@@ -227,6 +227,44 @@ describe("a shop's details", () => {
     expect(most).toBe(DETAIL_CHECK_CONCURRENCY);
     expect(shops.every((s) => getShopDetails(s.key)?.status === "ready")).toBe(true);
   });
+
+  it("stops at a reset between tests: a read waiting to retry asks no more and writes nothing", async () => {
+    vi.useFakeTimers();
+    const fetchMock = stubFetch(() => ({ status: 404, body: { error: 1401 } }));
+    void requestShopDetails("Seller Name", "q-store-general-my-shop");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getShopDetails(KEY)).toEqual({ status: "retrying", attempt: 1 });
+    resetShopDetails();
+    await vi.advanceTimersByTimeAsync(15000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(getShopDetails(KEY)).toBeUndefined();
+  });
+
+  it("stops at a reset between tests: reads in flight write nothing, and a check reads no more shops", async () => {
+    const answer = { status: 200, body: validShop };
+    const answers: Array<() => void> = [];
+    let released = false;
+    const fetchMock = stubFetch(() => (released ? answer : new Promise((resolve) => answers.push(() => resolve(answer)))));
+    const shops: ShopEntry[] = Array.from({ length: DETAIL_CHECK_CONCURRENCY + 2 }, (_, i) => ({
+      key: shopKey(`Owner ${i}`, `q-store-general-s${i}`),
+      owner: `Owner ${i}`,
+      id: `q-store-general-s${i}`,
+      shortStoreId: `s${i}`,
+      title: `s${i}`,
+      description: "",
+      created: i,
+      updated: i,
+      acceptsArrr: false,
+    }));
+    const check = checkShopDetails(shops);
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(DETAIL_CHECK_CONCURRENCY));
+    resetShopDetails();
+    released = true;
+    for (const release of answers) release();
+    await check;
+    expect(fetchMock).toHaveBeenCalledTimes(DETAIL_CHECK_CONCURRENCY);
+    expect(shops.every((s) => getShopDetails(s.key) === undefined)).toBe(true);
+  });
 });
 
 describe("a deleted shop", () => {
