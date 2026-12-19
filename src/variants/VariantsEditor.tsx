@@ -575,7 +575,7 @@ export function VariantsEditor({
           )}
           {items.length > 0 && total <= MAX_VARIANTS && (
             <Typography variant="body2" color="text.secondary">
-              Each item is a product of its own (so Q-Shop lists them too), named for its variant and value. An empty price is the product&apos;s (without one, give each item a price). Its
+              Each item is a product of its own (so Q-Shop lists them too), named for its variant and value. An empty price is the one under Price, above (without one there, give each item a price). Its
               picture is its own, else its variant&apos;s, else the product&apos;s first; these come on top of the product&apos;s pictures.
             </Typography>
           )}
