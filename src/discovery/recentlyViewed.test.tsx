@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { act, screen } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import { renderWithProviders } from "../test/renderWithProviders";
 import { clearRecentlyViewed, rememberViewed, recentlyViewed, resetRecentlyViewed, MAX_RECENTLY_VIEWED, RECENTLY_VIEWED_KEY } from "./recentlyViewed";
 import { RecentlyViewedStrip } from "./RecentlyViewedStrip";
@@ -69,7 +69,8 @@ describe("recently viewed", () => {
     const onShown = vi.fn();
     renderWithProviders(<RecentlyViewedStrip onShown={onShown} />);
     expect(await screen.findByText("Mug")).toBeInTheDocument();
-    expect(onShown).toHaveBeenLastCalledWith(true);
+    // The strip says so from an effect, which can run just after the tile is on screen.
+    await waitFor(() => expect(onShown).toHaveBeenLastCalledWith(true));
     act(() => screen.getByRole("button", { name: "Clear" }).click());
     expect(onShown).toHaveBeenLastCalledWith(false);
   });
