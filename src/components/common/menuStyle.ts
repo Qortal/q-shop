@@ -5,7 +5,7 @@
  * themed (Hub showed them in the system's colours), so selects use MUI's
  * menu, which also opens at the field's width, just below it.
  *
- * Colours from the theme only (CLAUDE.md rule 3): the surface, a divider
+ * Colours from the theme only: the surface, a divider
  * border, rows of 44 px, the chosen row in the primary colour's tint.
  */
 import { alpha, type Theme } from "@mui/material/styles";

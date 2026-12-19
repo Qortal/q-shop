@@ -8,7 +8,7 @@
  * Buyers still pay the QORT and ARRR prices published on each product, as in
  * the original: this only works those prices out for the seller, and
  * publishes them again when a rate changes. Checkout and the pinned money
- * code don't change. New data, additive only (CLAUDE.md rule 1):
+ * code don't change. New data, additive only (the data contract):
  * - the product index gains `fiatPricing: { currency, rates: { QORT, ARRR? }, updated }`
  *   (rates: how much one coin is worth in the currency), or `null` once the
  *   seller stops (so an older copy can't switch it back on);
