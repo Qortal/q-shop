@@ -15,11 +15,15 @@ export interface Release {
 export const CHANGELOG: Release[] = [
   {
     version: "2.0.1",
-    date: "2026-12-10",
-    title: "Each variant at its own price",
+    date: "2026-12-19",
+    title: "Names handed to auction winners, empty shops hidden, Sign in from Hub 3.1",
     notes: [
+      "Sign in works in Qortal Hub 3.1. With Hub on one of its public nodes, it opened a window asking you to download Qortal instead of asking for your account.",
+      "Name auctions hand the name to the winner: when an auction ends, the seller signs the sale over to the winner, and the winner buys the name in one press. Before, the seller listed the name at the winning bid, and anyone could buy it until the winner came back. A signed sale lasts 24 hours; after that the seller signs again.",
+      "Hide shops without products, on the Shops page and ticked by default, leaves out shops with nothing for sale: no products, or only retired ones. Your own shops always show, and unticking it shows every shop.",
       "Editing a product in variants shows every item's own price, in your shop's currency and in each coin it takes, so changing an item's price changes that item. Items priced like the first one used to show an empty field and follow the price under Price, so changing that price changed only the first item and the ones priced like it.",
       "Use for every item, under Price, gives every item that price, and its prices in your shop's other coins, in one go.",
+      "A name's dialog shows a sale, purchase or cancel once it is in a block, without opening the dialog again.",
     ],
   },
   {
