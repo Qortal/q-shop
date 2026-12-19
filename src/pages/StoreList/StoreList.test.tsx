@@ -104,11 +104,17 @@ describe("home page", () => {
     await waitFor(() => expect(cards()).toHaveLength(24));
     expect(cardTitles()[0]).toBe("Shop number 23");
     expect(screen.getByText("24 shops")).toBeInTheDocument();
-    // The cards paint from the one shop-index search; the reviews index (for
-    // their stars) and the favourites' (their hearts) follow once it is in, and still no shop JSON is read.
-    await waitFor(() => expect(node.summary().searches).toEqual({ STORE: 1, DOCUMENT: 2 }));
+    // The cards paint from the one shop-index search and the product indexes'
+    // (which shops have products, for "Hide shops without products"); the
+    // reviews index (for their stars) and the favourites' (their hearts)
+    // follow once it is in, and still no shop JSON is read.
+    await waitFor(() => expect(node.summary().searches).toEqual({ STORE: 1, DOCUMENT: 3 }));
     const s = node.summary();
-    expect(searchParams(node.fetchCalls).filter((p) => p.get("service") === "DOCUMENT").map((p) => p.get("identifier")).sort()).toEqual(["q-store-fav", "q-store-review-"]);
+    expect(searchParams(node.fetchCalls).filter((p) => p.get("service") === "DOCUMENT").map((p) => p.get("identifier")).sort()).toEqual([
+      "q-store-fav",
+      "q-store-general-",
+      "q-store-review-",
+    ]);
     expect(s.unlimitedSearches).toBe(0);
     expect(s.resources).toEqual({});
     // Titles and descriptions come from the metadata, without the coins marker.
@@ -394,6 +400,79 @@ describe("home page", () => {
     });
   });
 
+  describe("shops without products", () => {
+    it("are hidden by default, from the one search of the product indexes, until the box is unticked", async () => {
+      const world = makeWorld();
+      world.shops[20].products = [];
+      world.shops[21].noIndex = true;
+      const { node } = renderHome({ world });
+      await waitFor(() => expect(cards()).toHaveLength(22));
+      expect(screen.getByText("22 shops")).toBeInTheDocument();
+      expect(cardTitles()).not.toContain("Shop number 20");
+      expect(cardTitles()).not.toContain("Shop number 21");
+      // No index, or one too small to hold a product: settled without reading any.
+      expect(node.summary().resources).toEqual({});
+      const box = screen.getByRole("checkbox", { name: "Hide shops without products" });
+      expect(box).toBeChecked();
+      fireEvent.click(box);
+      await waitFor(() => expect(location()).toBe("/?empty=1"));
+      await waitFor(() => expect(cards()).toHaveLength(24));
+      expect(screen.getByRole("checkbox", { name: "Hide shops without products" })).not.toBeChecked();
+    });
+
+    it("leave once a card reads its index and finds only retired products", async () => {
+      const world = makeWorld();
+      world.shops[22].products.forEach((product) => (product.status = "RETIRED"));
+      const { node } = renderHome({ world, allInView: true });
+      await waitFor(() => expect(cardTitles()).not.toContain("Shop number 22"), { timeout: 8000 });
+      expect(cards()).toHaveLength(23);
+      // One read of each index on screen, which the search alone couldn't settle.
+      expect(node.summary().resources["data container"]).toBe(24);
+    });
+
+    it("keep your own shop listed while it has none, so you can find it", async () => {
+      const world = makeWorld();
+      world.shops[0].products = [];
+      renderHome({ world, user: "Seller Name", myStores: [MY_SHOP] });
+      await waitFor(() => expect(cards()).toHaveLength(24));
+      expect(screen.getByRole("link", { name: "Seller's Shop" })).toBeInTheDocument();
+    });
+
+    it("say so when they are all a search found, and show on request", async () => {
+      const world = makeWorld();
+      world.shops[7].products = [];
+      renderHome({ world, path: "/?q=number%207" });
+      expect(await screen.findByText('No shops with products match "number 7"')).toBeInTheDocument();
+      expect(screen.getByText("1 shop without products is hidden.")).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Show them" }));
+      await waitFor(() => expect(cardTitles()).toEqual(["Shop number 7"]));
+      expect(location()).toContain("empty=1");
+    });
+
+    it("are all listed when the product indexes can't be searched, with a Retry", async () => {
+      const world = makeWorld();
+      world.shops[20].products = [];
+      installMockNode(world);
+      const nodeFetch = globalThis.fetch;
+      let down = true;
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) =>
+          down && url.startsWith("/arbitrary/resources/search") && url.includes("service=DOCUMENT") && url.includes("identifier=q-store-general-")
+            ? Promise.reject(new Error("down"))
+            : nodeFetch(url)
+        )
+      );
+      renderWithProviders(<StoreList />);
+      expect(await screen.findByText("Couldn't check which shops have products, so every shop is listed.")).toBeInTheDocument();
+      expect(cards()).toHaveLength(24);
+      down = false;
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      await waitFor(() => expect(cards()).toHaveLength(23));
+      expect(screen.queryByText(/Couldn't check which shops/)).not.toBeInTheDocument();
+    });
+  });
+
   it("offers to open a shop to a signed-in name without one", async () => {
     const { store } = renderHome({ user: "Buyer+One", ownShopStatus: "none" });
     fireEvent.click(await screen.findByRole("button", { name: "Open your own shop" }));
@@ -485,6 +564,25 @@ describe("home page", () => {
       expect(await screen.findByRole("button", { name: "Sort & filter · 2" })).toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "Remove Pays in ARRR" }));
       await waitFor(() => expect(location()).toBe("/?sort=az"));
+    });
+
+    it("has the tick box in the sheet; unticked, a chip hides those shops again", async () => {
+      const world = makeWorld();
+      world.shops[20].products = [];
+      renderHome({ world });
+      await waitFor(() => expect(cards()).toHaveLength(23));
+      fireEvent.click(screen.getByRole("button", { name: "Sort & filter" }));
+      const sheet = await screen.findByRole("dialog", { name: "Sort and filter" });
+      const box = within(sheet).getByRole("checkbox", { name: "Hide shops without products" });
+      expect(box).toBeChecked();
+      fireEvent.click(box);
+      await waitFor(() => expect(location()).toBe("/?empty=1"));
+      fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+      expect(await screen.findByRole("button", { name: "Sort & filter · 1" })).toBeInTheDocument();
+      await waitFor(() => expect(cards()).toHaveLength(24));
+      fireEvent.click(screen.getByRole("button", { name: "Remove Shops without products" }));
+      await waitFor(() => expect(location()).toBe("/"));
+      await waitFor(() => expect(cards()).toHaveLength(23));
     });
   });
 });

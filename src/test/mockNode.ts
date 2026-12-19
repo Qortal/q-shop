@@ -39,6 +39,8 @@ export interface WorldShop {
    * tool's, the "D" marker with the old metadata.
    */
   deleted?: "plain" | "marked";
+  /** Never published a product index (a shop opened and never stocked). */
+  noIndex?: boolean;
   /** Its collections document's list (qdn/collections.ts); the product index then points at it. */
   collections?: { id: string; title: string; description?: string; image?: string; products: string[]; created?: number; updated?: number }[];
   /** The seller's order of its products (qdn/productOrder.ts), in the product index. */
@@ -233,14 +235,16 @@ function allRows(world: World): Row[] {
           ? { title: "deleted", description: "deleted", tags: ["deleted"] }
           : { title: s.title, description: `**coins:QORTtrue,ARRR${s.supportedCoins.includes("ARRR")}**${s.description}` },
     });
-    rows.push({
-      name: s.owner,
-      service: "DOCUMENT",
-      identifier: `${storeId}-datacontainer`,
-      created: s.created,
-      updated: s.updated + 1000,
-      size: 150 + 120 * s.products.length,
-    });
+    if (!s.noIndex) {
+      rows.push({
+        name: s.owner,
+        service: "DOCUMENT",
+        identifier: `${storeId}-datacontainer`,
+        created: s.created,
+        updated: s.updated + 1000,
+        size: 150 + 120 * s.products.length,
+      });
+    }
     for (const id of catalogueIdsOf(s)) {
       rows.push({ name: s.owner, service: "DOCUMENT", identifier: id, created: s.created, updated: s.updated, size: 20000 });
     }
@@ -360,7 +364,7 @@ export function installMockNode(world: World): MockNode {
       if (service === "DOCUMENT" && id.endsWith("-datacontainer")) {
         const shop = findShop(name, id.replace(/-datacontainer$/, ""));
         if (shop?.deleted) return json(shop.deleted === "marked" ? { storeId: id.replace(/-datacontainer$/, ""), products: {}, deleted: true } : "D");
-        return shop ? json(dataContainerOf(shop)) : json({ error: 1401, message: "not found" }, 404);
+        return shop && !shop.noIndex ? json(dataContainerOf(shop)) : json({ error: 1401, message: "not found" }, 404);
       }
       if (service === "DOCUMENT" && id.startsWith("q-store-collections-")) {
         const shop = world.shops.find((s) => s.owner === name && `q-store-collections-${s.shortStoreId}` === id && s.collections);

@@ -5,7 +5,10 @@
  * - a sort that needs the shops' product indexes or the reviews loads that
  *   one search on demand, once per session (cached);
  * - a "Pays in" filter for a coin only the shop's JSON knows, or "Ships to",
- *   reads the JSON of 20 more shops each time the end of the list comes into view.
+ *   reads the JSON of 20 more shops each time the end of the list comes into view;
+ * - "Hide shops without products" (ticked by default) loads the product
+ *   indexes' search too, and a card the search can't settle reads its shop's
+ *   index once in view (discovery/shopProducts.ts).
  * Back to the home page shows the same list, as far down as it was.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -16,6 +19,7 @@ import type { FavoriteCounts } from "../favorites/model";
 import { useHiddenShops } from "./hiddenShops";
 import { checkShopDetails, forgetFailedShopDetails, getShopDetails, isOutdated, useShopDetailsSnapshot } from "./shopDetails";
 import { loadShopIndex, peekShopIndex, searchShopsPage, type ShopEntry, type ShopIndex } from "./shopIndex";
+import { forgetFailedShopProducts, indexToRead, shopProducts, useShopProductsSnapshot } from "./shopProducts";
 import {
   filterShops,
   filtersNeedDetails,
@@ -40,6 +44,8 @@ export interface HomeQuery {
   /** "Ships to": a country code, or "" for anywhere (sortFilter parseShips). */
   ships?: string;
   mine: boolean;
+  /** "Hide shops without products" (ticked unless the URL says `empty=1`). Your own shops stay. */
+  hideEmpty?: boolean;
 }
 
 type IndexLoad = { status: "loading" } | { status: "ready"; data: ShopIndex } | { status: "error" };
@@ -66,7 +72,7 @@ export type MoreKind = "reveal" | "check" | "search" | null;
 let memory = { listKey: "", count: HOME_PAGE_SIZE, scrollY: 0 };
 
 export function homeListKey(query: HomeQuery): string {
-  return [query.q, query.sort, query.pay, query.mine ? "mine" : "", query.ships ?? ""].join("\u0000");
+  return [query.q, query.sort, query.pay, query.mine ? "mine" : "", query.ships ?? "", query.hideEmpty ? "stocked" : ""].join("\u0000");
 }
 
 const EMPTY: ShopEntry[] = [];
@@ -107,6 +113,12 @@ export interface HomeShops {
   favorites: FavoriteCounts | null;
   /** The sort's index failed: the list stays newest first, with a Retry. */
   sortFailed: boolean;
+  /** Shops "Hide shops without products" leaves out of this list. */
+  emptyHidden: number;
+  /** The search that settles most shops without products failed: every shop is listed, with a Retry (retrySort). */
+  emptyCheckFailed: boolean;
+  /** The index version a card reads to settle its shop, while the list hides shops without products. */
+  productsToRead: (shop: ShopEntry) => number | undefined;
   loadMore: () => void;
   /** Loads the search page that failed again. */
   retryPage: () => void;
@@ -119,7 +131,7 @@ export interface HomeShops {
   restoreScrollY: number;
 }
 
-export function useHomeShops(query: HomeQuery, mineKeys: Set<string> | null): HomeShops {
+export function useHomeShops(query: HomeQuery, mineKeys: Set<string> | null, ownKeys: Set<string> | null = null): HomeShops {
   const { q, sort, pay } = query;
   const ships = query.ships ?? "";
   const listKey = homeListKey(query);
@@ -202,7 +214,10 @@ export function useHomeShops(query: HomeQuery, mineKeys: Set<string> | null): Ho
   }, [results, q]);
 
   // ---- indexes a sort needs: loaded on demand, kept for the session
-  const needActivity = sortNeedsActivity(sort);
+  // "My shops" lists only your own, which are never hidden.
+  const hidingEmpty = Boolean(query.hideEmpty) && !query.mine;
+  const sortActivity = sortNeedsActivity(sort);
+  const needActivity = sortActivity || hidingEmpty;
   // Top rated waits for the ratings; every other view loads them too, after
   // the shop index, so the cards show their stars.
   const needRatings = sort === "rated";
@@ -269,7 +284,7 @@ export function useHomeShops(query: HomeQuery, mineKeys: Set<string> | null): Ho
     (needRatings && !ratings.data && !ratings.error) ||
     (needFavorites && !favorites.data && !favorites.error);
   const sortFailed =
-    (needActivity && !activity.data && activity.error) ||
+    (sortActivity && !activity.data && activity.error) ||
     (needRatings && !ratings.data && ratings.error) ||
     (needFavorites && !favorites.data && favorites.error);
 
@@ -290,7 +305,19 @@ export function useHomeShops(query: HomeQuery, mineKeys: Set<string> | null): Ho
     const hidden = new Set(hiddenList.map((h) => `${h.owner}\n${h.shortStoreId}`));
     return base.filter((shop) => !hidden.has(`${shop.owner}\n${shop.shortStoreId}`));
   }, [base, hiddenList]);
-  const filtered = useMemo(() => filterShops(listed, filters, details.get), [listed, filters, details]);
+  // "Hide shops without products": a shop goes once it's known to have none
+  // (discovery/shopProducts.ts). Your own stay, so you can find yours to stock it.
+  const productReads = useShopProductsSnapshot();
+  const stocked = useMemo(() => {
+    const indexes = activity.data;
+    if (!hidingEmpty || !indexes) return listed;
+    return listed.filter((shop) => ownKeys?.has(shop.key) || shopProducts(shop, indexes, productReads.get(shop.key)) !== "none");
+  }, [hidingEmpty, activity.data, listed, ownKeys, productReads]);
+  const productsToRead = useCallback(
+    (shop: ShopEntry) => (hidingEmpty && activity.data && !ownKeys?.has(shop.key) ? indexToRead(shop, activity.data) : undefined),
+    [hidingEmpty, activity.data, ownKeys]
+  );
+  const filtered = useMemo(() => filterShops(stocked, filters, details.get), [stocked, filters, details]);
   const sorted = useMemo(
     () => sortShops(filtered.shops, sort, { activity: activity.data, ratings: ratings.data, favorites: favorites.data }),
     [filtered, sort, activity.data, ratings.data, favorites.data]
@@ -347,7 +374,12 @@ export function useHomeShops(query: HomeQuery, mineKeys: Set<string> | null): Ho
       setIndex({ status: "loading" });
       setIndexRun((run) => ({ n: run.n + 1, fresh: true }));
     }
-  }, [q]);
+    // The product indexes' search failed with it (a node that was down): ask again too.
+    if (needActivity && activity.error && !activity.data) {
+      setActivity({ data: null, error: false });
+      setActivityRun((run) => ({ n: run.n + 1, fresh: true }));
+    }
+  }, [q, needActivity, activity]);
 
   const retrySort = useCallback(() => {
     if (needActivity) {
@@ -369,6 +401,7 @@ export function useHomeShops(query: HomeQuery, mineKeys: Set<string> | null): Ho
   // "Pays in" check above) read again the shops that changed, and only those.
   const refresh = useCallback(async () => {
     forgetFailedShopDetails();
+    forgetFailedShopProducts();
     const jobs: Promise<unknown>[] = [loadShopIndex({ fresh: true }).then((data) => setIndex({ status: "ready", data }))];
     if (q && searchKey) {
       const key = searchKey;
@@ -438,6 +471,9 @@ export function useHomeShops(query: HomeQuery, mineKeys: Set<string> | null): Ho
     ratings: ratings.data,
     favorites: favorites.data,
     sortFailed,
+    emptyHidden: listed.length - stocked.length,
+    emptyCheckFailed: hidingEmpty && !activity.data && activity.error,
+    productsToRead,
     loadMore,
     retryPage: loadMoreResults,
     retry,
