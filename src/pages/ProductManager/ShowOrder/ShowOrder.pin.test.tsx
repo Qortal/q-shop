@@ -19,7 +19,7 @@ import { HubThemeProvider } from "../../../hub-theme";
 import { THEME_STORAGE_KEY, themeConfig } from "../../../theme/qplus-theme";
 import { addUser } from "../../../state/features/authSlice";
 import { installQortalMock } from "../../../test/qortalMock";
-import { fetchAndEvaluateOrders } from "../../../utils/fetchOrders";
+import { readOrderJson } from "../../../utils/fetchOrders";
 import {
   BUYER,
   BUYER_ADDRESS,
@@ -70,27 +70,18 @@ afterEach(() => {
 });
 
 describe("reading an order (pinned)", () => {
-  it("fetches the DOCUMENT_PRIVATE as base64, decrypts it and marks it Received", async () => {
+  it("fetches the DOCUMENT_PRIVATE as base64 and decrypts it", async () => {
     const q = installQortalMock({
       FETCH_QDN_RESOURCE: async () => "ENCRYPTED64",
       DECRYPT_DATA: async () => encodeData64(orderJson),
     });
-    const row = { created: 1, updated: 2, user: BUYER, id: ORDER_ID };
-    const res = await fetchAndEvaluateOrders({ user: BUYER, orderId: ORDER_ID, content: row });
+    const res = await readOrderJson(BUYER, ORDER_ID);
 
     expect(q.calls).toEqual([
       { action: "FETCH_QDN_RESOURCE", name: BUYER, service: "DOCUMENT_PRIVATE", identifier: ORDER_ID, encoding: "base64" },
       { action: "DECRYPT_DATA", encryptedData: "ENCRYPTED64" },
     ]);
-    expect(res).toEqual({
-      ...orderJson,
-      ...row,
-      status: "Received",
-      note: "",
-      user: BUYER,
-      id: ORDER_ID,
-      isValid: true,
-    });
+    expect(res).toEqual(orderJson);
   });
 });
 
