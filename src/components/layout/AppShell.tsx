@@ -10,20 +10,22 @@ import { Box } from "@mui/material";
 import { watchEmbeddedFrame } from "../../utils/hubFrame";
 import NavBar from "./Navbar/Navbar";
 import { BottomNav, BottomNavSpacer } from "./BottomNav/BottomNav";
-import { ShellContext, isWebGateway } from "./shellState";
+import { ShellContext } from "./shellState";
 
 export function AppShell({
   children,
   authenticate,
-  onGatewaySignIn,
   authenticating = false,
   reloadOwnShops = () => {},
 }: {
   children: ReactNode;
-  /** Ask Hub for the account (the Sign in button). */
+  /**
+   * Ask for the account (the Sign in button). Hub or GO answers; on a web
+   * gateway Core's own gateway script does, through the Qortal browser
+   * extension if there is one, else with its notice that the page is read
+   * only and Hub is needed. So Sign in never needs to know where the app runs.
+   */
   authenticate: () => void;
-  /** Sign in pressed on a web gateway, where there is no Hub. */
-  onGatewaySignIn: () => void;
   /** The account request is out. */
   authenticating?: boolean;
   /** Load the signed-in name's shops again. */
@@ -33,11 +35,11 @@ export function AppShell({
 
   const actions = useMemo(
     () => ({
-      signIn: () => (isWebGateway() ? onGatewaySignIn() : authenticate()),
+      signIn: authenticate,
       reloadOwnShops,
       authenticating,
     }),
-    [authenticate, onGatewaySignIn, reloadOwnShops, authenticating]
+    [authenticate, reloadOwnShops, authenticating]
   );
 
   return (
