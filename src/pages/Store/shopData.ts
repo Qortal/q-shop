@@ -13,7 +13,7 @@
 import { rowSaleOf, saleOf } from "../../sale/compareAt";
 import type { Catalogue } from "../../state/features/globalSlice";
 import type { Product } from "../../state/features/storeSlice";
-import { AVAILABLE, OUT_OF_STOCK, RETIRED } from "../../constants/product-status";
+import { AVAILABLE, OUT_OF_STOCK } from "../../constants/product-status";
 import { auctionRowOf, type AuctionRow } from "../../auctions/catalog";
 import { auctionTermsOf } from "../../auctions/rules";
 import { variantRowOf, type VariantRow } from "../../variants/model";
@@ -205,10 +205,6 @@ export function isLiveAuction(row: ProductRow, catalogues: CatalogueMap, now: nu
 /** For sale: AVAILABLE, or an auction still open (stored out of stock, for the original). */
 export function isInStock(row: ProductRow, catalogues: CatalogueMap, now = Date.now()): boolean {
   return effectiveStatus(row, catalogues) === AVAILABLE || isOpenAuction(row, catalogues, now);
-}
-
-export function isRetired(status: string | undefined): boolean {
-  return status === RETIRED;
 }
 
 /**

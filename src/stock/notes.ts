@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { shopOrdersPrefix, shortStoreIdOfOrder } from "../qdn/identifiers";
-import { invalidateQdnSearches, searchQdn } from "../qdn/search";
+import { searchQdn } from "../qdn/search";
 import { orderUidOf, parseStockNote, soldSince, stockLeft, type ProductStock, type StockNote } from "./model";
 
 export const NOTES_PAGE = 100;
@@ -34,13 +34,6 @@ export async function fetchStockNotes(shortStoreId: string, since: number, optio
     if (rows.length < NOTES_PAGE || (Number.isFinite(oldest) && oldest < since)) return { notes, complete: true };
   }
   return { notes, complete: false };
-}
-
-/** After the buyer's own order: the next read of the shop's notes is fresh. */
-export function invalidateStockNotes(shortStoreId: string): void {
-  // As buildSearchUrl writes the parameter.
-  const param = new URLSearchParams({ identifier: shopOrdersPrefix(shortStoreId) }).toString();
-  invalidateQdnSearches((url) => url.includes(param));
 }
 
 /** A counted product, with its shop. */

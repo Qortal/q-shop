@@ -19,7 +19,7 @@ import { deletedProductsOf, mergeDeletions, type DataContainerDoc } from "../qdn
 import { productOrderOf } from "../qdn/productOrder";
 import { fiatPricingOf } from "../money/fiatPricing";
 
-export { MAX_DELETED_PRODUCTS, deletedProductsOf, mergeDeletions } from "../qdn/payloads";
+export { deletedProductsOf, mergeDeletions } from "../qdn/payloads";
 
 type IndexEntry = DataContainerDoc["products"][string];
 type CatalogueEntry = NonNullable<DataContainerDoc["catalogues"]>[number];

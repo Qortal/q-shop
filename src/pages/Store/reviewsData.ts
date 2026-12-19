@@ -139,37 +139,9 @@ export async function fetchReviewersWithOrders(shortStoreId: string, names: stri
 }
 
 /**
- * Whether `name` may review the shop: the original's rule, an order at the
- * shop under that name. A few rows rather than one, so an order at a shop
- * whose id merely starts the same (`my-shop-2`) can't hide one here.
- */
-export async function hasOrderAtShop(shortStoreId: string, name: string, options: { fresh?: boolean } = {}): Promise<boolean> {
-  if (!shortStoreId || !name) return false;
-  // The prefix also matches longer shop ids ("art" finds "art-prints"), whose
-  // newer orders can fill a whole page: look a few pages deep.
-  for (let page = 0; page < 5; page++) {
-    const rows = await searchQdn(
-      {
-        service: "DOCUMENT_PRIVATE",
-        identifier: shopOrdersPrefix(shortStoreId),
-        prefix: true,
-        name,
-        exactmatchnames: true,
-        includemetadata: false,
-        limit: 20,
-        offset: page * 20,
-      },
-      options
-    );
-    if (rows.some((row) => row.name === name && shortStoreIdOfOrder(row.identifier) === shortStoreId)) return true;
-    if (rows.length < 20) return false;
-  }
-  return false;
-}
-
-/**
  * The latest review `name` published for the shop, or null: a search under
- * that name only, a few pages deep for the same reason as hasOrderAtShop.
+ * that name only, a few pages deep, because the prefix also matches longer
+ * shop ids ("art" finds "art-prints"), whose newer reviews can fill a page.
  */
 export async function fetchMyReview(shortStoreId: string, name: string, options: { fresh?: boolean } = {}): Promise<ShopReview | null> {
   if (!shortStoreId || !name) return null;

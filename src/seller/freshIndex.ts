@@ -80,25 +80,8 @@ export async function indexOnQdn(
 }
 
 /**
- * The index the page must show first, or null when its own copy can be
- * built on: it holds everything the index on QDN names, or the node lags
- * behind it, or can't be asked (a product publish then goes on, as the
- * original did).
- */
-export async function newerIndexOnQdn(
-  name: string,
-  storeId: string,
-  seen: DataContainerDoc,
-  unreadable = INDEX_UNREADABLE_TEXT
-): Promise<DataContainerDoc | null> {
-  const state = await indexOnQdn(name, storeId, seen, unreadable);
-  return state.kind === "newer" ? state.merged : null;
-}
-
-/**
- * Shows an index newer than the page's (newerIndexOnQdn): it replaces the
- * page's copy, and the catalogues the page holds of what changed are read
- * again.
+ * Shows a newer index that indexOnQdn found: it replaces the page's copy,
+ * and the catalogues the page holds of what changed are read again.
  */
 export function useShowNewerIndex() {
   const dispatch = useDispatch<AppDispatch>();

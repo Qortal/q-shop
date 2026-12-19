@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { base64ToJson, type CatalogueDoc, type DataContainerDoc, type PublishResource } from "../qdn/payloads";
-import { auctionRowOf, rowAuctionPhase, withAuctionRows } from "./catalog";
+import { auctionRowOf, withAuctionRows } from "./catalog";
 
 const LIST = "q-store-datacontainer-my-shop";
 const terms = { v: 1, start: 1000, end: 5000, startingBid: 2, extendMinutes: 5 };
@@ -40,12 +40,10 @@ describe("auctions in the product list", () => {
     expect(withAuctionRows(before, { P1: { id: "P1", status: "AVAILABLE" } as never })).toBe(before);
   });
 
-  it("read the times from a row, and the phase they give", () => {
+  it("read the times from a row", () => {
     expect(auctionRowOf({ auction: { start: 1, end: 2 } })).toEqual({ start: 1, end: 2 });
     expect(auctionRowOf({ auction: { start: 2, end: 2 } })).toBeNull();
     expect(auctionRowOf({ auction: "soon" })).toBeNull();
     expect(auctionRowOf(null)).toBeNull();
-    expect([500, 1000, 4999, 5000].map((now) => rowAuctionPhase({ auction: terms }, now))).toEqual(["upcoming", "live", "live", "ended"]);
-    expect(rowAuctionPhase({}, 1)).toBeNull();
   });
 });

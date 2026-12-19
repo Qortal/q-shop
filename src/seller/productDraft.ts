@@ -206,13 +206,6 @@ function withSale<T extends Record<string, unknown>>(draft: T, values: ProductFo
   return { ...rest, price: [{ currency: "qort", value: result.terms.startingBid }], status, auction: result.terms } as unknown as T;
 }
 
-/** The shop's pricing in a currency, as the product form uses it. */
-export interface FormPricing {
-  pricing: FiatPricing | null;
-  /** The shop takes ARRR (an ARRR price is worked out only then). */
-  takesArrr: boolean;
-}
-
 /** The form's price in the currency, when the shop prices in one and it is filled in properly. */
 export function typedFiat(values: ProductFormValues, pricing: FiatPricing | null | undefined): number | null {
   if (!pricing) return null;

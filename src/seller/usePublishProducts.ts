@@ -52,7 +52,7 @@ import { LIST_BUSY_TEXT, LIST_CHANGED_TEXT, releaseListWrite, takeListWrite, use
 export const CATALOGUE_BEHIND_TEXT =
   "Your last change hasn't reached your node yet, so nothing was published. Try again in a minute.";
 
-export { INDEX_CHANGED_TEXT, INDEX_UNREADABLE_TEXT } from "./freshIndex";
+export { INDEX_CHANGED_TEXT } from "./freshIndex";
 
 const uid = new ShortUniqueId({ length: 10 });
 

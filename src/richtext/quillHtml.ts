@@ -100,13 +100,3 @@ export function normalizeQuillHtml(html: string | null | undefined): string {
 
   return normalizeNbsp(body.innerHTML);
 }
-
-/** True when the editor holds no text and no media (Quill's empty value is `<p><br></p>`). */
-export function isQuillHtmlEmpty(html: string | null | undefined): boolean {
-  if (!html) return true;
-  if (/<(img|video|audio|iframe)\b/i.test(html)) return false;
-  return (html
-    .replace(/<[^>]*>/g, '')
-    .replace(/&nbsp;/g, ' ')
-    .trim() === '');
-}

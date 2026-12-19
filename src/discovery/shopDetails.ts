@@ -75,11 +75,6 @@ export function subscribeShopDetails(listener: () => void): () => void {
   };
 }
 
-/** Changes whenever any shop's details change. */
-export function shopDetailsVersion(): number {
-  return version;
-}
-
 export function getShopDetails(key: string): ShopDetails | undefined {
   return states.get(key);
 }
@@ -195,11 +190,6 @@ export function markShopDeleted(owner: string, id: string): void {
   const current = states.get(key);
   if (current?.status === "ready" && current.deleted) return;
   update(key, deletedEntry(current?.status === "ready" ? current.updated : undefined));
-}
-
-/** Forgets one shop's details (for example after its owner edits it), so its card reads it again. */
-export function forgetShopDetails(owner: string, id: string): void {
-  if (states.delete(shopKey(owner, id))) changed();
 }
 
 /** Pull to refresh: shops that couldn't be read get another chance. */
