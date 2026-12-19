@@ -142,7 +142,7 @@ function NamesMarketPage() {
   const [sent, setSent] = useState<string | null>(null);
 
   const myNames = useMemo(() => new Set((user?.names ?? []).map((n) => n.name).concat(user?.name ? [user.name] : [])), [user]);
-  const viewer: NameViewer = { address: user?.address ?? null, name: user?.name ?? null, names: myNames, signIn };
+  const viewer: NameViewer = { address: user?.address ?? null, name: user?.name ?? null, publicKey: user?.publicKey ?? null, names: myNames, signIn };
   const listed = useMemo(() => filterAndSortNames(market.items, { text, kind, sort }), [market.items, text, kind, sort]);
   const shown = listed.slice(0, pages * NAMES_PAGE_SIZE);
   const { ref: more } = useInView({ rootMargin: "400px 0px", skip: shown.length >= listed.length, onChange: (inView) => inView && setPages((p) => p + 1) });

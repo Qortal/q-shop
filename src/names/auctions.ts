@@ -19,10 +19,13 @@
  *   metadata `title: "Bid"`, `description: "bid:<amount>;to:<name>"`, read
  *   like product bids (who and when are Core's, an edited bid doesn't count,
  *   the winner is checked against the chain).
- * - At the end the seller lists the name on chain at the winning bid
- *   (SELL_NAME), and the winner buys it (BUY_NAME). Core can't hold a sale
- *   for one buyer: while it waits for the winner, anyone could buy it at that
- *   price in another app; the seller is paid the winning bid either way.
+ * - At the end the seller signs a sale of the name at the winning bid
+ *   (SELL_NAME) without sending it, and it goes to the winner privately
+ *   (names/handover.ts); the winner sends it and buys the name (BUY_NAME).
+ *   Core can't hold a sale for one buyer, so it's on sale to anyone at that
+ *   price for the block or so between the two; the seller is paid the
+ *   winning bid either way. Listing it publicly at the winning bid, as
+ *   before, stays as the other way.
  *
  * New data, additive only: the original Names app and Q-Shop never read it.
  */
