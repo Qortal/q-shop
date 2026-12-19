@@ -26,6 +26,7 @@ import type { RootState } from "../../../state/store";
 import { LANDSCAPE_PHONE_MEDIA, PHONE_MEDIA } from "../../../hooks/usePhoneLayout";
 import { isOutdated, requestShopDetails, useShopDetails, type ShopDetails, type ShopJson } from "../../../discovery/shopDetails";
 import type { ShopEntry } from "../../../discovery/shopIndex";
+import { requestShopProducts } from "../../../discovery/shopProducts";
 import { formatRating, type ShopRating } from "../../../discovery/ratings";
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import { CARD_ART_HEIGHT } from "../../../discovery/ShopGrid";
@@ -47,6 +48,12 @@ export interface StoreCardProps {
   /** A plain click on the card (before the router navigates). */
   onOpen: (shop: ShopEntry) => void;
   onMenu: (shop: ShopEntry, anchor: HTMLElement) => void;
+  /**
+   * While the home page hides shops without products: the version of the
+   * shop's product index to read once the card is in view, so a shop with
+   * nothing for sale can leave the list (discovery/shopProducts.ts).
+   */
+  productIndexUpdated?: number;
 }
 
 /**
@@ -169,7 +176,7 @@ function CardArt({ shop, details, onLogoLoad }: { shop: ShopEntry; details: Shop
   );
 }
 
-function StoreCardView({ shop, mine, rating, favorites = 0, onOpen, onMenu }: StoreCardProps) {
+function StoreCardView({ shop, mine, rating, favorites = 0, onOpen, onMenu, productIndexUpdated }: StoreCardProps) {
   const dispatch = useDispatch();
   const titleId = useId();
   const descriptionId = useId();
@@ -183,6 +190,9 @@ function StoreCardView({ shop, mine, rating, favorites = 0, onOpen, onMenu }: St
   useEffect(() => {
     if (inView && wanted) void requestShopDetails(shop.owner, shop.id, { updated: shop.updated });
   }, [inView, wanted, shop.owner, shop.id, shop.updated]);
+  useEffect(() => {
+    if (inView && productIndexUpdated !== undefined) void requestShopProducts(shop.owner, shop.id, productIndexUpdated);
+  }, [inView, productIndexUpdated, shop.owner, shop.id]);
 
   const json = details?.status === "ready" && details.valid ? details.shop : null;
   const logo = logoOf(details);

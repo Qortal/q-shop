@@ -12,15 +12,3 @@ export async function fetchReview(owner: string, reviewId: string, options: { fr
   if (!checkStructureStoreReviews(json)) return null;
   return { ...json, id: reviewId, name: owner, isValid: true as const };
 }
-
-/** The original's shape: `{ ...review, id, isValid }`, `isValid: false` when it can't be read. */
-export const fetchAndEvaluateStoreReviews = async (data: { owner?: string; reviewId?: string; content?: any }) => {
-  const { owner, reviewId, content } = data ?? {};
-  const invalid = { ...content, isValid: false };
-  if (!owner || !reviewId) return invalid;
-  try {
-    return (await fetchReview(owner, reviewId)) ?? invalid;
-  } catch {
-    return invalid;
-  }
-};

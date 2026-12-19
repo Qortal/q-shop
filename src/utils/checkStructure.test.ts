@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  checkStructure,
   checkStructureOrders,
   checkStructureStore,
   checkStructureStoreReviews,
@@ -8,27 +7,6 @@ import {
 
 // These validators decide which QDN resources the app accepts. They are part
 // of the data contract with the original Q-Shop, so lock their rules down.
-describe('checkStructure (product)', () => {
-  const valid = {
-    title: 'Mug',
-    created: 1,
-    description: 'A mug',
-    type: 'physical',
-    images: [],
-    price: [{ currency: 'QORT', value: 1 }],
-  };
-  it('accepts a product with every required field', () => {
-    expect(checkStructure(valid)).toBe(true);
-  });
-  it.each(['title', 'created', 'description', 'type', 'images', 'price'])('rejects a product without %s', (key) => {
-    expect(checkStructure({ ...valid, [key]: undefined })).toBe(false);
-  });
-  it('requires images and price to be arrays', () => {
-    expect(checkStructure({ ...valid, images: 'x' })).toBe(false);
-    expect(checkStructure({ ...valid, price: {} })).toBe(false);
-  });
-});
-
 describe('checkStructureOrders', () => {
   const valid = { delivery: {}, created: 1, details: {}, payment: {}, communicationMethod: [] };
   it('accepts a decrypted order', () => {

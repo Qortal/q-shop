@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { decodeData64 } from "../test/fixtures/shop";
-import { bundleRows, colorOf, itemCount, itemForValue, itemForVariant, variantGroupsOf, variantItems, variantOf, variantSiblings, variantTitle, withVariantRows, type VariantGroup } from "./model";
+import { bundleRows, itemCount, itemForValue, itemForVariant, variantGroupsOf, variantItems, variantOf, variantSiblings, variantTitle, withVariantRows, type VariantGroup } from "./model";
 
 // Glasses: Round in four lens colours, Square in one, and a gift box without values.
 const options = [
@@ -15,8 +15,6 @@ describe("variants", () => {
     expect(variantItems(options)).toEqual([["Round", "Pale"], ["Round", "Orange"], ["Round", "Red"], ["Round", "Yellow"], ["Square", "Pale"], ["Gift box"]]);
     expect(itemCount(options)).toBe(6);
     expect(variantTitle(" Glasses ", ["Round", "Pale"])).toBe("Glasses | Round / Pale");
-    expect(colorOf(options, ["Round", "Orange"])).toBe("#f97316");
-    expect(colorOf(options, ["Round", "Red"])).toBeUndefined();
   });
 
   it("are read from a product only when its item is one of its variants'", () => {

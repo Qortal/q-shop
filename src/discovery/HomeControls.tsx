@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Box,
   Button,
+  Checkbox,
   Chip,
   FormControl,
   FormControlLabel,
@@ -125,18 +126,23 @@ export interface SortFilterProps {
   mine: boolean;
   /** Show "My shops" (signed in, with a shop). */
   canFilterMine: boolean;
+  /** "Hide shops without products", ticked by default. */
+  hideEmpty: boolean;
   onSort: (sort: ShopSort) => void;
   onPay: (pay: PayFilter) => void;
   onShips: (ships: string) => void;
   onMine: (mine: boolean) => void;
+  onHideEmpty: (hide: boolean) => void;
   onReset: () => void;
   /** The count line, e.g. "24 shops". */
   status: ReactNode;
 }
 
 const ANY = "any";
+const HIDE_EMPTY_LABEL = "Hide shops without products";
 /** Desktop and wide Hub panes: one row of controls. */
-export function SortFilterRow({ sort, pay, ships, place, mine, canFilterMine, onSort, onPay, onShips, onMine, status }: SortFilterProps) {
+export function SortFilterRow(props: SortFilterProps) {
+  const { sort, pay, ships, place, mine, canFilterMine, hideEmpty, onSort, onPay, onShips, onMine, onHideEmpty, status } = props;
   return (
     <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
       <TextField
@@ -181,6 +187,11 @@ export function SortFilterRow({ sort, pay, ships, place, mine, canFilterMine, on
           sx={{ minHeight: 40 }}
         />
       )}
+      <FormControlLabel
+        control={<Checkbox checked={hideEmpty} onChange={(event) => onHideEmpty(event.target.checked)} />}
+        label={HIDE_EMPTY_LABEL}
+        sx={{ minHeight: 40, mr: 0 }}
+      />
       <Typography role="status" variant="body2" color="text.secondary" sx={{ ml: "auto" }}>
         {status}
       </Typography>
@@ -190,9 +201,10 @@ export function SortFilterRow({ sort, pay, ships, place, mine, canFilterMine, on
 
 /** Phones: a button that opens the sheet, and the filters that are on as chips that turn them off. */
 export function SortFilterSheet(props: SortFilterProps) {
-  const { sort, pay, ships, place, mine, canFilterMine, onSort, onPay, onShips, onMine, onReset, status } = props;
+  const { sort, pay, ships, place, mine, canFilterMine, hideEmpty, onSort, onPay, onShips, onMine, onHideEmpty, onReset, status } = props;
   const [open, setOpen] = useState(false);
-  const active = (sort !== "newest" ? 1 : 0) + (pay ? 1 : 0) + (ships ? 1 : 0) + (mine ? 1 : 0);
+  // Shops without products shown counts as a change from the default.
+  const active = (sort !== "newest" ? 1 : 0) + (pay ? 1 : 0) + (ships ? 1 : 0) + (mine ? 1 : 0) + (hideEmpty ? 0 : 1);
   const chip = { minHeight: 44, fontSize: 14 } as const;
 
   return (
@@ -219,6 +231,7 @@ export function SortFilterSheet(props: SortFilterProps) {
           {pay && <RemovableChip label={`Pays in ${pay === "assets" ? "Q-Assets" : pay}`} onRemove={() => onPay("")} />}
           {ships && <RemovableChip label={`Ships to ${countryName(ships)}`} onRemove={() => onShips("")} />}
           {mine && <RemovableChip label="My shops" onRemove={() => onMine(false)} />}
+          {!hideEmpty && <RemovableChip label="Shops without products" onRemove={() => onHideEmpty(true)} />}
         </Box>
       )}
       <BottomSheet
@@ -275,6 +288,11 @@ export function SortFilterSheet(props: SortFilterProps) {
             </Box>
           </Box>
           <ShipsToChips value={ships} place={place} onChange={onShips} chipSx={chip} headingId="home-ships-label" />
+          <FormControlLabel
+            control={<Checkbox checked={hideEmpty} onChange={(event) => onHideEmpty(event.target.checked)} />}
+            label={HIDE_EMPTY_LABEL}
+            sx={{ minHeight: 44, mr: 0 }}
+          />
           {canFilterMine && (
             <FormControlLabel
               control={<Switch checked={mine} onChange={(event) => onMine(event.target.checked)} />}

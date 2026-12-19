@@ -172,11 +172,6 @@ export function variantLabel(values: string[]): string {
   return values.join(" / ");
 }
 
-/** An item's value's colour, when it has one. */
-export function colorOf(options: VariantOption[], values: string[]): string | undefined {
-  return options.find((o) => o.name === values[0])?.values.find((v) => v.name === values[1])?.color;
-}
-
 export const valuesKey = (values: string[]) => values.join("\u0000");
 
 /**

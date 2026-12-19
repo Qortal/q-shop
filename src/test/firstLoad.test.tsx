@@ -107,13 +107,16 @@ describe("first load", () => {
     expect(s.unlimitedSearches).toBe(0);
     // The own-shops search, the shop index, and once the index is in, the
     // reviews index for the cards' stars (Simon, 2026-10-22) and the
-    // favourites' for their hearts (2026-10-23); no product-index search.
-    expect(total(s.searches)).toBeLessThanOrEqual(4);
-    expect(s.searches).toEqual({ STORE: 2, DOCUMENT: 2 });
+    // favourites' for their hearts (2026-10-23). Was 4; the product indexes'
+    // search for "Hide shops without products", ticked by default
+    // (2026-12-19), makes 5.
+    expect(total(s.searches)).toBeLessThanOrEqual(5);
+    expect(s.searches).toEqual({ STORE: 2, DOCUMENT: 3 });
     // Shop JSONs (logos) only for the cards on screen.
     expect(s.resources.STORE ?? 0).toBeGreaterThan(0);
     expect(s.resources.STORE ?? 0).toBeLessThanOrEqual(CARDS_IN_VIEW);
-    expect(s.resources["data container"] ?? 0).toBe(0);
+    // And their product indexes (usually 1–3 kB), which tell a shop with only retired products from one for sale.
+    expect(s.resources["data container"] ?? 0).toBeLessThanOrEqual(CARDS_IN_VIEW);
     // Every card is there at once, from the index's metadata.
     expect(document.querySelectorAll("[data-shop-card]")).toHaveLength(24);
   }, 20_000);
@@ -123,11 +126,11 @@ describe("first load", () => {
     const node = await loadHome(world);
     const s = report("home (owner)", node);
     expect(s.unlimitedSearches).toBe(0);
-    expect(total(s.searches)).toBeLessThanOrEqual(4);
-    expect(s.searches).toEqual({ STORE: 2, DOCUMENT: 2 });
+    expect(total(s.searches)).toBeLessThanOrEqual(5);
+    expect(s.searches).toEqual({ STORE: 2, DOCUMENT: 3 });
     // The cards on screen, plus the owner's own shop (and its product index) for the seller pages.
     expect(s.resources.STORE ?? 0).toBeLessThanOrEqual(CARDS_IN_VIEW + 1);
-    expect(s.resources["data container"] ?? 0).toBeLessThanOrEqual(1);
+    expect(s.resources["data container"] ?? 0).toBeLessThanOrEqual(CARDS_IN_VIEW + 1);
   }, 20_000);
 
   // The original sent 4 searches here, 2 of them unlimited (one with limit 0

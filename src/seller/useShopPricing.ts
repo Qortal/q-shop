@@ -18,7 +18,7 @@
 import { useCallback, useState } from "react";
 import { useDispatch, useSelector, useStore } from "react-redux";
 import type { AppDispatch, RootState } from "../state/store";
-import { setDataContainer, setProducts, updateCatalogueHashMap, type Catalogue } from "../state/features/globalSlice";
+import { setDataContainer, updateCatalogueHashMap, type Catalogue } from "../state/features/globalSlice";
 import { setNotification } from "../state/features/notificationsSlice";
 import { dataContainerIdentifier } from "../qdn/identifiers";
 import type { CatalogueDoc, DataContainerDoc, PublishResource } from "../qdn/payloads";
@@ -185,7 +185,6 @@ export function useShopPricing() {
       if (sent.has(listId)) {
         notePublishedIndex(current.storeId, current.baseKey, indexKey(current.dataContainer));
         dispatch(setDataContainer({ ...current.dataContainer, id: listId }));
-        dispatch(setProducts(Object.keys(current.dataContainer.products).map((key) => ({ ...current.dataContainer.products[key], id: key }))));
         invalidateQdnJson("DOCUMENT", current.name, listId);
       }
       invalidateQdnSearches((url) => url.includes("service=DOCUMENT"));

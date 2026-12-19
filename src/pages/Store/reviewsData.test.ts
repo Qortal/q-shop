@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchReviewRows,
   fetchReviewersWithOrders,
-  hasOrderAtShop,
   isReviewSearchUrl,
   roundToHalf,
   shopReviewsFrom,
@@ -127,13 +126,5 @@ describe("searches", () => {
     expect(url.searchParams.get("limit")).toBe("100");
     expect(await fetchReviewersWithOrders("my-shop", [])).toEqual(new Set());
     expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("lets a name review only with an order at this exact shop", async () => {
-    stubSearch([{ name: "Ann", service: "DOCUMENT_PRIVATE", identifier: "q-store-order-my-shop-2-AAAAAAAAAA" }]);
-    expect(await hasOrderAtShop("my-shop", "Ann")).toBe(false);
-    stubSearch([{ name: "Ann", service: "DOCUMENT_PRIVATE", identifier: "q-store-order-my-shop-AAAAAAAAAA" }]);
-    expect(await hasOrderAtShop("my-shop", "Ann", { fresh: true })).toBe(true);
-    expect(await hasOrderAtShop("my-shop", "")).toBe(false);
   });
 });

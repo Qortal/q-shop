@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isFeeProduct, openShopSteps, shopCheckup, suggestShippingCountries } from "./checkup";
+import { isFeeProduct, openShopSteps, shopCheckup } from "./checkup";
+import { suggestShippingCountries } from "../constants/shippingText";
 import type { SellerRow } from "./productList";
 
 const row = (id: string, category: string, status = "AVAILABLE"): SellerRow => ({ productId: id, created: 1, priceQort: 1, category, catalogueId: "c", status });

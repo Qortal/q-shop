@@ -3,6 +3,8 @@
  * asks Hub (apps/Names+/src/components/Tables): SELL_NAME {nameForSale,
  * salePrice}, CANCEL_SELL_NAME {nameForSale}, BUY_NAME {nameForSale}. Hub
  * shows the fee and asks the seller or buyer to confirm; a decline is quiet.
+ * A name auction's winner also sends the sale its seller signed for them
+ * (sendSignedSale, names/handover.ts).
  *
  * A transaction counts from the next block, so each one is kept as pending
  * (for this session) and the name is read again every 15 s, while the page
@@ -91,6 +93,39 @@ export function cancelNameSale(name: string): Promise<NameTxResult> {
 
 export function buyName(name: string, buyerAddress: string): Promise<NameTxResult> {
   return send({ action: "BUY_NAME", nameForSale: name }, { name, kind: "buy", buyer: buyerAddress });
+}
+
+/**
+ * Sends a sale its seller signed for the winner of a name auction
+ * (names/handover.ts): already signed, so it goes straight to the node
+ * (Core's POST /transactions/process, which needs no API key), with no Hub
+ * prompt. Sent twice, Core answers that it has it already: that counts as
+ * sent.
+ */
+export async function sendSignedSale(name: string, signed: string, price: number): Promise<NameTxResult> {
+  try {
+    const response = await fetch("/transactions/process", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", "X-API-VERSION": "2" },
+      body: signed,
+    });
+    if (!response.ok) {
+      const text = await response.text().catch(() => "");
+      if (!text.includes("TRANSACTION_ALREADY_EXISTS")) {
+        let message = "";
+        try {
+          message = errorMessage(JSON.parse(text), "");
+        } catch {
+          message = "";
+        }
+        return { kind: "failed", message: message ? `Your node refused it: ${message}` : "Your node refused it. Try again." };
+      }
+    }
+    markPending({ name, kind: "sell", price, at: Date.now() });
+    return { kind: "sent" };
+  } catch (error) {
+    return { kind: "failed", message: errorMessage(error, "Your node couldn't send it. Try again.") };
+  }
 }
 
 /** The pending transactions, read again every 15 s while the page shows, until each has settled. */

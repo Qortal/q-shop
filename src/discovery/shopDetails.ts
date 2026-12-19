@@ -46,6 +46,8 @@ const states = new Map<string, ShopDetails>();
 const running = new Map<string, Promise<ShopDetails>>();
 const listeners = new Set<() => void>();
 let version = 0;
+/** Bumped by resetShopDetails (between tests): a read begun before it stops there and writes nothing. */
+let generation = 0;
 
 /** A lookup that is a new object whenever any shop's details change, for memo dependencies. */
 export interface ShopDetailsSnapshot {
@@ -73,11 +75,6 @@ export function subscribeShopDetails(listener: () => void): () => void {
   return () => {
     listeners.delete(listener);
   };
-}
-
-/** Changes whenever any shop's details change. */
-export function shopDetailsVersion(): number {
-  return version;
 }
 
 export function getShopDetails(key: string): ShopDetails | undefined {
@@ -122,6 +119,8 @@ export function requestShopDetails(
   const retries = options.retries ?? true;
   const { updated } = options;
   const key = shopKey(owner, id);
+  const born = generation;
+  const settle = (next: ShopDetails) => (generation === born ? update(key, next) : next);
   const pending = running.get(key);
   if (pending) return pending;
   const current = states.get(key);
@@ -132,29 +131,30 @@ export function requestShopDetails(
     current?.status === "ready"
       ? (async (): Promise<ShopDetails> => {
           try {
-            return update(key, readyFrom(await fetchQdnJson<unknown>("STORE", owner, id, { fresh: true }), updated));
+            return settle(readyFrom(await fetchQdnJson<unknown>("STORE", owner, id, { fresh: true }), updated));
           } catch (error) {
-            if (error instanceof QdnDeletedError) return update(key, deletedEntry(updated));
+            if (error instanceof QdnDeletedError) return settle(deletedEntry(updated));
             // Keep what was shown; the next change in the index asks again.
-            return update(key, { ...current, updated });
+            return settle({ ...current, updated });
           }
         })()
       : (async (): Promise<ShopDetails> => {
           const attempts = retries ? DETAIL_RETRY_DELAYS_MS.length + 1 : 1;
-          update(key, { status: "loading" });
+          settle({ status: "loading" });
           for (let attempt = 0; attempt < attempts; attempt++) {
             if (attempt > 0) {
-              update(key, { status: "retrying", attempt });
+              settle({ status: "retrying", attempt });
               await wait(DETAIL_RETRY_DELAYS_MS[attempt - 1]);
+              if (generation !== born) break;
             }
             try {
-              return update(key, readyFrom(await fetchQdnJson<unknown>("STORE", owner, id, { fresh: attempt > 0 }), updated));
+              return settle(readyFrom(await fetchQdnJson<unknown>("STORE", owner, id, { fresh: attempt > 0 }), updated));
             } catch (error) {
-              if (error instanceof QdnDeletedError) return update(key, deletedEntry(updated));
+              if (error instanceof QdnDeletedError) return settle(deletedEntry(updated));
               // not on the node yet, or the node hiccupped: try again
             }
           }
-          return update(key, { status: "failed", final: retries });
+          return settle({ status: "failed", final: retries });
         })();
   running.set(key, job);
   const forget = () => {
@@ -169,9 +169,11 @@ export function requestShopDetails(
  * changed since, five at a time, one attempt each.
  */
 export async function checkShopDetails(shops: ShopEntry[]): Promise<void> {
-  await mapWithConcurrency(shops, DETAIL_CHECK_CONCURRENCY, (shop) =>
-    requestShopDetails(shop.owner, shop.id, { retries: false, updated: shop.updated })
-  );
+  const born = generation;
+  await mapWithConcurrency(shops, DETAIL_CHECK_CONCURRENCY, async (shop) => {
+    if (generation !== born) return;
+    await requestShopDetails(shop.owner, shop.id, { retries: false, updated: shop.updated });
+  });
 }
 
 /**
@@ -195,11 +197,6 @@ export function markShopDeleted(owner: string, id: string): void {
   const current = states.get(key);
   if (current?.status === "ready" && current.deleted) return;
   update(key, deletedEntry(current?.status === "ready" ? current.updated : undefined));
-}
-
-/** Forgets one shop's details (for example after its owner edits it), so its card reads it again. */
-export function forgetShopDetails(owner: string, id: string): void {
-  if (states.delete(shopKey(owner, id))) changed();
 }
 
 /** Pull to refresh: shops that couldn't be read get another chance. */
@@ -226,6 +223,7 @@ export function useShopDetailsSnapshot(): ShopDetailsSnapshot {
 
 /** For tests. */
 export function resetShopDetails(): void {
+  generation += 1;
   states.clear();
   running.clear();
   changed();

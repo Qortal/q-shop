@@ -24,7 +24,6 @@ import type { RootState } from "../../../state/store";
 import { APP_NAME } from "../../../constants/plus";
 import { usePhoneLayout } from "../../../hooks/usePhoneLayout";
 import { NameAvatar } from "../../common/NameAvatar";
-import PageLoader from "../../common/PageLoader";
 import { CartBadgeIcon } from "../BottomNav/BottomNav";
 import { cartLabel, navSection, useCartItemCount, usePendingOrderCount, useSell, useSellLabel, useShellActions } from "../shellState";
 import {
@@ -68,7 +67,6 @@ const NavBar: React.FC = () => {
 
   const { signIn, authenticating } = useShellActions();
   const user = useSelector((state: RootState) => state.auth.user);
-  const loading = useSelector((state: RootState) => state.global.isLoadingGlobal);
   const items = useCartItemCount();
   const pending = usePendingOrderCount();
   const sell = useSell();
@@ -242,7 +240,6 @@ const NavBar: React.FC = () => {
           )}
         </HeaderActions>
       </HeaderInner>
-      {loading && <PageLoader />}
     </CustomAppBar>
   );
 };

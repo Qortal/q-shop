@@ -25,8 +25,6 @@ import { ProductImage } from "../../../components/common/ProductImage";
 import { scheduledPhase, timeLeft, type AuctionPhase } from "../../../auctions/rules";
 import type { AuctionRow } from "../../../auctions/catalog";
 
-export type ProductCardState = "ready" | "loading" | "fetching" | "failed";
-
 /** The picture a list shows: the main image, else the first. */
 export function mainImageOf(product: Product | undefined): string | undefined {
   const images = product?.images ?? [];

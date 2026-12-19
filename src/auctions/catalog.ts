@@ -7,7 +7,7 @@
  * product's own status (OUT_OF_STOCK, for the original).
  */
 import { jsonToBase64, type CatalogueDoc, type DataContainerDoc, type ProductDraft, type PublishResource } from "../qdn/payloads";
-import { auctionTermsOf, scheduledPhase, type AuctionPhase } from "./rules";
+import { auctionTermsOf } from "./rules";
 
 export interface AuctionRow {
   start: number;
@@ -19,12 +19,6 @@ export function auctionRowOf(row: unknown): AuctionRow | null {
   const a = (row as { auction?: { start?: unknown; end?: unknown } } | null)?.auction;
   if (!a || typeof a.start !== "number" || typeof a.end !== "number" || !(a.end > a.start)) return null;
   return { start: a.start, end: a.end };
-}
-
-/** Where a listed auction stands by its times (a buy-now can end it sooner; its page knows). */
-export function rowAuctionPhase(row: unknown, now: number): AuctionPhase | null {
-  const times = auctionRowOf(row);
-  return times ? scheduledPhase(times, now) : null;
 }
 
 export function withAuctionRows<T extends { dataContainer: DataContainerDoc; resources: PublishResource[]; catalogues: CatalogueDoc[] }>(

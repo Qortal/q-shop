@@ -11,7 +11,6 @@ import reducer, {
   saveCarts,
   setCartQuantity,
   setProductToCart,
-  subtractQuantityFromCart,
 } from './cartSlice';
 import { CART_STORAGE_KEY } from '../../constants/plus';
 
@@ -30,7 +29,7 @@ describe('cart', () => {
     state = reducer(state, add('p2'));
     expect(allCartsItemCount(state.carts)).toBe(MAX_QUANTITY + 1);
     state = reducer(state, removeProductFromCart(line('p1')));
-    state = reducer(state, subtractQuantityFromCart(line('p2')));
+    state = reducer(state, setCartQuantity({ ...line('p2'), quantity: 0 }));
     expect(state.carts.s1).toBeUndefined();
   });
 

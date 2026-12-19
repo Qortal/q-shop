@@ -3,8 +3,9 @@
  * Missing features 1–2, UX problems 5). A search over every shop, sorts and
  * filters, and a grid of shop cards that paints from one search, with each
  * shop's logo read only when its card nears the screen. The search text,
- * sort and filters live in the URL (`?q=&sort=&pay=&mine=1`), so Back from a
- * shop comes back to the same list.
+ * sort and filters live in the URL (`?q=&sort=&pay=&mine=1`, and `empty=1`
+ * when "Hide shops without products" is unticked), so Back from a shop comes
+ * back to the same list.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Box, Button, CircularProgress, IconButton, LinearProgress, Tooltip, Typography } from "@mui/material";
@@ -69,6 +70,8 @@ export const StoreList = () => {
   const sort = parseSort(params.get("sort"));
   const pay = parsePay(params.get("pay"));
   const ships = parseShips(params.get("ships"));
+  // Ticked unless the URL says otherwise.
+  const hideEmpty = params.get("empty") !== "1";
   const userName = useSelector((state: RootState) => state.auth.user?.name ?? "");
   const myStores = useSelector((state: RootState) => state.store.myStores);
   const ownShopStatus = useSelector((state: RootState) => state.global.ownShopStatus);
@@ -78,9 +81,14 @@ export const StoreList = () => {
     () => (mine ? new Set(myStores.map((shop) => shopKey(shop.owner, shop.id))) : null),
     [mine, myStores]
   );
-  const query = useMemo(() => ({ q, sort, pay, ships, mine }), [q, sort, pay, ships, mine]);
+  // Your own shops stay listed when they have no products yet.
+  const ownKeys = useMemo(
+    () => (userName ? new Set(myStores.map((shop) => shopKey(shop.owner, shop.id))) : null),
+    [userName, myStores]
+  );
+  const query = useMemo(() => ({ q, sort, pay, ships, mine, hideEmpty }), [q, sort, pay, ships, mine, hideEmpty]);
   const place = useBuyerPlace(userName || undefined);
-  const home = useHomeShops(query, mineKeys);
+  const home = useHomeShops(query, mineKeys, ownKeys);
   const { remember, restoreScrollY, phase } = home;
   const [menu, setMenu] = useState<ShopMenuTarget | null>(null);
 
@@ -107,7 +115,8 @@ export const StoreList = () => {
   const onPay = useCallback((next: PayFilter) => updateParams({ pay: next }), [updateParams]);
   const onShips = useCallback((next: string) => updateParams({ ships: next }), [updateParams]);
   const onMine = useCallback((next: boolean) => updateParams({ mine: next ? "1" : "" }), [updateParams]);
-  const resetFilters = useCallback(() => updateParams({ sort: "", pay: "", ships: "", mine: "" }), [updateParams]);
+  const onHideEmpty = useCallback((next: boolean) => updateParams({ empty: next ? "" : "1" }), [updateParams]);
+  const resetFilters = useCallback(() => updateParams({ sort: "", pay: "", ships: "", mine: "", empty: "" }), [updateParams]);
   const openCreateShop = useCallback(() => dispatch(toggleCreateStoreModal(true)), [dispatch]);
 
   // Leaving for a shop: clear the last shop's products if it was another one
@@ -162,10 +171,12 @@ export const StoreList = () => {
     place,
     mine,
     canFilterMine,
+    hideEmpty,
     onSort,
     onPay,
     onShips,
     onMine,
+    onHideEmpty,
     onReset: resetFilters,
     status: statusText(home, q),
   };
@@ -194,6 +205,14 @@ export const StoreList = () => {
             actionLabel: "Reset filters",
             onAction: resetFilters,
           }
+        : hideEmpty && home.emptyHidden > 0
+          ? {
+              icon: <StorefrontOutlinedIcon />,
+              title: q ? `No shops with products match "${q}"` : "No shops with products yet",
+              description: `${plural(home.emptyHidden, "shop without products is", "shops without products are")} hidden.`,
+              actionLabel: "Show them",
+              onAction: () => onHideEmpty(false),
+            }
         : q
           ? {
               icon: <SearchOffIcon />,
@@ -250,6 +269,7 @@ export const StoreList = () => {
         favorites={home.favorites ? home.favorites.shop(shop.owner, shop.shortStoreId) : undefined}
         onOpen={prepareOpen}
         onMenu={onMenu}
+        productIndexUpdated={home.productsToRead(shop)}
       />
     );
     // The plain list carries the new-products strip after its first rows.
@@ -364,6 +384,16 @@ export const StoreList = () => {
           <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
             <Typography variant="body2" color="text.secondary" sx={{ flex: "1 1 220px" }}>
               Couldn't load what {sortLabel} needs, so the list is newest first.
+            </Typography>
+            <Button variant="outlined" onClick={home.retrySort} sx={{ minHeight: 44 }}>
+              Retry
+            </Button>
+          </Box>
+        )}
+        {home.emptyCheckFailed && !home.sortFailed && phase === "ready" && (
+          <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ flex: "1 1 220px" }}>
+              Couldn't check which shops have products, so every shop is listed.
             </Typography>
             <Button variant="outlined" onClick={home.retrySort} sx={{ minHeight: 44 }}>
               Retry

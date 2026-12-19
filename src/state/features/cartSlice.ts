@@ -205,23 +205,6 @@ export const cartSlice = createSlice({
     replaceCarts: (state, action: PayloadAction<Record<string, Cart>>) => {
       state.carts = action.payload;
     },
-    addQuantityToCart: (state, action: PayloadAction<CartLineRef>) => {
-      const { storeId, storeOwner, productId } = action.payload;
-      const key = cartKeyOf(state.carts, storeOwner, storeId);
-      const order = key === null ? undefined : state.carts[key].orders[productId];
-      if (key === null || !order) return;
-      order.quantity = Math.min(order.quantity + 1, MAX_QUANTITY);
-      touch(state.carts[key]);
-    },
-    subtractQuantityFromCart: (state, action: PayloadAction<CartLineRef>) => {
-      const { storeId, storeOwner, productId } = action.payload;
-      const key = cartKeyOf(state.carts, storeOwner, storeId);
-      const order = key === null ? undefined : state.carts[key].orders[productId];
-      if (key === null || !order) return;
-      order.quantity -= 1;
-      if (order.quantity <= 0) delete state.carts[key].orders[productId];
-      settle(state, key);
-    },
     setCartQuantity: (state, action: PayloadAction<CartLineRef & { quantity: number }>) => {
       const { storeId, storeOwner, productId } = action.payload;
       const key = cartKeyOf(state.carts, storeOwner, storeId);
@@ -276,8 +259,6 @@ export const {
   setProductToCart,
   setIsOpen,
   replaceCarts,
-  addQuantityToCart,
-  subtractQuantityFromCart,
   setCartQuantity,
   removeCartFromCarts,
   removeProductFromCart,

@@ -88,7 +88,10 @@ export default {
   },
 
   screens: [
-    { key: 'real-home', path: '/', after: async (page) => page.waitForTimeout(4000) },
+    { key: 'real-home', path: '/', after: async (page) => page.waitForTimeout(4000),
+      // Hiding shops without products, the cards on screen read their shops' product lists: the node lists
+      // TanteEmma's (shop "1") but can't serve it (404), and the shop stays listed.
+      expectErrors: /404|Failed to load resource/ },
     { key: 'real-search', path: '/?q=gold', after: async (page) => page.waitForTimeout(3000) },
     { key: 'real-rated', path: '/?sort=rated', after: async (page) => page.waitForTimeout(3000) },
     { key: 'real-shop', path: '/2r0y/q-store-general-qortal-goldback-store', after: async (page) => page.waitForTimeout(5000) },

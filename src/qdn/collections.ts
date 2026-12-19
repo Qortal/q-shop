@@ -1,7 +1,7 @@
 /**
  * Shop collections (round 5, Simon): the seller groups the shop's products
  * into collections, each with a title, a description and a picture. New
- * data, additive only (CLAUDE.md rule 1); the original Q-Shop never reads or
+ * data, additive only (the data contract); the original Q-Shop never reads or
  * writes any of it:
  * - DOCUMENT `q-store-collections-<shortStoreId>` under the seller's name,
  *   `filename: "collections.json"`:
