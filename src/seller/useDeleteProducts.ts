@@ -28,7 +28,6 @@ import type { AppDispatch, RootState } from "../state/store";
 import {
   removeManyFromProductsToSave,
   setDataContainer,
-  setProducts,
   updateCatalogueHashMap,
   type Catalogue,
 } from "../state/features/globalSlice";
@@ -201,7 +200,6 @@ export function useDeleteProducts() {
       if (listSent) {
         notePublishedIndex(storeId, baseKey, indexKey(dc));
         dispatch(setDataContainer({ ...dc, id: dataContainerIdentifier(storeId) }));
-        dispatch(setProducts(Object.keys(dc.products).map((key) => ({ ...dc.products[key], id: key }))));
         const draftIds = removed.filter((id) => !!drafts[id]);
         if (draftIds.length > 0) dispatch(removeManyFromProductsToSave(draftIds));
       }

@@ -10,7 +10,7 @@
 import { useCallback } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import type { AppDispatch, RootState } from "../state/store";
-import { setCatalogueHashMap, setDataContainer, setProducts } from "../state/features/globalSlice";
+import { setCatalogueHashMap, setDataContainer } from "../state/features/globalSlice";
 import { dataContainerIdentifier } from "../qdn/identifiers";
 import type { DataContainerDoc } from "../qdn/payloads";
 import { QdnFetchError, fetchQdnJson, mapWithConcurrency } from "../qdn/search";
@@ -107,7 +107,6 @@ export function useShowNewerIndex() {
     async (seen: DataContainerDoc, merged: DataContainerDoc, storeId: string, name: string) => {
       const containerId = dataContainerIdentifier(storeId);
       dispatch(setDataContainer({ ...merged, id: containerId }));
-      dispatch(setProducts(Object.keys(merged.products).map((key) => ({ ...merged.products[key], id: key }))));
       const held = changedCatalogueIds(seen, merged).filter((id) => isOwnCatalogue(catalogueHashMap[id], name));
       await mapWithConcurrency(held, CATALOGUE_CONCURRENCY, async (id) => {
         const catalogue = await fetchCatalogue(name, id).catch(() => null);

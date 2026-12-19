@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
 import reducer, {
-  addToHashMap,
   listFailed,
   listLoading,
   listPage,
   listStale,
   mergeOrderRows,
+  ordersOpened,
   resetOrders,
   statusRestored,
   statusSending,
   statusSent,
   statusesLoaded,
-  upsertOrders,
 } from "./orderSlice";
 
 const row = (id: string, user = "Buyer", created = 1) => ({ id, user, created, updated: created });
@@ -23,22 +22,6 @@ describe("order rows", () => {
     expect(merged.map((r) => `${r.id}:${r.user}`)).toEqual(["a:Real", "b:Buyer", "c:Buyer"]);
     const earlier = mergeOrderRows([row("a", "Copycat", 20)], [row("a", "Real", 10)]);
     expect(earlier[0].user).toBe("Real");
-  });
-
-  it("upsertOrders still merges the seller's rows", () => {
-    const state = reducer(reducer(init(), upsertOrders([row("a"), row("b")])), upsertOrders([row("b"), row("c")]));
-    expect(state.orders.map((r) => r.id)).toEqual(["a", "b", "c"]);
-  });
-});
-
-describe("addToHashMap (Bugs 4)", () => {
-  it("skips a missing or unreadable order instead of throwing", () => {
-    let state = init();
-    expect(() => (state = reducer(state, addToHashMap(undefined)))).not.toThrow();
-    state = reducer(state, addToHashMap({ ...row("a"), isValid: false } as any));
-    expect(state.hashMapOrders).toEqual({});
-    state = reducer(state, addToHashMap({ ...row("b"), details: { totalPrice: "1.00000000" } } as any));
-    expect(state.hashMapOrders.b.totalPrice).toBe("1.00000000");
   });
 });
 
@@ -141,8 +124,13 @@ describe("list pages", () => {
   });
 
   it("resetOrders forgets the seller's list but keeps opened orders", () => {
-    let s = reducer(init(), upsertOrders([row("a")]));
-    s = reducer(s, addToHashMap({ ...row("a"), details: { totalPrice: "1" } } as any));
+    let s = reducer(init(), listLoading({ kind: "seller", owner: "Me", reset: false }));
+    s = reducer(
+      s,
+      listPage({ kind: "seller", owner: "Me", generation: s.seller.generation, rows: [row("a")], read: 1, hasMore: false, first: true })
+    );
+    s = reducer(s, ordersOpened([{ ...row("a"), details: { totalPrice: "1" } } as any]));
+    expect(s.orders.map((r) => r.id)).toEqual(["a"]);
     s = reducer(s, resetOrders());
     expect(s.orders).toEqual([]);
     expect(s.seller.phase).toBe("idle");

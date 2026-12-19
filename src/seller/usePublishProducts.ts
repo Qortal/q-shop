@@ -24,7 +24,6 @@ import {
   setProductsToSave,
   removeManyFromProductsToSave,
   setDataContainer,
-  setProducts,
   updateCatalogueHashMap,
   type Catalogue,
 } from "../state/features/globalSlice";
@@ -202,7 +201,6 @@ export function usePublishProducts() {
     if (draftIds.length === Object.keys(allDrafts).length) dispatch(clearAllProductsToSave());
     else dispatch(removeManyFromProductsToSave(draftIds));
     dispatch(setDataContainer({ ...dc, id: dataContainerIdentifier(storeId) }));
-    dispatch(setProducts(Object.keys(dc.products).map((key) => ({ ...dc.products[key], id: key }))));
     const map: Record<string, Catalogue> = {};
     for (const cat of catalogues) {
       map[cat.id] = cat as unknown as Catalogue;
