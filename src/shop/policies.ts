@@ -9,6 +9,7 @@
  * it, and an edit in the original drops it). Read safely: any name can
  * publish a STORE.
  */
+import { t, tn } from "../i18n/i18n";
 export interface ShopPolicies {
   /** Working days from payment to dispatch. */
   dispatchDays?: number;
@@ -51,15 +52,15 @@ export function policiesOf(shop: { policies?: unknown } | null | undefined): Sho
 export function dispatchText(policies: ShopPolicies | null): string | null {
   const days = policies?.dispatchDays;
   if (!days) return null;
-  return days === 1 ? "Dispatched within 1 working day" : `Dispatched within ${days} working days`;
+  return tn(days, "Dispatched within {n} working day", "Dispatched within {n} working days");
 }
 
 /** "Returns within 14 days of delivery", "No returns" (null when not said). */
 export function returnsText(policies: ShopPolicies | null): string | null {
   const days = policies?.returnDays;
   if (days === undefined) return null;
-  if (days === 0) return "No returns";
-  return days === 1 ? "Returns within 1 day of delivery" : `Returns within ${days} days of delivery`;
+  if (days === 0) return t("No returns");
+  return tn(days, "Returns within {n} day of delivery", "Returns within {n} days of delivery");
 }
 
 /** The policies a form gives, or undefined when it states none (the field then goes from the shop). */

@@ -6,6 +6,8 @@
  * `away: {until?, note?}` (additive), `until` a day (ms, local midnight);
  * past that day it no longer shows.
  */
+import { t } from "../i18n/i18n";
+import { formatDate } from "../i18n/format";
 export interface Away {
   /** The day the seller is back, at local midnight (ms). */
   until?: number;
@@ -26,12 +28,18 @@ export function awayOf(shop: { away?: unknown } | null | undefined, now = Date.n
   return { ...(until !== undefined && { until }), ...(note && { note }) };
 }
 
-/** "Plus Gadgets is away until 3 November: orders are dispatched after that." (or "Away …" without a title). */
+/** "Plus Gadgets is away until 3 November: orders are dispatched after that." (or "Away …" without a title), in the app's language. */
 export function awayText(away: Away, title?: string, locale?: string): string {
-  const who = title?.trim() ? `${title.trim()} is away` : "Away";
-  if (!away.until) return `${who} for now: orders are dispatched once the seller is back.`;
-  const day = new Date(away.until).toLocaleDateString(locale, { day: "numeric", month: "long" });
-  return `${who} until ${day}: orders are dispatched after that.`;
+  const shop = title?.trim();
+  // Any name can publish a shop: a day no calendar has is no day.
+  if (!away.until || Number.isNaN(new Date(away.until).getTime())) {
+    return shop
+      ? t("{shop} is away for now: orders are dispatched once the seller is back.", { shop })
+      : t("Away for now: orders are dispatched once the seller is back.");
+  }
+  const options = { day: "numeric", month: "long" } as const;
+  const day = locale ? new Date(away.until).toLocaleDateString(locale, options) : formatDate(away.until, options);
+  return shop ? t("{shop} is away until {day}: orders are dispatched after that.", { shop, day }) : t("Away until {day}: orders are dispatched after that.", { day });
 }
 
 /** "2026-11-03" (a date field's value) as local midnight in ms, or undefined. */

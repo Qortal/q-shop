@@ -101,6 +101,17 @@ export function tp(p: Phrase): string {
   return fill(tr(p.text), p.vars && Object.fromEntries(Object.entries(p.vars).map(([k, v]) => [k, typeof v === 'number' ? v : tp(v)])));
 }
 
+/** A phrase in English, for what is kept where every version of the app reads it. */
+export function inEnglish(p: Phrase): string {
+  if (typeof p === 'string') return p;
+  if (Array.isArray(p)) return p.map(inEnglish).join(' · ');
+  const text = p.text.split(CONTEXT)[0];
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
+    const v = p.vars && Object.prototype.hasOwnProperty.call(p.vars, name) ? p.vars[name] : whole;
+    return typeof v === 'number' ? String(v) : inEnglish(v);
+  });
+}
+
 /** An error in words of ours: its message is in the language of now, its phrase can be kept . */
 export class PhraseError extends Error {
   readonly phrase: Phrase;

@@ -12,6 +12,7 @@ import { setNotification } from "../../state/features/notificationsSlice";
 import { usePhoneLayout } from "../../hooks/usePhoneLayout";
 import { copyText } from "../../utils/clipboard";
 import { ResponsiveDialog } from "../../components/common/mobile";
+import { t } from "../../i18n/i18n";
 
 export function ManualCopyDialog({ open, onClose, link }: { open: boolean; onClose: () => void; link: string }) {
   const phone = usePhoneLayout();
@@ -19,22 +20,22 @@ export function ManualCopyDialog({ open, onClose, link }: { open: boolean; onClo
     <ResponsiveDialog
       open={open}
       onClose={onClose}
-      title="Copy link"
+      title={t("Copy link")}
       maxWidth="xs"
       actions={
         <Button variant="contained" onClick={onClose}>
-          Done
+          {t("Done")}
         </Button>
       }
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {phone
-          ? "Copying isn't allowed here. Press and hold the link, choose Select all, then Copy."
-          : "Copying isn't allowed here. The link is selected: press Ctrl+C, or ⌘C on a Mac."}
+          ? t("Copying isn't allowed here. Press and hold the link, choose Select all, then Copy.")
+          : t("Copying isn't allowed here. The link is selected: press Ctrl+C, or ⌘C on a Mac.")}
       </Typography>
       <TextField
         value={link}
-        label="Link"
+        label={t("Link")}
         fullWidth
         multiline
         autoFocus
@@ -51,7 +52,7 @@ export function useCopyLink() {
   const [manualLink, setManualLink] = useState<string | null>(null);
   // copyText runs first thing in the click, so its execCommand fallback keeps the user gesture.
   const copy = async (link: string) => {
-    if (await copyText(link)) dispatch(setNotification({ msg: "Link copied", alertType: "success" }));
+    if (await copyText(link)) dispatch(setNotification({ msg: t("Link copied"), alertType: "success" }));
     else setManualLink(link);
   };
   const dialog = <ManualCopyDialog open={manualLink !== null} onClose={() => setManualLink(null)} link={manualLink ?? ""} />;
@@ -61,7 +62,7 @@ export function useCopyLink() {
 export function CopyLinkButton({
   link,
   label,
-  ariaLabel = "Copy link",
+  ariaLabel = t("Copy link"),
   variant = "outlined",
 }: {
   link: string;

@@ -16,6 +16,7 @@
  */
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
+import { t, tr } from "../i18n/i18n";
 import type { RootState } from "../state/store";
 import type { Order } from "../state/features/orderSlice";
 import type { CurrentStore } from "../state/features/globalSlice";
@@ -86,9 +87,9 @@ export function useOrderCoinView(order: Order | null, role: "buyer" | "seller"):
     const settings = orderCoinSettings(order);
     return { coin, settings, label: coinLabel(coin, settings), summary, shop: null };
   }
-  if (!summary.known) return { coin: UNKNOWN_COIN, settings: null, label: UNKNOWN_COIN, summary, shop };
+  if (!summary.known) return { coin: tr(UNKNOWN_COIN), settings: null, label: tr(UNKNOWN_COIN), summary, shop };
   if (assetId !== null) {
-    const name = listed || fromNode || `Asset #${assetId}`;
+    const name = listed || fromNode || t("Asset #{id}", { id: assetId });
     return { coin: summary.coin, settings: { acceptedAssets: [{ id: assetId, name }] }, label: name, summary, shop };
   }
   return { coin: summary.coin, settings: null, label: summary.coin, summary, shop };

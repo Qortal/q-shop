@@ -1,6 +1,7 @@
 import { Button, TextField, Typography } from "@mui/material";
 import { ResponsiveDialog } from "../components/common/mobile/ResponsiveDialog";
 import { usePhoneLayout } from "../hooks/usePhoneLayout";
+import { t } from "../i18n/i18n";
 
 /**
  * Shows a link to copy by hand, for when the app may not copy: the frame is
@@ -14,22 +15,22 @@ export function ManualCopyDialog({ open, onClose, link }: { open: boolean; onClo
     <ResponsiveDialog
       open={open}
       onClose={onClose}
-      title="Copy link"
+      title={t("Copy link")}
       maxWidth="xs"
       actions={
         <Button variant="contained" onClick={onClose} sx={{ minHeight: 44 }}>
-          Done
+          {t("Done")}
         </Button>
       }
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         {phone
-          ? "Copying isn't allowed here. Press and hold the link, choose Select all, then Copy."
-          : "Copying isn't allowed here. The link is selected: press Ctrl+C, or ⌘C on a Mac."}
+          ? t("Copying isn't allowed here. Press and hold the link, choose Select all, then Copy.")
+          : t("Copying isn't allowed here. The link is selected: press Ctrl+C, or ⌘C on a Mac.")}
       </Typography>
       <TextField
         value={link}
-        label="Link"
+        label={t("Link")}
         fullWidth
         multiline
         autoFocus

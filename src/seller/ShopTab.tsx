@@ -23,6 +23,8 @@ import { fiatPricingOf, rateToText } from "../money/fiatPricing";
 import { DeleteShopDialog } from "./DeleteShopDialog";
 import { DiscountsCard } from "./DiscountsCard";
 import type { PublishAsk } from "./usePendingChanges";
+import { t } from "../i18n/i18n";
+import { shownShipsTo } from "../i18n/shipping";
 
 /** `zs1abcd…wxyz`: enough to recognise an address without a line of its own. */
 export function shortAddress(address: string): string {
@@ -69,21 +71,21 @@ export function ShopTab({ publishAsk = null }: { publishAsk?: PublishAsk | null 
   const [recreateOpen, setRecreateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   if (!store) return null;
-  const coins = FOREIGN_TICKERS.filter((t) => store.supportedCoins?.includes(t) && store.foreignCoins?.[t]?.trim());
-  const missingAddress = FOREIGN_TICKERS.filter((t) => store.supportedCoins?.includes(t) && !store.foreignCoins?.[t]?.trim());
+  const coins = FOREIGN_TICKERS.filter((c) => store.supportedCoins?.includes(c) && store.foreignCoins?.[c]?.trim());
+  const missingAddress = FOREIGN_TICKERS.filter((c) => store.supportedCoins?.includes(c) && !store.foreignCoins?.[c]?.trim());
   const assets = store.acceptedAssets ?? [];
 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <Box>
-        <SectionTitle as="h2">Details</SectionTitle>
-        <Card label="Shop details">
+        <SectionTitle as="h2">{t("Details")}</SectionTitle>
+        <Card label={t("Shop details")}>
           <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start" }}>
             {store.logo ? (
               <Box
                 component="img"
                 src={store.logo}
-                alt={`${store.title} logo`}
+                alt={t("{name} logo", { name: store.title })}
                 sx={{ width: 72, height: 72, objectFit: "contain", borderRadius: 1, border: 1, borderColor: "divider", flexShrink: 0 }}
               />
             ) : null}
@@ -95,65 +97,69 @@ export function ShopTab({ publishAsk = null }: { publishAsk?: PublishAsk | null 
             </Box>
           </Box>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
-            <Field label="Location">{store.location || "—"}</Field>
-            <Field label="Ships to">{store.shipsTo || "—"}</Field>
+            <Field label={t("Location")}>{store.location || "—"}</Field>
+            <Field label={t("Ships to")}>{shownShipsTo(store) || "—"}</Field>
           </Box>
           <Box>
             <Button variant="outlined" startIcon={<EditOutlinedIcon />} onClick={() => setEditOpen(true)} sx={{ minHeight: 44 }}>
-              Edit shop
+              {t("Edit shop")}
             </Button>
           </Box>
         </Card>
       </Box>
 
       <Box>
-        <SectionTitle as="h2">Payments</SectionTitle>
-        <Card label="Payments">
+        <SectionTitle as="h2">{t("Payments")}</SectionTitle>
+        <Card label={t("Payments")}>
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1.25 }}>
-            <PayRow coin="QORT" name="QORT" detail="Paid to your Qortal address" />
-            {coins.map((t) => (
-              <PayRow key={t} coin={t} name={COINS[t].label} detail={`Paid to ${shortAddress(store.foreignCoins[t])}`} />
+            <PayRow coin="QORT" name="QORT" detail={t("Paid to your Qortal address")} />
+            {coins.map((c) => (
+              <PayRow key={c} coin={c} name={COINS[c].label} detail={t("Paid to {address}", { address: shortAddress(store.foreignCoins[c]) })} />
             ))}
             {assets.map((a) => (
-              <PayRow key={a.id} coin={assetCoinId(a.id)} name={a.name || `Asset #${a.id}`} detail={`Asset #${a.id}, paid to your Qortal address`} />
+              <PayRow key={a.id} coin={assetCoinId(a.id)} name={a.name || t("Asset #{id}", { id: a.id })} detail={t("Asset #{id}, paid to your Qortal address", { id: a.id })} />
             ))}
           </Box>
           {missingAddress.length > 0 && (
             <Typography variant="body2" color="text.secondary">
-              {missingAddress.join(", ")} {missingAddress.length === 1 ? "is" : "are"} switched on without a payout address, so
-              buyers can&apos;t pay in {missingAddress.length === 1 ? "it" : "them"}. Add the address in Edit shop.
+              {missingAddress.length === 1
+                ? t("{coin} is switched on without a payout address, so buyers can't pay in it. Add the address in Edit shop.", { coin: missingAddress[0] })
+                : t("{coins} are switched on without a payout address, so buyers can't pay in them. Add the address in Edit shop.", { coins: missingAddress.join(", ") })}
             </Typography>
           )}
           <Box>
             <Button variant="outlined" startIcon={<EditOutlinedIcon />} onClick={() => setEditOpen(true)} sx={{ minHeight: 44 }}>
-              Edit payments
+              {t("Edit payments")}
             </Button>
           </Box>
         </Card>
       </Box>
 
       <Box>
-        <SectionTitle as="h2">Prices</SectionTitle>
-        <Card label="Prices">
+        <SectionTitle as="h2">{t("Prices")}</SectionTitle>
+        <Card label={t("Prices")}>
           {pricing ? (
             <>
-              <Typography sx={{ fontWeight: 600 }}>{`Prices in ${pricing.currency}`}</Typography>
+              <Typography sx={{ fontWeight: 600 }}>{t("Prices in {currency}", { currency: pricing.currency })}</Typography>
               <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.5 }}>
                 <Typography component="li">{`1 QORT = ${rateToText(pricing.rates.QORT)} ${pricing.currency}`}</Typography>
                 {coins.includes("ARRR") && (
                   <Typography component="li">
-                    {pricing.rates.ARRR ? `1 ARRR = ${rateToText(pricing.rates.ARRR)} ${pricing.currency}` : "ARRR at your node's rate"}
+                    {pricing.rates.ARRR ? `1 ARRR = ${rateToText(pricing.rates.ARRR)} ${pricing.currency}` : t("ARRR at your node's rate")}
                   </Typography>
                 )}
               </Box>
               <Typography variant="body2" color="text.secondary">
-                Change a rate and every product priced in {pricing.currency} gets its new QORT{coins.includes("ARRR") ? " and ARRR" : ""} price.
+                {coins.includes("ARRR")
+                  ? t("Change a rate and every product priced in {currency} gets its new QORT and ARRR price.", { currency: pricing.currency })
+                  : t("Change a rate and every product priced in {currency} gets its new QORT price.", { currency: pricing.currency })}
               </Typography>
             </>
           ) : (
             <Typography variant="body2" color="text.secondary">
-              Set your prices in a currency like USD, with exchange rates you type in: the app works out every product&apos;s
-              QORT{coins.includes("ARRR") ? " and ARRR" : ""} price, and when you change a rate, they all follow.
+              {coins.includes("ARRR")
+                ? t("Set your prices in a currency like USD, with exchange rates you type in: the app works out every product's QORT and ARRR price, and when you change a rate, they all follow.")
+                : t("Set your prices in a currency like USD, with exchange rates you type in: the app works out every product's QORT price, and when you change a rate, they all follow.")}
             </Typography>
           )}
           <Box>
@@ -164,33 +170,32 @@ export function ShopTab({ publishAsk = null }: { publishAsk?: PublishAsk | null 
               disabled={!listReady}
               sx={{ minHeight: 44 }}
             >
-              {pricing ? "Change rates and prices" : "Price in a currency"}
+              {pricing ? t("Change rates and prices") : t("Price in a currency")}
             </Button>
           </Box>
         </Card>
       </Box>
 
       <Box>
-        <SectionTitle as="h2">Discount codes</SectionTitle>
-        <Card label="Discount codes">
+        <SectionTitle as="h2">{t("Discount codes")}</SectionTitle>
+        <Card label={t("Discount codes")}>
           <DiscountsCard publishAsk={publishAsk} />
         </Card>
       </Box>
 
       <Box>
-        <SectionTitle as="h2">Advanced</SectionTitle>
-        <Card label="Advanced">
+        <SectionTitle as="h2">{t("Advanced")}</SectionTitle>
+        <Card label={t("Advanced")}>
           <Typography variant="body2" color="text.secondary">
-            If your products don&apos;t load or show wrongly, you can start your product list again. Every product disappears
-            from your shop; orders and reviews stay.
+            {t("If your products don't load or show wrongly, you can start your product list again. Every product disappears from your shop; orders and reviews stay.")}
           </Typography>
           <Box>
             <Button variant="outlined" color="error" onClick={() => setRecreateOpen(true)} sx={{ minHeight: 44 }}>
-              Recreate shop data
+              {t("Recreate shop data")}
             </Button>
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ borderTop: 1, borderColor: "divider", pt: 1.5 }}>
-            Close your shop for good: it and all its products are deleted, here and in Q-Shop. Orders and reviews stay.
+            {t("Close your shop for good: it and all its products are deleted, here and in Q-Shop. Orders and reviews stay.")}
           </Typography>
           <Box>
             <Button
@@ -200,7 +205,7 @@ export function ShopTab({ publishAsk = null }: { publishAsk?: PublishAsk | null 
               onClick={() => setDeleteOpen(true)}
               sx={{ minHeight: 44 }}
             >
-              Delete shop
+              {t("Delete shop")}
             </Button>
           </Box>
         </Card>

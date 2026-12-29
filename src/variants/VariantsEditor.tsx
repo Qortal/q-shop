@@ -36,6 +36,8 @@ import { MAX_OPTION_TEXT, MAX_OPTION_VALUES, MAX_VARIANTS, MAX_VARIANT_OPTIONS, 
 import { NO_ROW, formItems, newFormOption, usedOptions, type VariantFormOption, type VariantFormValues } from "./drafts";
 import { SWATCHES } from "./swatches";
 import { usePointerReorder } from "../hooks/usePointerReorder";
+import { t, tc, tn, tr } from "../i18n/i18n";
+import { num } from "../i18n/format";
 
 export const EMPTY_VARIANTS: VariantFormValues = { options: [{ id: "v0", name: "", values: [], picture: null }], display: "bundle", rows: {} };
 
@@ -97,7 +99,7 @@ function PictureButton({ picture, label, onPick, onError }: { picture: string | 
           try {
             onPick(await compressImage(file));
           } catch {
-            onError?.("That image couldn't be read. Try another one.");
+            onError?.(t("That image couldn't be read. Try another one."));
           } finally {
             setBusy(false);
           }
@@ -105,12 +107,12 @@ function PictureButton({ picture, label, onPick, onError }: { picture: string | 
       />
       {picture ? (
         <>
-          <ButtonBase onClick={choose} aria-label={`Change the picture of ${label}`} sx={{ width: 44, height: 44, borderRadius: 1, overflow: "hidden", border: 1, borderColor: "primary.main" }}>
+          <ButtonBase onClick={choose} aria-label={t("Change the picture of {item}", { item: label })} sx={{ width: 44, height: 44, borderRadius: 1, overflow: "hidden", border: 1, borderColor: "primary.main" }}>
             <Box component="img" src={picture} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </ButtonBase>
           <IconButton
             size="small"
-            aria-label={`Remove the picture of ${label}`}
+            aria-label={t("Remove the picture of {item}", { item: label })}
             onClick={() => onPick(null)}
             sx={{ position: "absolute", top: -10, right: -10, width: 24, height: 24, bgcolor: "background.paper", border: 1, borderColor: "divider", "&:hover": { bgcolor: "background.paper" } }}
           >
@@ -119,7 +121,7 @@ function PictureButton({ picture, label, onPick, onError }: { picture: string | 
         </>
       ) : (
         // No tooltip: its label says it, and a tooltip opened by focus on a phone sits outside the page's landmarks.
-        <IconButton aria-label={`Add a picture of ${label}`} onClick={choose} disabled={busy} sx={{ width: 44, height: 44, border: 1, borderStyle: "dashed", borderColor: "divider", borderRadius: 1 }}>
+        <IconButton aria-label={t("Add a picture of {item}", { item: label })} onClick={choose} disabled={busy} sx={{ width: 44, height: 44, border: 1, borderStyle: "dashed", borderColor: "divider", borderRadius: 1 }}>
           <AddPhotoAlternateOutlinedIcon />
         </IconButton>
       )}
@@ -135,7 +137,7 @@ function ColorPicker({ value, label, onChange }: { value: string | undefined; la
     <>
       <IconButton
         size="small"
-        aria-label={value ? `Colour of ${label}: change` : `Give ${label} a colour`}
+        aria-label={value ? t("Colour of {value}: change", { value: label }) : t("Give {value} a colour", { value: label })}
         onClick={(e) => setAnchor(e.currentTarget)}
         sx={{ width: 28, height: 28, p: 0 }}
       >
@@ -150,14 +152,14 @@ function ColorPicker({ value, label, onChange }: { value: string | undefined; la
         anchorEl={anchor}
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        slotProps={{ paper: { role: "dialog", "aria-label": `Colour of ${label}` } as never }}
+        slotProps={{ paper: { role: "dialog", "aria-label": t("Colour of {value}", { value: label }) } as never }}
       >
         <Box sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 1, maxWidth: 270 }}>
-          <Box component="ul" aria-label="Colours" sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: "repeat(7, 32px)", gap: 0.5 }}>
+          <Box component="ul" aria-label={t("Colours")} sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: "repeat(7, 32px)", gap: 0.5 }}>
             {SWATCHES.map((s) => (
               <li key={s.color}>
                 <ButtonBase
-                  aria-label={s.name}
+                  aria-label={tr(s.name)}
                   aria-pressed={value === s.color}
                   onClick={() => {
                     onChange(s.color);
@@ -171,7 +173,7 @@ function ColorPicker({ value, label, onChange }: { value: string | undefined; la
           <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
             <input ref={custom} type="color" hidden aria-hidden tabIndex={-1} value={value ?? "#888888"} onChange={(e) => onChange(e.target.value.toLowerCase())} />
             <Button size="small" startIcon={<PaletteOutlinedIcon />} onClick={() => custom.current?.click()} sx={{ minHeight: 36 }}>
-              Custom…
+              {tc("colour", "Custom…")}
             </Button>
             {value && (
               <Button
@@ -184,7 +186,7 @@ function ColorPicker({ value, label, onChange }: { value: string | undefined; la
                 }}
                 sx={{ minHeight: 36 }}
               >
-                No colour
+                {t("No colour")}
               </Button>
             )}
           </Box>
@@ -213,7 +215,7 @@ function ValuesField({ label, values, onChange }: { label: string; values: Varia
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1, minWidth: 0 }}>
       {values.length > 0 && (
-        <Box component="ul" aria-label={`${label}: values`} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+        <Box component="ul" aria-label={t("{variant}: values", { variant: label })} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexWrap: "wrap", gap: 0.75 }}>
           {values.map((v, i) => (
             <Box
               component="li"
@@ -225,13 +227,13 @@ function ValuesField({ label, values, onChange }: { label: string; values: Varia
               <Typography
                 component="span"
                 tabIndex={0}
-                aria-label={`${v.name}: Alt and the arrow keys move it`}
+                aria-label={t("{value}: Alt and the arrow keys move it", { value: v.name })}
                 onKeyDown={moveKeys(i, values.length, move)}
                 sx={{ px: 0.5, fontSize: 14, "&:focus-visible": { outline: 2, outlineStyle: "solid", outlineColor: "primary.main", borderRadius: 1 } }}
               >
                 {v.name}
               </Typography>
-              <IconButton size="small" aria-label={`Remove ${v.name}`} onClick={() => onChange(values.filter((_, j) => j !== i))} sx={{ width: 28, height: 28 }}>
+              <IconButton size="small" aria-label={t("Remove {name}", { name: v.name })} onClick={() => onChange(values.filter((_, j) => j !== i))} sx={{ width: 28, height: 28 }}>
                 <CloseIcon sx={{ fontSize: 16 }} />
               </IconButton>
             </Box>
@@ -240,8 +242,8 @@ function ValuesField({ label, values, onChange }: { label: string; values: Varia
       )}
       <TextField
         size="small"
-        label={`${label}: add values`}
-        placeholder="Type, then Enter (or commas: Pale, Orange)"
+        label={t("{variant}: add values", { variant: label })}
+        placeholder={t("Type, then Enter (or commas: Pale, Orange)")}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
@@ -258,7 +260,7 @@ function ValuesField({ label, values, onChange }: { label: string; values: Varia
             endAdornment: text.trim() ? (
               <InputAdornment position="end">
                 <Button size="small" onClick={add}>
-                  Add
+                  {t("Add")}
                 </Button>
               </InputAdornment>
             ) : undefined,
@@ -331,16 +333,16 @@ export function VariantsEditor({
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
       {group ? (
         <Typography variant="body2" color="text.secondary">
-          Every item of this product changes together: its title, description, pictures and price, and the variants below.
+          {t("Every item of this product changes together: its title, description, pictures and price, and the variants below.")}
         </Typography>
       ) : (
         <FormControlLabel
           control={<Switch checked={on} onChange={(_, next) => onChange(next ? EMPTY_VARIANTS : null)} />}
           label={
             <Box>
-              <Typography sx={{ fontWeight: 600 }}>It comes in variants</Typography>
+              <Typography sx={{ fontWeight: 600 }}>{t("It comes in variants")}</Typography>
               <Typography variant="body2" color="text.secondary">
-                Shapes, sizes, kits… each with its own values (colours, scents…), price, stock and picture.
+                {t("Shapes, sizes, kits… each with its own values (colours, scents…), price, stock and picture.")}
               </Typography>
             </Box>
           }
@@ -349,9 +351,9 @@ export function VariantsEditor({
       )}
       {on && (
         <>
-          <Box component="ol" aria-label="Variants and their values" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+          <Box component="ol" aria-label={t("Variants and their values")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 2 }}>
             {form.options.map((option, i) => {
-              const name = option.name.trim() || `Variant ${i + 1}`;
+              const name = option.name.trim() || t("Variant {number}", { number: i + 1 });
               return (
                 <Box
                   component="li"
@@ -363,7 +365,7 @@ export function VariantsEditor({
                     {...dragOption.handleProps}
                     tabIndex={0}
                     role="button"
-                    aria-label={`Move ${name}: drag, or Alt and the up or down arrow`}
+                    aria-label={t("Move {name}: drag, or Alt and the up or down arrow", { name })}
                     onKeyDown={moveKeys(i, form.options.length, moveOption, true)}
                     sx={{ height: 40, display: "grid", placeItems: "center", color: "text.secondary", cursor: "grab", borderRadius: 1, "&:focus-visible": { outline: 2, outlineStyle: "solid", outlineColor: "primary.main" } }}
                   >
@@ -371,8 +373,8 @@ export function VariantsEditor({
                   </Box>
                   <TextField
                     size="small"
-                    label={`Variant ${i + 1}`}
-                    placeholder={["Round", "Square", "Large"][i] ?? "Variant"}
+                    label={t("Variant {number}", { number: i + 1 })}
+                    placeholder={[tc("a variant's name", "Round"), tc("a variant's name", "Square"), tc("a variant's name", "Large")][i] ?? t("Variant")}
                     value={option.name}
                     onChange={(e) => setOption(i, { name: e.target.value.slice(0, MAX_OPTION_TEXT) })}
                   />
@@ -389,7 +391,7 @@ export function VariantsEditor({
                     onError={onImageError}
                   />
                   <IconButton
-                    aria-label={`Remove ${name}`}
+                    aria-label={t("Remove {name}", { name })}
                     onClick={() => (form.options.length === 1 ? onChange(null) : set({ options: form.options.filter((_, j) => j !== i) }))}
                     // A group keeps a variant (its last can't go: the product would have none).
                     disabled={!!group && form.options.length === 1}
@@ -403,16 +405,17 @@ export function VariantsEditor({
           </Box>
           {form.options.length < MAX_VARIANT_OPTIONS && (
             <Button startIcon={<AddIcon />} onClick={() => set({ options: [...form.options, newFormOption()] })} sx={{ alignSelf: "flex-start", minHeight: 44 }}>
-              Add another variant
+              {t("Add another variant")}
             </Button>
           )}
           <Typography variant="body2" color="text.secondary">
-            A variant without values is one item (a gift box, say). A variant&apos;s picture is its items&apos;, unless an item has its own below. A picture added
-            here is also added to the product&apos;s pictures (while there are fewer than 10), to move or star as the main one. Drag a value or a variant to move it.
+            {t(
+              "A variant without values is one item (a gift box, say). A variant's picture is its items', unless an item has its own below. A picture added here is also added to the product's pictures (while there are fewer than 10), to move or star as the main one. Drag a value or a variant to move it."
+            )}
           </Typography>
 
           {section(
-            "In the shop's lists",
+            t("In the shop's lists"),
             "variants-display-label",
             <>
               <ToggleButtonGroup
@@ -422,26 +425,26 @@ export function VariantsEditor({
                 aria-labelledby="variants-display-label"
                 sx={{ flexWrap: "wrap", "& .MuiToggleButton-root": { minHeight: 44, px: 2, textTransform: "none" } }}
               >
-                <ToggleButton value="bundle">One listing, buyers choose</ToggleButton>
-                <ToggleButton value="separate">Each item on its own</ToggleButton>
+                <ToggleButton value="bundle">{t("One listing, buyers choose")}</ToggleButton>
+                <ToggleButton value="separate">{t("Each item on its own")}</ToggleButton>
               </ToggleButtonGroup>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
                 {form.display === "bundle"
-                  ? "One card for the product, with its lowest price; buyers pick the variant and value on its page."
-                  : "A card for each item, with its own picture; its page lets buyers switch to the others."}
+                  ? t("One card for the product, with its lowest price; buyers pick the variant and value on its page.")
+                  : t("A card for each item, with its own picture; its page lets buyers switch to the others.")}
               </Typography>
             </>
           )}
 
           {total > MAX_VARIANTS ? (
             <Typography role="alert" color="error">
-              That makes {total} items: {MAX_VARIANTS} at most. Use fewer values.
+              {tn(total, "That makes {n} item: {max} at most. Use fewer values.", "That makes {n} items: {max} at most. Use fewer values.", { max: MAX_VARIANTS })}
             </Typography>
           ) : items.length > 0 ? (
             section(
-              `Items (${items.length})`,
+              t("Items ({count})", { count: num(items.length) }),
               "variants-items-label",
-              <Box component="ul" aria-label="Items" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+              <Box component="ul" aria-label={t("Items")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
                 {items.map(({ values: item, key }, i) => {
                   const row = form.rows[key] ?? NO_ROW;
                   const label = variantLabel(item);
@@ -456,21 +459,21 @@ export function VariantsEditor({
                           {i === 0 && (
                             <Typography component="span" variant="body2" color="text.secondary">
                               {" "}
-                              · shows all the product&apos;s pictures
+                              · {t("shows all the product's pictures")}
                             </Typography>
                           )}
                         </Typography>
-                        {group && !row.productId && <Chip size="small" color="primary" variant="outlined" label="New" />}
+                        {group && !row.productId && <Chip size="small" color="primary" variant="outlined" label={tc("item", "New")} />}
                       </Box>
                       <TextField
                         size="small"
-                        label="Price"
+                        label={t("Price")}
                         value={row.price}
                         onChange={(e) => setRow(key, { price: cleanPrice(e.target.value) })}
                         // Empty: its own QORT price (an edited item that has one), or the product's.
                         placeholder={row.qort ? `${row.qort} QORT` : basePrice}
                         slotProps={{
-                          htmlInput: { inputMode: "decimal", autoComplete: "off", "aria-label": `Price of ${label} in ${unit}` },
+                          htmlInput: { inputMode: "decimal", autoComplete: "off", "aria-label": t("Price of {item} in {coin}", { item: label, coin: unit }) },
                           input: { endAdornment: <InputAdornment position="end">{unit}</InputAdornment> },
                           inputLabel: { shrink: true },
                         }}
@@ -480,30 +483,30 @@ export function VariantsEditor({
                         <TextField
                           key={coin}
                           size="small"
-                          label="Price"
+                          label={t("Price")}
                           value={row.coins?.[coin] ?? ""}
                           onChange={(e) => setRow(key, { coins: { ...row.coins, [coin]: whole ? e.target.value.replace(/\D/g, "") : sanitizeAmountInput(e.target.value) } })}
                           placeholder={base}
                           slotProps={{
-                            htmlInput: { inputMode: whole ? "numeric" : "decimal", autoComplete: "off", "aria-label": `Price of ${label} in ${coinName}` },
+                            htmlInput: { inputMode: whole ? "numeric" : "decimal", autoComplete: "off", "aria-label": t("Price of {item} in {coin}", { item: label, coin: coinName }) },
                             input: { endAdornment: <InputAdornment position="end">{coinName}</InputAdornment> },
                             inputLabel: { shrink: true },
                           }}
                           sx={{ width: 170 }}
                         />
                       ))}
-                      <Box role="group" aria-label={`Picture of ${label}`} sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
+                      <Box role="group" aria-label={t("Picture of {item}", { item: label })} sx={{ display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
                         {images.length > 0 && (
                           <ToggleButtonGroup
                             exclusive
                             size="small"
                             value={row.picture && images.includes(row.picture) ? row.picture : null}
                             onChange={(_, picture: string | null) => setRow(key, { picture })}
-                            aria-label={`Pick a picture of ${label} from the product's`}
+                            aria-label={t("Pick a picture of {item} from the product's", { item: label })}
                             sx={{ flexWrap: "wrap", gap: 0.5, "& .MuiToggleButton-root": { p: 0.25, border: 1, borderColor: "divider", borderRadius: "8px !important" }, "& .Mui-selected": { borderColor: "primary.main" } }}
                           >
                             {images.map((img, n) => (
-                              <ToggleButton key={n} value={img} aria-label={`The product's picture ${n + 1}`}>
+                              <ToggleButton key={n} value={img} aria-label={t("The product's picture {number}", { number: n + 1 })}>
                                 <Box component="img" src={img} alt="" sx={{ width: 36, height: 36, objectFit: "cover", borderRadius: 1, display: "block" }} />
                               </ToggleButton>
                             ))}
@@ -522,13 +525,13 @@ export function VariantsEditor({
                       {stock && (
                         <TextField
                           size="small"
-                          label="Units"
+                          label={t("Units")}
                           value={row.stock ?? ""}
                           onChange={(e) => setRow(key, { stock: e.target.value.replace(/\D/g, "").slice(0, 7) })}
                           // Empty: an edited item keeps counting (what's left shows); a new one needs its units.
-                          placeholder={row.productId && row.stockSaved ? `${stock.left.get(row.productId) ?? row.stockSaved.quantity} left` : "In stock"}
+                          placeholder={row.productId && row.stockSaved ? tn(stock.left.get(row.productId) ?? row.stockSaved.quantity, "{n} left", "{n} left") : t("In stock")}
                           slotProps={{
-                            htmlInput: { inputMode: "numeric", autoComplete: "off", "aria-label": `Units in stock of ${label}` },
+                            htmlInput: { inputMode: "numeric", autoComplete: "off", "aria-label": t("Units in stock of {item}", { item: label }) },
                             inputLabel: { shrink: true },
                           }}
                           sx={{ width: 120 }}
@@ -540,10 +543,10 @@ export function VariantsEditor({
                             <Switch
                               checked={row.status !== "OUT_OF_STOCK"}
                               onChange={(_, inStock) => setRow(key, { status: inStock ? "AVAILABLE" : "OUT_OF_STOCK" })}
-                              slotProps={{ input: { "aria-label": `In stock: ${label}` } }}
+                              slotProps={{ input: { "aria-label": t("In stock: {item}", { item: label }) } }}
                             />
                           }
-                          label="In stock"
+                          label={t("In stock")}
                           sx={{ m: 0, minHeight: 44 }}
                         />
                       )}
@@ -554,29 +557,30 @@ export function VariantsEditor({
             )
           ) : (
             <Typography variant="body2" color="text.secondary">
-              Name a variant: its items show here.
+              {t("Name a variant: its items show here.")}
             </Typography>
           )}
           {group && group.removed.length > 0 && (
             <Box role="status" sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "action.hover" }}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                Taken out: {group.removed.map((r) => r.label).join(", ")}
+                {t("Taken out: {items}", { items: group.removed.map((r) => r.label).join(", ") })}
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 {group.removed.every((r) => r.draft)
                   ? group.removed.length === 1
-                    ? "It leaves your drafts when you save."
-                    : "They leave your drafts when you save."
+                    ? t("It leaves your drafts when you save.")
+                    : t("They leave your drafts when you save.")
                   : group.removed.length === 1
-                    ? "Saving retires it: buyers no longer see it, and it stays in Products, where you can delete it."
-                    : "Saving retires them: buyers no longer see them, and they stay in Products, where you can delete them."}
+                    ? t("Saving retires it: buyers no longer see it, and it stays in Products, where you can delete it.")
+                    : t("Saving retires them: buyers no longer see them, and they stay in Products, where you can delete them.")}
               </Typography>
             </Box>
           )}
           {items.length > 0 && total <= MAX_VARIANTS && (
             <Typography variant="body2" color="text.secondary">
-              Each item is a product of its own (so Q-Shop lists them too), named for its variant and value. An empty price is the one under Price, above (without one there, give each item a price). Its
-              picture is its own, else its variant&apos;s, else the product&apos;s first; these come on top of the product&apos;s pictures.
+              {t(
+                "Each item is a product of its own (so Q-Shop lists them too), named for its variant and value. An empty price is the one under Price, above (without one there, give each item a price). Its picture is its own, else its variant's, else the product's first; these come on top of the product's pictures."
+              )}
             </Typography>
           )}
         </>

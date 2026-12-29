@@ -7,6 +7,7 @@
 import { assetIdOf, isForeignTicker, shopAssets, type ShopCoinSettings } from "./coins";
 import { cachedRate, getRate } from "./rates";
 import { assetRate, type AssetPricing, type AssetRate } from "./assetRates";
+import { t } from "../i18n/i18n";
 
 function pricingOf(coin: string, shop: ShopCoinSettings | null | undefined): AssetPricing | undefined {
   const id = assetIdOf(coin);
@@ -51,9 +52,25 @@ export function cachedCoinRate(coin: string, shop: ShopCoinSettings | null | und
   return hit && Date.now() - hit.at < ASSET_TTL_MS ? { rate: hit.value.rate, asset: hit.value } : null;
 }
 
-/** Why converted prices can't be shown in `coin` now: "Your node has no ARRR exchange rate right now". */
+/** Why converted prices can't be shown in `coin` now: "Your node has no ARRR exchange rate right now" (its full stop is the caller's). */
 export function noRateText(coin: string, label: string): string {
-  return assetIdOf(coin) !== null ? `The Q-Assets trade portal has no ${label} price on your node right now` : `Your node has no ${label} exchange rate right now`;
+  return assetIdOf(coin) !== null
+    ? t("The Q-Assets trade portal has no {coin} price on your node right now", { coin: label })
+    : t("Your node has no {coin} exchange rate right now", { coin: label });
+}
+
+/** The same as a sentence of its own. */
+export function noRateSentence(coin: string, label: string): string {
+  return assetIdOf(coin) !== null
+    ? t("The Q-Assets trade portal has no {coin} price on your node right now.", { coin: label })
+    : t("Your node has no {coin} exchange rate right now.", { coin: label });
+}
+
+/** The same, with the items that can't be paid in it: "…, so Mug can't be paid in ARRR." */
+export function noRateForText(coin: string, label: string, items: string): string {
+  return assetIdOf(coin) !== null
+    ? t("The Q-Assets trade portal has no {coin} price on your node right now, so {items} can't be paid in {coin}.", { coin: label, items })
+    : t("Your node has no {coin} exchange rate right now, so {items} can't be paid in {coin}.", { coin: label, items });
 }
 
 /** For tests. */

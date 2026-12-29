@@ -9,6 +9,7 @@ import { NameAvatar } from "../components/common/NameAvatar";
 import { accentWash } from "../hub-theme";
 import { useOpenQortalLink } from "../richtext/QortalText";
 import { shopLinkTarget, type ShopLink } from "./links";
+import { t, tr } from "../i18n/i18n";
 
 export function ShopLinks({ links }: { links: readonly ShopLink[] }) {
   const open = useOpenQortalLink();
@@ -16,7 +17,7 @@ export function ShopLinks({ links }: { links: readonly ShopLink[] }) {
   return (
     <Box
       component="ul"
-      aria-label="Links"
+      aria-label={t("Links")}
       sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", sm: "repeat(auto-fill, minmax(260px, 1fr))" } }}
     >
       {links.map((link) => {
@@ -28,7 +29,7 @@ export function ShopLinks({ links }: { links: readonly ShopLink[] }) {
               component="a"
               href={link.url}
               onClick={(event) => open(event, link.url)}
-              title="Opens in a new tab"
+              title={t("Opens in a new tab")}
               sx={(theme) => ({
                 width: "100%",
                 minHeight: 64,
@@ -53,7 +54,7 @@ export function ShopLinks({ links }: { links: readonly ShopLink[] }) {
               <Box sx={{ minWidth: 0, flex: 1 }}>
                 <Typography sx={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{title}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {link.label && link.label !== target.name ? `${target.kind} · ${target.name}` : target.kind}
+                  {link.label && link.label !== target.name ? `${tr(target.kind)} · ${target.name}` : tr(target.kind)}
                 </Typography>
               </Box>
               <OpenInNewOutlinedIcon fontSize="small" sx={{ color: "text.secondary", flexShrink: 0 }} />

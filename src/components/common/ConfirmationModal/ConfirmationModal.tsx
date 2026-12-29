@@ -5,6 +5,7 @@
  */
 import { Button, Typography } from "@mui/material";
 import { ResponsiveDialog } from "../mobile";
+import { t } from "../../../i18n/i18n";
 
 export interface ModalProps {
   open: boolean;
@@ -27,10 +28,10 @@ const ConfirmationModal = ({ open, title, message, handleConfirm, handleCancel, 
     actions={
       <>
         <Button color="inherit" onClick={handleCancel}>
-          Cancel
+          {t("Cancel")}
         </Button>
         <Button variant="contained" color={destructive ? "error" : "primary"} onClick={handleConfirm}>
-          {confirmLabel ?? "Continue"}
+          {confirmLabel ?? t("Continue")}
         </Button>
       </>
     }

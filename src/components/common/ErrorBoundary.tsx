@@ -3,6 +3,7 @@ import { Box } from "@mui/material";
 import ErrorOutlineOutlinedIcon from "@mui/icons-material/ErrorOutlineOutlined";
 import { EmptyState } from "./EmptyState";
 import { APP_NAME } from "../../constants/plus";
+import { t } from "../../i18n/i18n";
 
 interface Props {
   children: ReactNode;
@@ -37,9 +38,9 @@ export class ErrorBoundary extends Component<Props, State> {
         <Box sx={{ maxWidth: 520, mx: "auto", p: 2, pt: 6 }}>
           <EmptyState
             icon={<ErrorOutlineOutlinedIcon />}
-            title="Something went wrong"
-            description="This part of the app could not be shown. Reloading usually fixes it."
-            actionLabel="Reload"
+            title={t("Something went wrong")}
+            description={t("This part of the app could not be shown. Reloading usually fixes it.")}
+            actionLabel={t("Reload")}
             onAction={this.reload}
           />
         </Box>

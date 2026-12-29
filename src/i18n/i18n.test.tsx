@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { listed, locale, msg, partsOf, setTexts, t, tc, tn, tr } from './i18n';
+import { inEnglish, listed, locale, msg, partsOf, phrase, setTexts, t, tc, tn, tp, tr } from './i18n';
 import { formatDate, num, shownCountry } from './format';
 import { T } from './T';
 
@@ -34,6 +34,14 @@ describe('texts', () => {
     expect(t('Empty')).toBe('Empty');
     expect(tn(3, '{n} shop', '{n} shops')).toBe('3 shops');
     expect(t('constructor')).toBe('constructor');
+  });
+
+  it('that are kept are shown in the language of then, and have their English for older versions', () => {
+    const kept = phrase('Not recorded: {reason}', { reason: phrase('unknown error') });
+    setTexts('de', { 'Not recorded: {reason}': 'Nicht erfasst: {reason}', 'unknown error': 'unbekannter Fehler' });
+    expect(tp(JSON.parse(JSON.stringify(kept)))).toBe('Nicht erfasst: unbekannter Fehler');
+    expect(inEnglish(kept)).toBe('Not recorded: unknown error');
+    expect(tp('kept before')).toBe('kept before');
   });
 
   it('keep Arabic in its direction around names', () => {

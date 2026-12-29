@@ -14,6 +14,7 @@
  * in whole units only.
  */
 import type { ShopAsset } from "../money/coins";
+import { t } from "../i18n/i18n";
 
 export interface CoreAsset {
   assetId: number;
@@ -65,14 +66,14 @@ export function toAsset(raw: any): CoreAsset | null {
 
 /** What the seller typed: an id (digits, an optional leading #) or an exact name. */
 export function parseAssetQuery(text: string): { id: number } | { name: string } | null {
-  const t = text.trim();
-  if (!t) return null;
-  const digits = t.replace(/^#/, "");
+  const typed = text.trim();
+  if (!typed) return null;
+  const digits = typed.replace(/^#/, "");
   if (/^\d+$/.test(digits)) {
     const id = Number(digits);
     return Number.isSafeInteger(id) ? { id } : null;
   }
-  return { name: t };
+  return { name: typed };
 }
 
 /** One asset by id or exact name; null when the node has no such asset. Rejects when the node can't be asked. */
@@ -143,19 +144,19 @@ export function loadAllAssets(): Promise<CoreAsset[]> {
  * names first within each. QORT (asset 0) is left out.
  */
 export function suggestAssets(all: CoreAsset[], text: string, limit = 8): CoreAsset[] {
-  const t = text.trim().toLowerCase();
-  if (!t) return [];
-  const id = /^#?\d+$/.test(t) ? Number(t.replace(/^#/, "")) : null;
+  const typed = text.trim().toLowerCase();
+  if (!typed) return [];
+  const id = /^#?\d+$/.test(typed) ? Number(typed.replace(/^#/, "")) : null;
   const scored: { asset: CoreAsset; rank: number }[] = [];
   for (const asset of all) {
     if (asset.assetId === 0) continue;
     const name = asset.assetName.toLowerCase();
     let rank = -1;
     if (id !== null && asset.assetId === id) rank = 0;
-    else if (name === t) rank = 1;
-    else if (name.startsWith(t)) rank = 2;
-    else if (name.split(/[\s\-_.]+/).some((word) => word.startsWith(t))) rank = 3;
-    else if (name.includes(t)) rank = 4;
+    else if (name === typed) rank = 1;
+    else if (name.startsWith(typed)) rank = 2;
+    else if (name.split(/[\s\-_.]+/).some((word) => word.startsWith(typed))) rank = 3;
+    else if (name.includes(typed)) rank = 4;
     if (rank >= 0) scored.push({ asset, rank });
   }
   return scored
@@ -172,9 +173,9 @@ export function isWholeAmount(amount: string | number): boolean {
 
 /** Why an asset can't be added to the shop, or null. */
 export function assetProblem(asset: CoreAsset, accepted: ShopAsset[]): string | null {
-  if (asset.assetId === 0) return "QORT is always accepted.";
-  if (asset.isUnspendable) return `${asset.assetName} can't be transferred, so buyers couldn't pay with it.`;
-  if (accepted.some((a) => a.id === asset.assetId)) return `${asset.assetName} is already accepted.`;
+  if (asset.assetId === 0) return t("QORT is always accepted.");
+  if (asset.isUnspendable) return t("{asset} can't be transferred, so buyers couldn't pay with it.", { asset: asset.assetName });
+  if (accepted.some((a) => a.id === asset.assetId)) return t("{asset} is already accepted.", { asset: asset.assetName });
   return null;
 }
 

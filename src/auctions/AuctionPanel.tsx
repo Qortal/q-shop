@@ -36,6 +36,9 @@ import { auctionTermsOf, MAX_BID, timeLeft, type AuctionTerms, type Bid } from "
 import { whenText } from "./format";
 import { fetchCatalogue } from "../utils/fetchCatalogues";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
+import { t, tc, tn, tr } from "../i18n/i18n";
+import { num } from "../i18n/format";
+import { T } from "../i18n/T";
 
 const CheckoutDialog = lazyWithRetry(() => import("../pages/Cart/CheckoutDialog").then((m) => ({ default: m.CheckoutDialog })));
 const bidUid = new ShortUniqueId({ length: 6 });
@@ -111,19 +114,19 @@ export function AuctionPanel({
     setNotice(null);
     if (!user) return signIn();
     if (!user.name) {
-      setNotice({ severity: "info", text: "Bids are published under your Qortal name: register one in Hub to bid." });
+      setNotice({ severity: "info", text: t("Bids are published under your Qortal name: register one in Hub to bid.") });
       return;
     }
     if (!Number.isFinite(value) || value <= 0) {
-      setNotice({ severity: "error", text: "Type your bid in QORT." });
+      setNotice({ severity: "error", text: t("Type your bid in QORT.") });
       return;
     }
     if (value + EPSILON < shown.minNext) {
-      setNotice({ severity: "error", text: `Bid at least ${qort(shown.minNext)}.` });
+      setNotice({ severity: "error", text: t("Bid at least {price}.", { price: qort(shown.minNext) }) });
       return;
     }
     if (value > MAX_BID) {
-      setNotice({ severity: "error", text: `A bid can be at most ${qort(MAX_BID)}.` });
+      setNotice({ severity: "error", text: t("A bid can be at most {price}.", { price: qort(MAX_BID) }) });
       return;
     }
     setBusy(true);
@@ -132,13 +135,13 @@ export function AuctionPanel({
     if (outcome.kind === "placed") {
       auction.notePlaced(outcome.bid);
       setAmountText("");
-      setNotice({ severity: "success", text: `Bid placed: ${qort(outcome.bid.amount)}.` });
+      setNotice({ severity: "success", text: t("Bid placed: {price}.", { price: qort(outcome.bid.amount) }) });
     } else if (outcome.kind === "declined") {
-      setNotice({ severity: "info", text: "You declined in Hub. No bid was placed." });
+      setNotice({ severity: "info", text: t("You declined in Hub. No bid was placed.") });
     } else if (outcome.kind === "outbid") {
-      setNotice({ severity: "warning", text: `Someone bid meanwhile: the least you can bid now is ${qort(outcome.state.minNext)}.` });
+      setNotice({ severity: "warning", text: t("Someone bid meanwhile: the least you can bid now is {price}.", { price: qort(outcome.state.minNext) }) });
     } else if (outcome.kind === "closed") {
-      setNotice({ severity: "info", text: outcome.state.phase === "ended" ? "Bidding has closed." : "Bidding hasn't opened yet." });
+      setNotice({ severity: "info", text: outcome.state.phase === "ended" ? t("Bidding has closed.") : t("Bidding hasn't opened yet.") });
     } else {
       setNotice({ severity: "error", text: outcome.message });
     }
@@ -161,31 +164,33 @@ export function AuctionPanel({
     setNotice(null);
     const [read, catalogue] = await Promise.all([auction.refresh(), fetchCatalogue(owner, catalogueId, { fresh: true }).catch(() => null)]);
     setChecking(false);
-    if (read && !read.complete) return setNotice({ severity: "error", text: TOO_MANY_BIDS });
-    if (!read?.told || !catalogue) return setNotice({ severity: "error", text: "Couldn't confirm the result with your node. Try again in a moment." });
+    if (read && !read.complete) return setNotice({ severity: "error", text: tr(TOO_MANY_BIDS) });
+    if (!read?.told || !catalogue) return setNotice({ severity: "error", text: t("Couldn't confirm the result with your node. Try again in a moment.") });
     if (JSON.stringify(auctionTermsOf(catalogue.products[productId])) !== JSON.stringify(terms)) {
       dispatch(setCatalogueHashMap(catalogue));
-      return setNotice({ severity: "warning", text: "The seller has changed this auction since you opened it. Check it again." });
+      return setNotice({ severity: "warning", text: t("The seller has changed this auction since you opened it. Check it again.") });
     }
     const latest = read.state.winner;
-    if (!latest || !isSameBid(latest, winner)) return setNotice({ severity: "warning", text: "The result changed with the latest bids. Check it again." });
+    if (!latest || !isSameBid(latest, winner)) return setNotice({ severity: "warning", text: t("The result changed with the latest bids. Check it again.") });
     setCheckout(latest);
   };
 
   let phaseText: string;
-  if (state.phase === "upcoming") phaseText = `Starts in ${timeLeft(terms.start - now)}`;
-  else if (live) phaseText = `Ends in ${timeLeft(state.end - now)}`;
-  else if (auction.settling) phaseText = "Just ended";
-  else phaseText = "Ended";
+  if (state.phase === "upcoming") phaseText = t("Starts in {time}", { time: timeLeft(terms.start - now) });
+  else if (live) phaseText = t("Ends in {time}", { time: timeLeft(state.end - now) });
+  else if (auction.settling) phaseText = t("Just ended");
+  else phaseText = t("Ended");
 
   const whenLine =
     state.phase === "upcoming"
-      ? `Bidding opens ${whenText(terms.start)} and closes ${whenText(terms.end)}.`
+      ? t("Bidding opens {start} and closes {end}.", { start: whenText(terms.start), end: whenText(terms.end) })
       : live
-        ? `Closes ${whenText(state.end)}${extended ? ", extended by late bids" : ""}.`
+        ? extended
+          ? t("Closes {date}, extended by late bids.", { date: whenText(state.end) })
+          : t("Closes {date}.", { date: whenText(state.end) })
         : state.boughtNow
-          ? `Bought now ${whenText(state.end)}.`
-          : `Closed ${whenText(state.end)}.`;
+          ? t("Bought now {date}.", { date: whenText(state.end) })
+          : t("Closed {date}.", { date: whenText(state.end) });
 
   const ignored = auction.status === "ready" ? Math.max(0, auction.read - state.accepted.length) : 0;
 
@@ -197,40 +202,42 @@ export function AuctionPanel({
   } else if (isOwner) {
     action =
       state.phase !== "ended" ? (
-        <Alert severity="info">This is your auction. Bids show here as they come in; you can&apos;t bid on it yourself.</Alert>
+        <Alert severity="info">{t("This is your auction. Bids show here as they come in; you can't bid on it yourself.")}</Alert>
       ) : winner ? (
         <Alert
           severity="success"
           icon={<EmojiEventsOutlinedIcon />}
           action={
             <Button color="inherit" href={mailToLink(winner.bidder)} startIcon={<MailOutlinedIcon />} sx={{ minHeight: 44 }}>
-              Message
+              {tc("verb", "Message")}
             </Button>
           }
         >
-          {winner.bidder} won it for {qort(winner.amount)}. They pay through checkout, and the order shows in your shop&apos;s orders.
+          {t("{name} won it for {price}. They pay through checkout, and the order shows in your shop's orders.", { name: winner.bidder, price: qort(winner.amount) })}
         </Alert>
       ) : (
         <Alert severity="info">
-          It ended without a sale ({high ? "the reserve wasn't reached" : "no bids"}). Edit the product to run it again, or to sell it at a fixed price.
+          {high
+            ? t("It ended without a sale (the reserve wasn't reached). Edit the product to run it again, or to sell it at a fixed price.")
+            : t("It ended without a sale (no bids). Edit the product to run it again, or to sell it at a fixed price.")}
         </Alert>
       );
   } else if (state.phase === "upcoming") {
-    action = <Typography color="text.secondary">Bidding opens when the auction starts.</Typography>;
+    action = <Typography color="text.secondary">{t("Bidding opens when the auction starts.")}</Typography>;
   } else if (live) {
     action = !user ? (
       <Button variant="contained" size="large" onClick={signIn} disabled={authenticating} sx={{ minHeight: 48, alignSelf: "flex-start" }}>
-        Sign in to bid
+        {t("Sign in to bid")}
       </Button>
     ) : auction.status === "failed" ? null : (
       <Box component="form" onSubmit={onSubmit} noValidate sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         <Box sx={{ display: "flex", alignItems: "flex-start", flexWrap: "wrap", gap: 1.5 }}>
           <TextField
-            label="Your bid"
+            label={t("Your bid")}
             value={amountText}
             onChange={(e) => setAmountText(sanitizeAmountInput(e.target.value))}
             placeholder={String(shown.minNext)}
-            helperText={`At least ${qort(shown.minNext)}`}
+            helperText={t("At least {price}", { price: qort(shown.minNext) })}
             disabled={busy || loading}
             sx={{ flex: "1 1 180px" }}
             slotProps={{
@@ -253,16 +260,16 @@ export function AuctionPanel({
             startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <GavelOutlinedIcon />}
             sx={{ minHeight: 56, flex: "1 1 160px" }}
           >
-            {busy ? "Placing bid…" : Number.isFinite(amount) && amount > 0 ? `Bid ${qort(amount)}` : "Place bid"}
+            {busy ? t("Placing bid…") : Number.isFinite(amount) && amount > 0 ? t("Bid {price}", { price: qort(amount) }) : t("Place bid")}
           </Button>
         </Box>
         {canBuyNow && (
           <Button variant="outlined" size="large" disabled={busy || loading} onClick={() => void submit(buyNowPrice!)} sx={{ minHeight: 48, alignSelf: "flex-start" }}>
-            Buy now for {qort(buyNowPrice!)}
+            {t("Buy now for {price}", { price: qort(buyNowPrice!) })}
           </Button>
         )}
         <Typography variant="body2" color="text.secondary">
-          A bid is a promise to buy: if you win, you pay it through checkout. Hub asks you to confirm each bid (a small publish under your name).
+          {t("A bid is a promise to buy: if you win, you pay it through checkout. Hub asks you to confirm each bid (a small publish under your name).")}
         </Typography>
       </Box>
     );
@@ -272,28 +279,28 @@ export function AuctionPanel({
         severity="success"
         action={
           <Button color="inherit" onClick={() => navigate("/my-orders")} sx={{ minHeight: 44 }}>
-            My orders
+            {t("My orders")}
           </Button>
         }
       >
-        You won this auction and paid for it. Follow the order in My orders.
+        {t("You won this auction and paid for it. Follow the order in My orders.")}
       </Alert>
     ) : unfinished ? (
       <Alert
         severity="warning"
         action={
           <Button color="inherit" onClick={() => navigate("/cart")} sx={{ minHeight: 44 }}>
-            Cart
+            {t("Cart")}
           </Button>
         }
       >
-        Your payment for this went out, and the order is waiting to be finished in your cart. Don&apos;t pay again.
+        {t("Your payment for this went out, and the order is waiting to be finished in your cart. Don't pay again.")}
       </Alert>
     ) : (
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         <Alert severity="success" icon={<EmojiEventsOutlinedIcon />}>
-          You won! Pay {qort(winner.amount)} to {owner} through checkout to get it.
-          {user?.name !== winner.bidder && ` You bid as ${winner.bidder}: switch to that name in the name menu to pay.`}
+          {t("You won! Pay {price} to {name} through checkout to get it.", { price: qort(winner.amount), name: owner })}
+          {user?.name !== winner.bidder && ` ${t("You bid as {name}: switch to that name in the name menu to pay.", { name: winner.bidder })}`}
         </Alert>
         <Button
           variant="contained"
@@ -303,23 +310,23 @@ export function AuctionPanel({
           startIcon={checking ? <CircularProgress size={18} color="inherit" /> : undefined}
           sx={{ minHeight: 48, alignSelf: "flex-start" }}
         >
-          {checking ? "Checking the result…" : `Pay ${qort(winner.amount)}`}
+          {checking ? t("Checking the result…") : t("Pay {price}", { price: qort(winner.amount) })}
         </Button>
         {orderedSince ? (
           <Alert severity="warning">
-            You placed an order at this shop after the auction ended. If it was for this, don&apos;t pay again: check My orders.
+            {t("You placed an order at this shop after the auction ended. If it was for this, don't pay again: check My orders.")}
           </Alert>
         ) : (
           <Typography variant="body2" color="text.secondary">
-            Paid already on another device? Check My orders before you pay.
+            {t("Paid already on another device? Check My orders before you pay.")}
           </Typography>
         )}
       </Box>
     );
   } else if (winner) {
-    action = <Typography sx={{ fontWeight: 600 }}>Won by {winner.bidder} for {qort(winner.amount)}.</Typography>;
+    action = <Typography sx={{ fontWeight: 600 }}>{t("Won by {name} for {price}.", { name: winner.bidder, price: qort(winner.amount) })}</Typography>;
   } else {
-    action = <Typography color="text.secondary">It ended without a sale{high ? ": the reserve wasn't reached" : ": there were no bids"}.</Typography>;
+    action = <Typography color="text.secondary">{high ? t("It ended without a sale: the reserve wasn't reached.") : t("It ended without a sale: there were no bids.")}</Typography>;
   }
 
   return (
@@ -331,7 +338,7 @@ export function AuctionPanel({
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
         <Typography id="auction-heading" component="h2" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, fontSize: 18, fontWeight: 700 }}>
           <GavelOutlinedIcon fontSize="small" aria-hidden />
-          Auction
+          {t("Auction")}
         </Typography>
         <Chip
           size="small"
@@ -348,17 +355,17 @@ export function AuctionPanel({
       <Box sx={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" color="text.secondary">
-            {winner ? "Winning bid" : high ? (state.phase === "ended" ? "Highest bid" : "Current bid") : "Starting bid"}
+            {winner ? t("Winning bid") : high ? (state.phase === "ended" ? t("Highest bid") : t("Current bid")) : t("Starting bid")}
           </Typography>
           {loading ? (
-            <Skeleton width={160} height={40} aria-label="Loading bids" />
+            <Skeleton width={160} height={40} aria-label={t("Loading bids")} />
           ) : (
             <AmountTag value={high ? high.amount : terms.startingBid} coin="QORT" size="large" sx={{ fontSize: 26 }} />
           )}
         </Box>
         {!loading && auction.status === "ready" && (
           <Typography variant="body2" color="text.secondary" sx={{ pb: 0.5 }}>
-            {shown.accepted.length === 0 ? "No bids yet" : shown.accepted.length === 1 ? "1 bid" : `${shown.accepted.length} bids`}
+            {shown.accepted.length === 0 ? t("No bids yet") : tn(shown.accepted.length, "{n} bid", "{n} bids")}
           </Typography>
         )}
       </Box>
@@ -368,28 +375,26 @@ export function AuctionPanel({
           {high && state.phase !== "ended" && (
             <Typography component="li" variant="body2" sx={{ fontWeight: iLead ? 700 : 400 }}>
               {iLead ? (
-                auction.pending.has(high) ? "You're the highest bidder (your bid is on its way to your node)." : "You're the highest bidder."
+                auction.pending.has(high) ? t("You're the highest bidder (your bid is on its way to your node).") : t("You're the highest bidder.")
               ) : (
-                <>
-                  Highest bidder: <Bidder name={high.bidder} size={20} />
-                </>
+                <T text="Highest bidder: {name}" vars={{ name: <Bidder name={high.bidder} size={20} /> }} />
               )}
             </Typography>
           )}
           {terms.reserve !== undefined && (
             <Typography component="li" variant="body2">
               {auction.status !== "ready" || auction.incomplete
-                ? "There is a reserve price."
+                ? t("There is a reserve price.")
                 : state.reserveMet
-                  ? "The reserve price is met."
+                  ? t("The reserve price is met.")
                   : auction.final
-                    ? "The reserve price wasn't met."
-                    : "The reserve price isn't met yet."}
+                    ? t("The reserve price wasn't met.")
+                    : t("The reserve price isn't met yet.")}
             </Typography>
           )}
           {terms.buyNow !== undefined && state.phase !== "ended" && (
             <Typography component="li" variant="body2">
-              Buy now: {qort(terms.buyNow)} ends it at once.
+              {t("Buy now: {price} ends it at once.", { price: qort(terms.buyNow) })}
             </Typography>
           )}
         </Box>
@@ -400,22 +405,22 @@ export function AuctionPanel({
           severity="warning"
           action={
             <Button color="inherit" onClick={() => void auction.refresh()} sx={{ minHeight: 44 }}>
-              Try again
+              {t("Try again")}
             </Button>
           }
         >
-          The bids couldn&apos;t be loaded from your node{live ? ", so bidding waits until they are" : ""}.
+          {live ? t("The bids couldn't be loaded from your node, so bidding waits until they are.") : t("The bids couldn't be loaded from your node.")}
         </Alert>
       )}
-      {auction.stale && <Typography variant="body2" color="text.secondary">Couldn&apos;t check for new bids just now; trying again.</Typography>}
-      {auction.incomplete && <Alert severity="warning">{TOO_MANY_BIDS}</Alert>}
+      {auction.stale && <Typography variant="body2" color="text.secondary">{t("Couldn't check for new bids just now; trying again.")}</Typography>}
+      {auction.incomplete && <Alert severity="warning">{tr(TOO_MANY_BIDS)}</Alert>}
       <LeftOutNote late={auction.late} unread={auction.unread} />
 
       {preview ? <Box inert>{action}</Box> : action}
 
       {auction.placed.map((bid) => (
         <Typography key={bid.id} role="status" variant="body2" color="text.secondary">
-          Your bid of {qort(bid.amount)} is on its way: it counts once your node lists it, usually within a minute or two.
+          {t("Your bid of {price} is on its way: it counts once your node lists it, usually within a minute or two.", { price: qort(bid.amount) })}
         </Typography>
       ))}
       {notice && (
@@ -435,7 +440,7 @@ export function AuctionPanel({
             aria-controls="auction-bids"
             sx={{ minHeight: 44, textTransform: "none" }}
           >
-            {showBids ? "Hide bids" : `Show bids (${shown.accepted.length})`}
+            {showBids ? t("Hide bids") : t("Show bids ({n})", { n: num(shown.accepted.length) })}
           </Button>
         )}
         <Button
@@ -446,43 +451,50 @@ export function AuctionPanel({
           aria-controls="auction-rules"
           sx={{ minHeight: 44, textTransform: "none" }}
         >
-          {showRules ? "Hide how it works" : "How it works"}
+          {showRules ? t("Hide how it works") : t("How it works")}
         </Button>
       </Box>
       <Collapse in={showBids} unmountOnExit>
         <BidList id="auction-bids" bids={shown.accepted} now={now} mine={myNames} pending={auction.pending} />
         {ignored > 0 && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {ignored === 1 ? "1 more bid doesn't count" : `${ignored} more bids don't count`}: too low when placed, outside the auction&apos;s times, the seller&apos;s
-            own, changed after it was placed, or voided by the seller.
+            {tn(
+              ignored,
+              "{n} more bid doesn't count: too low when placed, outside the auction's times, the seller's own, changed after it was placed, or voided by the seller.",
+              "{n} more bids don't count: too low when placed, outside the auction's times, the seller's own, changed after it was placed, or voided by the seller."
+            )}
           </Typography>
         )}
       </Collapse>
       <Collapse in={showRules} unmountOnExit>
         <Box id="auction-rules" component="ul" sx={{ m: 0, pl: 2.5, display: "flex", flexDirection: "column", gap: 0.5 }}>
           <Typography component="li" variant="body2">
-            Each bid is a small publish on QDN under the bidder&apos;s name, so everyone sees the same bids and the same result.
+            {t("Each bid is a small publish on QDN under the bidder's name, so everyone sees the same bids and the same result.")}
           </Typography>
           <Typography component="li" variant="body2">
-            Bids count in the order they were placed, and each must beat the one before by a small step.
+            {t("Bids count in the order they were placed, and each must beat the one before by a small step.")}
           </Typography>
           <Typography component="li" variant="body2">
-            A bid counts only if a block had it within ten minutes of when it was placed, so the result is final about ten minutes after the end.
+            {t("A bid counts only if a block had it within ten minutes of when it was placed, so the result is final about ten minutes after the end.")}
           </Typography>
           {terms.extendMinutes > 0 && (
             <Typography component="li" variant="body2">
-              A bid in the last {terms.extendMinutes} minutes moves the end {terms.extendMinutes} minutes past it, so no one wins by bidding at the last second.
+              {tn(
+                terms.extendMinutes,
+                "A bid in the last {n} minutes moves the end {n} minutes past it, so no one wins by bidding at the last second.",
+                "A bid in the last {n} minutes moves the end {n} minutes past it, so no one wins by bidding at the last second."
+              )}
             </Typography>
           )}
           <Typography component="li" variant="body2">
-            When it ends, the highest bid wins{terms.reserve !== undefined ? " if it reaches the seller's reserve price" : ""}. The winner pays it through
-            checkout, in QORT, and the seller sends it as with any order.
+            {terms.reserve !== undefined
+              ? t("When it ends, the highest bid wins if it reaches the seller's reserve price. The winner pays it through checkout, in QORT, and the seller sends it as with any order.")
+              : t("When it ends, the highest bid wins. The winner pays it through checkout, in QORT, and the seller sends it as with any order.")}
           </Typography>
           <Typography component="li" variant="body2">
-            A bid changed or deleted after it was placed no longer counts, nor one the seller voids (an absurd bid, or a winner who didn&apos;t pay; the next bid can
-            then win).{" "}
+            {t("A bid changed or deleted after it was placed no longer counts, nor one the seller voids (an absurd bid, or a winner who didn't pay; the next bid can then win).")}{" "}
             <Link component="button" type="button" variant="body2" onClick={() => void auction.refresh()} sx={{ verticalAlign: "baseline" }}>
-              Check for new bids
+              {t("Check for new bids")}
             </Link>
           </Typography>
         </Box>

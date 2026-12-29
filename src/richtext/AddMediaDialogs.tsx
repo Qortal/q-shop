@@ -32,6 +32,9 @@ import { MAX_PDF_BYTES, MAX_VIDEO_BYTES, buildPdfSharePublish, buildThumbnailPub
 import { publishMedia } from "./publishMedia";
 import { useQtubeThumbnail } from "./useQtubeThumbnail";
 import { formatBytes } from "./QortalFile";
+import { formatDate } from "../i18n/format";
+import { msg, t, tn, tr } from "../i18n/i18n";
+import { T } from "../i18n/T";
 
 const PAGE = 20;
 
@@ -51,7 +54,7 @@ function FilePick({ accept, label, file, onPick }: { accept: string; label: stri
     <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
       <input ref={input} type="file" accept={accept} hidden onChange={(e) => onPick(e.target.files?.[0] ?? null)} aria-hidden tabIndex={-1} />
       <Button variant="outlined" color="inherit" startIcon={<UploadFileOutlinedIcon />} onClick={() => input.current?.click()} sx={{ minHeight: 44 }}>
-        {file ? "Choose another" : label}
+        {file ? t("Choose another") : label}
       </Button>
       {file && (
         <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
@@ -62,7 +65,7 @@ function FilePick({ accept, label, file, onPick }: { accept: string; label: stri
   );
 }
 
-const FEE_NOTE = "Publishing goes through Hub, which asks you to confirm and shows the small QORT fee and its progress.";
+const FEE_NOTE = msg("Publishing goes through Hub, which asks you to confirm and shows the small QORT fee and its progress.");
 
 /** A thumbnail as wide as a phone screen shows it sharp, as WebP (a THUMBNAIL stays small). */
 export const THUMBNAIL_WIDTH = 960;
@@ -93,30 +96,30 @@ function ThumbnailPick({
   const pick = async (file: File | undefined) => {
     if (!file) return;
     setError(null);
-    if (!file.type.startsWith("image/")) return setError("Pick a picture (JPEG, PNG or WebP).");
+    if (!file.type.startsWith("image/")) return setError(t("Pick a picture (JPEG, PNG or WebP)."));
     setBusy(true);
     try {
       onChange(await compressImage(file, THUMBNAIL_WIDTH));
     } catch {
-      setError("That picture couldn't be read. Try another.");
+      setError(t("That picture couldn't be read. Try another."));
     } finally {
       setBusy(false);
     }
   };
   return (
-    <Box component="section" aria-label="Thumbnail" sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+    <Box component="section" aria-label={t("Thumbnail")} sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>
-        Thumbnail{" "}
-        <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
-          (optional): shown until the video plays
-        </Box>
+        <T
+          text="Thumbnail <note>(optional): shown until the video plays</note>"
+          tags={{ note: (x) => <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>{x}</Box> }}
+        />
       </Typography>
       {shown && (
-        <Box component="img" src={shown} alt="The video's thumbnail" sx={{ maxWidth: 240, maxHeight: 180, borderRadius: 1, border: 1, borderColor: "divider", objectFit: "contain", alignSelf: "flex-start" }} />
+        <Box component="img" src={shown} alt={t("The video's thumbnail")} sx={{ maxWidth: 240, maxHeight: 180, borderRadius: 1, border: 1, borderColor: "divider", objectFit: "contain", alignSelf: "flex-start" }} />
       )}
       {shown && !removable && (
         <Typography variant="body2" color="text.secondary">
-          Q-Tube&apos;s thumbnail, nothing to publish. Choose another picture to use your own.
+          {t("Q-Tube's thumbnail, nothing to publish. Choose another picture to use your own.")}
         </Typography>
       )}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
@@ -129,11 +132,11 @@ function ThumbnailPick({
           disabled={disabled || busy}
           sx={{ minHeight: 44 }}
         >
-          {shown ? "Choose another picture" : "Add a thumbnail"}
+          {shown ? t("Choose another picture") : t("Add a thumbnail")}
         </Button>
         {removable && (
           <Button color="inherit" onClick={() => onChange(null)} disabled={disabled || busy} sx={{ minHeight: 44 }}>
-            Remove
+            {t("Remove")}
           </Button>
         )}
       </Box>
@@ -178,7 +181,7 @@ export function VideoThumbnailDialog({
   const save = async () => {
     setError(null);
     if (picked) {
-      if (!name) return setError("Sign in with your shop's Qortal name to publish a thumbnail.");
+      if (!name) return setError(t("Sign in with your shop's Qortal name to publish a thumbnail."));
       setPublishing(true);
       const result = await withPublishedThumbnail(embed, name, picked);
       setPublishing(false);
@@ -194,22 +197,22 @@ export function VideoThumbnailDialog({
     <ResponsiveDialog
       open
       onClose={publishing ? () => {} : onClose}
-      title="Video thumbnail"
+      title={t("Video thumbnail")}
       maxWidth="sm"
       busy={publishing}
       actions={
         <>
           <Button color="inherit" onClick={onClose} disabled={publishing}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={() => void save()} disabled={!changed || publishing}>
-            {publishing ? "Publishing…" : picked ? "Publish and save" : "Save"}
+            {publishing ? t("Publishing…") : picked ? t("Publish and save") : t("Save")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{embed.title || "Video"}</Typography>
+        <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{embed.title || t("Video")}</Typography>
         <ThumbnailPick
           value={picked}
           current={current}
@@ -222,7 +225,7 @@ export function VideoThumbnailDialog({
         />
         {picked && (
           <Typography variant="body2" color="text.secondary">
-            The picture is published under {name ?? "your name"}. {FEE_NOTE}
+            {name ? t("The picture is published under {name}.", { name }) : t("The picture is published under your name.")} {tr(FEE_NOTE)}
           </Typography>
         )}
         {error && (
@@ -282,7 +285,7 @@ export function AddVideoDialog({
       setRows((prev) => (offset === 0 ? own : [...(prev ?? []), ...own]));
       setMore(page.length === PAGE);
     } catch {
-      setMineError("Your videos couldn't be listed right now.");
+      setMineError(t("Your videos couldn't be listed right now."));
       setRows((prev) => prev ?? []);
     }
   };
@@ -292,7 +295,7 @@ export function AddVideoDialog({
     setFound(null);
     const target = parseQortalLink(link);
     if (!target || (target.kind !== "qtube" && target.kind !== "video")) {
-      setLinkError("Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link.");
+      setLinkError(t("Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link."));
       return;
     }
     if (target.kind === "video") {
@@ -303,7 +306,7 @@ export function AddVideoDialog({
     try {
       setFound(await videoFromQtube(target.name, target.identifier));
     } catch {
-      setLinkError("That Q-Tube video couldn't be read from your node. Check the link, or try again in a moment.");
+      setLinkError(t("That Q-Tube video couldn't be read from your node. Check the link, or try again in a moment."));
     } finally {
       setChecking(false);
     }
@@ -312,8 +315,8 @@ export function AddVideoDialog({
   const publish = async () => {
     if (!name || !file) return;
     setUploadError(null);
-    if (!file.type.startsWith("video/")) return setUploadError("Pick a video file.");
-    if (file.size > MAX_VIDEO_BYTES) return setUploadError(`Use a video under ${formatBytes(MAX_VIDEO_BYTES)}.`);
+    if (!file.type.startsWith("video/")) return setUploadError(t("Pick a video file."));
+    if (file.size > MAX_VIDEO_BYTES) return setUploadError(t("Use a video under {size}.", { size: formatBytes(MAX_VIDEO_BYTES) }));
     const built = buildVideoPublish({ name, file, title, shopTitle, thumbnail: thumb });
     setPublishing(true);
     const outcome = await publishMedia(built.request, { service: "VIDEO", name, identifier: built.identifier });
@@ -327,7 +330,7 @@ export function AddVideoDialog({
     if (!embed) return;
     setAddError(null);
     if (!thumb) return onAdd(embed);
-    if (!name) return setAddError("Sign in with your shop's Qortal name to publish a thumbnail.");
+    if (!name) return setAddError(t("Sign in with your shop's Qortal name to publish a thumbnail."));
     setAdding(true);
     const result = await withPublishedThumbnail(embed, name, thumb);
     setAdding(false);
@@ -339,31 +342,31 @@ export function AddVideoDialog({
   const qtube = useQtubeThumbnail(tab === "link" ? found : tab === "mine" ? picked : null);
 
   const tabs = [
-    { key: "link" as const, label: "Link" },
-    { key: "mine" as const, label: "Your videos" },
-    { key: "upload" as const, label: "Publish" },
+    { key: "link" as const, label: t("Link") },
+    { key: "mine" as const, label: t("Your videos") },
+    { key: "upload" as const, label: t("Publish") },
   ];
 
   return (
     <ResponsiveDialog
       open={open}
       onClose={busy ? () => {} : onClose}
-      title="Add a video"
+      title={t("Add a video")}
       maxWidth="sm"
       busy={busy}
       actions={
         <>
           <Button color="inherit" onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           {(tab === "link" || tab === "mine") && (
             <Button variant="contained" disabled={!(tab === "link" ? found : picked) || adding} onClick={() => void add(tab === "link" ? found : picked)}>
-              {adding ? "Publishing…" : thumb ? "Publish thumbnail and add" : "Add video"}
+              {adding ? t("Publishing…") : thumb ? t("Publish thumbnail and add") : t("Add video")}
             </Button>
           )}
           {tab === "upload" && (
             <Button variant="contained" disabled={!file || !name || publishing} onClick={publish}>
-              {publishing ? "Publishing…" : "Publish and add"}
+              {publishing ? t("Publishing…") : t("Publish and add")}
             </Button>
           )}
         </>
@@ -377,15 +380,15 @@ export function AddVideoDialog({
           if (v === "mine" && rows === null) void loadMine(0);
         }}
         variant="fullWidth"
-        aria-label="Where the video comes from"
+        aria-label={t("Where the video comes from")}
       >
-        {tabs.map((t) => (
-          <Tab key={t.key} value={t.key} label={t.label} id={`${id}-${t.key}-tab`} aria-controls={`${id}-${t.key}-panel`} sx={{ minHeight: 48 }} />
+        {tabs.map(({ key, label }) => (
+          <Tab key={key} value={key} label={label} id={`${id}-${key}-tab`} aria-controls={`${id}-${key}-panel`} sx={{ minHeight: 48 }} />
         ))}
       </Tabs>
       <TabPanel id={`${id}-link`} active={tab === "link"}>
         <TextField
-          label="Q-Tube or Qortal link"
+          label={t("Q-Tube or Qortal link")}
           value={link}
           onChange={(e) => {
             setLink(e.target.value);
@@ -396,36 +399,36 @@ export function AddVideoDialog({
           placeholder="qortal://APP/Q-Tube/video/…"
           fullWidth
           error={!!linkError}
-          helperText={linkError ?? "In Q-Tube, Copy link on the video's page."}
+          helperText={linkError ?? t("In Q-Tube, Copy link on the video's page.")}
         />
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
           <Button variant="outlined" color="inherit" onClick={check} disabled={!link.trim() || checking} sx={{ minHeight: 44 }}>
-            Find the video
+            {t("Find the video")}
           </Button>
-          {checking && <CircularProgress size={20} aria-label="Finding the video" />}
+          {checking && <CircularProgress size={20} aria-label={t("Finding the video")} />}
         </Box>
         {found && (
           <Box role="status" sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
-            <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{found.title || "Video"}</Typography>
+            <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{found.title || t("Video")}</Typography>
             <Typography variant="body2" color="text.secondary">
-              by {found.name}
+              {t("by {name}", { name: found.name })}
             </Typography>
           </Box>
         )}
       </TabPanel>
       <TabPanel id={`${id}-mine`} active={tab === "mine"}>
         {!name ? (
-          <Typography color="text.secondary">Sign in with your Qortal name to see your videos.</Typography>
+          <Typography color="text.secondary">{t("Sign in with your Qortal name to see your videos.")}</Typography>
         ) : rows === null ? (
           <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
             <CircularProgress size={20} />
-            <Typography>Looking for your videos…</Typography>
+            <Typography>{t("Looking for your videos…")}</Typography>
           </Box>
         ) : rows.length === 0 ? (
-          <Typography color="text.secondary">{mineError ?? `${name} has no videos on Qortal yet. Publish one, or paste a link.`}</Typography>
+          <Typography color="text.secondary">{mineError ?? t("{name} has no videos on Qortal yet. Publish one, or paste a link.", { name })}</Typography>
         ) : (
           <>
-            <List aria-label="Your videos" disablePadding sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+            <List aria-label={t("Your videos")} disablePadding sx={{ border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
               {rows.map((row) => {
                 const label = row.metadata?.title?.trim() || row.identifier;
                 return (
@@ -438,7 +441,7 @@ export function AddVideoDialog({
                   >
                     <ListItemText
                       primary={label}
-                      secondary={[row.created ? new Date(row.updated ?? row.created).toLocaleDateString() : "", formatBytes(row.size)].filter(Boolean).join(" · ")}
+                      secondary={[row.created ? formatDate(row.updated ?? row.created, { year: "numeric", month: "numeric", day: "numeric" }) : "", formatBytes(row.size)].filter(Boolean).join(" · ")}
                       slotProps={{ primary: { sx: { overflowWrap: "anywhere" } } }}
                     />
                   </ListItemButton>
@@ -452,22 +455,25 @@ export function AddVideoDialog({
             )}
             {more && (
               <Button variant="outlined" color="inherit" onClick={() => loadMine(rows.length)} sx={{ minHeight: 44 }}>
-                Show more
+                {t("Show more")}
               </Button>
             )}
           </>
         )}
       </TabPanel>
       <TabPanel id={`${id}-upload`} active={tab === "upload"}>
-        <FilePick accept="video/*" label="Choose a video" file={file} onPick={setFile} />
-        <TextField label="Video title" value={title} onChange={(e) => setTitle(e.target.value)} fullWidth slotProps={{ htmlInput: { maxLength: 180 } }} />
+        <FilePick accept="video/*" label={t("Choose a video")} file={file} onPick={setFile} />
+        <TextField label={t("Video title")} value={title} onChange={(e) => setTitle(e.target.value)} fullWidth slotProps={{ htmlInput: { maxLength: 180 } }} />
         <Typography variant="body2" color="text.secondary">
-          The video is published under {name ?? "your name"} and plays under this product's pictures. {FEE_NOTE}
+          {name
+            ? t("The video is published under {name} and plays under this product's pictures.", { name })
+            : t("The video is published under your name and plays under this product's pictures.")}{" "}
+          {tr(FEE_NOTE)}
         </Typography>
         {publishing && (
           <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
             <CircularProgress size={20} />
-            <Typography>Publishing… Hub shows the progress. A big video can take several minutes.</Typography>
+            <Typography>{t("Publishing… Hub shows the progress. A big video can take several minutes.")}</Typography>
           </Box>
         )}
         {uploadError && (
@@ -520,7 +526,7 @@ export function AddFileDialog({
     setFound(null);
     const target = parseQortalLink(link);
     if (!target || (target.kind !== "qshare" && target.kind !== "file")) {
-      setLinkError("Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link.");
+      setLinkError(t("Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link."));
       return;
     }
     if (target.kind === "file") {
@@ -530,10 +536,10 @@ export function AddFileDialog({
     setChecking(true);
     try {
       const share = await filesFromQshare(target.name, target.identifier);
-      if (share.files.length === 0) setLinkError("That share has no files.");
+      if (share.files.length === 0) setLinkError(t("That share has no files."));
       else setFound(share.files);
     } catch {
-      setLinkError("That Q-Share link couldn't be read from your node. Check the link, or try again in a moment.");
+      setLinkError(t("That Q-Share link couldn't be read from your node. Check the link, or try again in a moment."));
     } finally {
       setChecking(false);
     }
@@ -548,8 +554,8 @@ export function AddFileDialog({
   const publish = async () => {
     if (!name || !file) return;
     setUploadError(null);
-    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) return setUploadError("Pick a PDF file.");
-    if (file.size > MAX_PDF_BYTES) return setUploadError(`Use a PDF under ${formatBytes(MAX_PDF_BYTES)}.`);
+    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) return setUploadError(t("Pick a PDF file."));
+    if (file.size > MAX_PDF_BYTES) return setUploadError(t("Use a PDF under {size}.", { size: formatBytes(MAX_PDF_BYTES) }));
     const built = buildPdfSharePublish({ name, file, title, shopTitle });
     setPublishing(true);
     const outcome = await publishMedia(built.request, { service: "DOCUMENT", name, identifier: built.metadataId });
@@ -562,34 +568,34 @@ export function AddFileDialog({
     <ResponsiveDialog
       open={open}
       onClose={publishing ? () => {} : onClose}
-      title="Add a file"
+      title={t("Add a file")}
       maxWidth="sm"
       busy={publishing}
       actions={
         <>
           <Button color="inherit" onClick={onClose} disabled={publishing}>
-            Cancel
+            {t("Cancel")}
           </Button>
           {tab === "link" && (
             <Button variant="contained" disabled={!found} onClick={() => found && onAdd(found)}>
-              {found && found.length > 1 ? `Add ${found.length} files` : "Add file"}
+              {found && found.length > 1 ? tn(found.length, "Add {n} file", "Add {n} files") : t("Add file")}
             </Button>
           )}
           {tab === "upload" && (
             <Button variant="contained" disabled={!file || !name || publishing} onClick={publish}>
-              {publishing ? "Publishing…" : "Publish to Q-Share and add"}
+              {publishing ? t("Publishing…") : t("Publish to Q-Share and add")}
             </Button>
           )}
         </>
       }
     >
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth" aria-label="Where the file comes from">
-        <Tab value="link" label="Q-Share link" id={`${id}-link-tab`} aria-controls={`${id}-link-panel`} sx={{ minHeight: 48 }} />
-        <Tab value="upload" label="Publish a PDF" id={`${id}-upload-tab`} aria-controls={`${id}-upload-panel`} sx={{ minHeight: 48 }} />
+      <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="fullWidth" aria-label={t("Where the file comes from")}>
+        <Tab value="link" label={t("Q-Share link")} id={`${id}-link-tab`} aria-controls={`${id}-link-panel`} sx={{ minHeight: 48 }} />
+        <Tab value="upload" label={t("Publish a PDF")} id={`${id}-upload-tab`} aria-controls={`${id}-upload-panel`} sx={{ minHeight: 48 }} />
       </Tabs>
       <TabPanel id={`${id}-link`} active={tab === "link"}>
         <TextField
-          label="Q-Share link"
+          label={t("Q-Share link")}
           value={link}
           onChange={(e) => {
             setLink(e.target.value);
@@ -600,13 +606,13 @@ export function AddFileDialog({
           placeholder="qortal://APP/Q-Share/share/…"
           fullWidth
           error={!!linkError}
-          helperText={linkError ?? "In Q-Share, Copy link on the share's page."}
+          helperText={linkError ?? t("In Q-Share, Copy link on the share's page.")}
         />
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
           <Button variant="outlined" color="inherit" onClick={check} disabled={!link.trim() || checking} sx={{ minHeight: 44 }}>
-            Find the files
+            {t("Find the files")}
           </Button>
-          {checking && <CircularProgress size={20} aria-label="Finding the files" />}
+          {checking && <CircularProgress size={20} aria-label={t("Finding the files")} />}
         </Box>
         {found && (
           <Box role="status" component="ul" sx={{ m: 0, p: 1.5, pl: 3.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
@@ -620,16 +626,18 @@ export function AddFileDialog({
         )}
       </TabPanel>
       <TabPanel id={`${id}-upload`} active={tab === "upload"}>
-        <FilePick accept="application/pdf,.pdf" label="Choose a PDF" file={file} onPick={pick} />
-        <TextField label="Title" value={title} onChange={(e) => setTitle(e.target.value)} fullWidth slotProps={{ htmlInput: { maxLength: 180 } }} />
+        <FilePick accept="application/pdf,.pdf" label={t("Choose a PDF")} file={file} onPick={pick} />
+        <TextField label={t("Title")} value={title} onChange={(e) => setTitle(e.target.value)} fullWidth slotProps={{ htmlInput: { maxLength: 180 } }} />
         <Typography variant="body2" color="text.secondary">
-          The PDF is published to Q-Share under {name ?? "your name"} (category Document, PDF), so it is in Q-Share too, and buyers can preview it here.{" "}
-          {FEE_NOTE}
+          {name
+            ? t("The PDF is published to Q-Share under {name} (category Document, PDF), so it is in Q-Share too, and buyers can preview it here.", { name })
+            : t("The PDF is published to Q-Share under your name (category Document, PDF), so it is in Q-Share too, and buyers can preview it here.")}{" "}
+          {tr(FEE_NOTE)}
         </Typography>
         {publishing && (
           <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
             <CircularProgress size={20} />
-            <Typography>Publishing… Hub shows the progress.</Typography>
+            <Typography>{t("Publishing… Hub shows the progress.")}</Typography>
           </Box>
         )}
         {uploadError && (

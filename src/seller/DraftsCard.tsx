@@ -13,6 +13,7 @@ import { AmountTag } from "../components/money/PriceTag";
 import { qortPrice } from "../money/pricing";
 import useConfirmationModal from "../hooks/useConfirmModal";
 import { useShopDrafts } from "./shopDrafts";
+import { t, tc } from "../i18n/i18n";
 
 /**
  * The products waiting to be published, each with Edit and Remove, for the
@@ -23,9 +24,9 @@ export function ProductDrafts({ onEdit }: { onEdit: (product: Record<string, any
   const dispatch = useDispatch();
   const productsToSave = useShopDrafts();
   const { dialog, showModal } = useConfirmationModal({
-    title: "Remove from drafts?",
-    message: "This product leaves Ready to publish.",
-    confirmLabel: "Remove",
+    title: t("Remove from drafts?"),
+    message: t("This product leaves Ready to publish."),
+    confirmLabel: t("Remove"),
     destructive: true,
   });
   const drafts = Object.values(productsToSave);
@@ -33,16 +34,16 @@ export function ProductDrafts({ onEdit }: { onEdit: (product: Record<string, any
 
   const remove = async (id: string, title: string) => {
     const ok = await showModal({
-      message: `"${title}" leaves Ready to publish. A product already in your shop stays as it is there.`,
+      message: t('"{title}" leaves Ready to publish. A product already in your shop stays as it is there.', { title }),
     });
     if (ok) dispatch(removeFromProductsToSave(id));
   };
 
   return (
     <>
-      <Box component="ul" aria-label="Drafts" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+      <Box component="ul" aria-label={t("Drafts")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
         {drafts.map((draft) => {
-          const title = draft.title || "Untitled product";
+          const title = draft.title || t("Untitled product");
           const image = draft.images?.[draft.mainImageIndex ?? 0] ?? draft.images?.[0];
           return (
             <Box
@@ -71,17 +72,17 @@ export function ProductDrafts({ onEdit }: { onEdit: (product: Record<string, any
                   {title}
                 </Typography>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-                  <Chip size="small" variant="outlined" label={draft.isUpdate ? "Edited" : "New"} />
+                  <Chip size="small" variant="outlined" label={draft.isUpdate ? t("Edited") : tc("item", "New")} />
                   <AmountTag value={qortPrice(draft)} coin="QORT" size="small" />
                 </Box>
               </Box>
-              <Tooltip title="Edit">
-                <IconButton aria-label={`Edit ${title}`} onClick={() => onEdit(draft as unknown as Record<string, any> & { id: string })} sx={{ width: 44, height: 44 }}>
+              <Tooltip title={t("Edit")}>
+                <IconButton aria-label={t("Edit {title}", { title })} onClick={() => onEdit(draft as unknown as Record<string, any> & { id: string })} sx={{ width: 44, height: 44 }}>
                   <EditOutlinedIcon />
                 </IconButton>
               </Tooltip>
-              <Tooltip title="Remove from drafts">
-                <IconButton aria-label={`Remove ${title} from drafts`} onClick={() => void remove(draft.id, title)} sx={{ width: 44, height: 44 }}>
+              <Tooltip title={t("Remove from drafts")}>
+                <IconButton aria-label={t("Remove {title} from drafts", { title })} onClick={() => void remove(draft.id, title)} sx={{ width: 44, height: 44 }}>
                   <DeleteOutlineOutlinedIcon />
                 </IconButton>
               </Tooltip>

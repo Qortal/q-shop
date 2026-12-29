@@ -26,6 +26,7 @@ import { copyText } from "../utils/clipboard";
 import { ManualCopyDialog } from "./ManualCopyDialog";
 import type { ShopEntry } from "./shopIndex";
 import { dropdownPaperSx } from "../components/common/menuStyle";
+import { t, tc } from "../i18n/i18n";
 
 export interface ShopMenuTarget {
   shop: ShopEntry;
@@ -55,7 +56,7 @@ export function ShopMenu({
     const link = storeLink(shop.owner, shop.id);
     const copied = await copyText(link);
     onClose();
-    if (copied) dispatch(setNotification({ msg: "Link copied", alertType: "success" }));
+    if (copied) dispatch(setNotification({ msg: t("Link copied"), alertType: "success" }));
     else setManualLink(link);
   };
 
@@ -80,27 +81,29 @@ export function ShopMenu({
     if (!shop) return;
     onClose();
     hideShop({ owner: shop.owner, shortStoreId: shop.shortStoreId, title: shop.title });
-    dispatch(setNotification({ msg: `${shop.title || "The shop"} is hidden. Settings shows it again.`, alertType: "info" }));
+    dispatch(setNotification({ msg: shop.title ? t("{shop} is hidden. Settings shows it again.", { shop: shop.title }) : t("The shop is hidden. Settings shows it again."), alertType: "info" }));
   };
-  const favoriteText = favorite ? "Remove from favourites" : "Add to favourites";
+  const favoriteText = favorite ? t("Remove from favourites") : t("Add to favourites");
+
+  const title = shop?.title ?? tc("noun", "Shop");
 
   if (phone) {
     return (
       <>
-        <BottomSheet open={Boolean(target)} onClose={onClose} title={shop?.title ?? "Shop"}>
+        <BottomSheet open={Boolean(target)} onClose={onClose} title={title}>
           {/* A div, not a ul: the rows are buttons, not list items. */}
           <List disablePadding component="div">
             <ListItemButton onClick={open} sx={{ minHeight: 48, borderRadius: 1 }}>
               <ListItemIcon>
                 <StorefrontOutlinedIcon />
               </ListItemIcon>
-              <ListItemText primary="Open shop" />
+              <ListItemText primary={t("Open shop")} />
             </ListItemButton>
             <ListItemButton onClick={copy} sx={{ minHeight: 48, borderRadius: 1 }}>
               <ListItemIcon>
                 <LinkOutlinedIcon />
               </ListItemIcon>
-              <ListItemText primary="Copy link" />
+              <ListItemText primary={t("Copy link")} />
             </ListItemButton>
             {fav && (
               <>
@@ -112,7 +115,7 @@ export function ShopMenu({
                   <ListItemIcon>
                     <VisibilityOffOutlinedIcon />
                   </ListItemIcon>
-                  <ListItemText primary="Hide shop" secondary="On this device; Settings shows it again" />
+                  <ListItemText primary={t("Hide shop")} secondary={t("On this device; Settings shows it again")} />
                 </ListItemButton>
               </>
             )}
@@ -135,19 +138,19 @@ export function ShopMenu({
           anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
           transformOrigin={{ vertical: "top", horizontal: "right" }}
           // The panel is a labelled dialog, as the account menu's: a landmark for its items (axe "region").
-          slotProps={{ list: { "aria-label": `${shop?.title ?? "Shop"}: more` }, paper: { sx: dropdownPaperSx, role: "dialog", "aria-label": `${shop?.title ?? "Shop"}: more` } as never }}
+          slotProps={{ list: { "aria-label": t("{shop}: more", { shop: title }) }, paper: { sx: dropdownPaperSx, role: "dialog", "aria-label": t("{shop}: more", { shop: title }) } as never }}
         >
           <MenuItem onClick={open}>
             <ListItemIcon>
               <StorefrontOutlinedIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Open shop" />
+            <ListItemText primary={t("Open shop")} />
           </MenuItem>
           <MenuItem onClick={copy}>
             <ListItemIcon>
               <LinkOutlinedIcon fontSize="small" />
             </ListItemIcon>
-            <ListItemText primary="Copy link" />
+            <ListItemText primary={t("Copy link")} />
           </MenuItem>
           {fav && (
             <MenuItem onClick={toggleFavorite}>
@@ -160,7 +163,7 @@ export function ShopMenu({
               <ListItemIcon>
                 <VisibilityOffOutlinedIcon fontSize="small" />
               </ListItemIcon>
-              <ListItemText primary="Hide shop" />
+              <ListItemText primary={t("Hide shop")} />
             </MenuItem>
           )}
         </Menu>

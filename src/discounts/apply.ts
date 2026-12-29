@@ -12,8 +12,10 @@ import { priceCurrencyKey } from "../money/coins";
 import { fiatPriceOf, qortPriceOf, type FiatPricing } from "../money/fiatPricing";
 import { deliveryMoney } from "../delivery/model";
 import { DISCOUNT_LINE_ID, discountNames, discountStatus, discountTitle, type Discount, type DiscountsDoc } from "./model";
+import { t } from "../i18n/i18n";
+import { formatDate } from "../i18n/format";
 
-const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const day = (ms: number) => formatDate(ms, { day: "numeric", month: "short", year: "numeric" });
 
 const isAuctionWin = (line: CartLine) => !!(line.product as { auctionWin?: unknown } | null)?.auctionWin;
 
@@ -52,19 +54,19 @@ export function discountProblem(args: {
 }): string | null {
   const { discount, now } = args;
   const status = discountStatus(discount, now);
-  if (status === "paused") return "This code isn't in use right now.";
-  if (status === "scheduled" && discount.starts !== undefined) return `This code starts on ${day(discount.starts)}.`;
-  if (status === "ended" && discount.ends !== undefined) return `This code ended on ${day(discount.ends)}.`;
+  if (status === "paused") return t("This code isn't in use right now.");
+  if (status === "scheduled" && discount.starts !== undefined) return t("This code starts on {date}.", { date: day(discount.starts) });
+  if (status === "ended" && discount.ends !== undefined) return t("This code ended on {date}.", { date: day(discount.ends) });
   const names = discountNames(discount);
-  if (names.length > 0 && !(args.buyerNameHash && names.includes(args.buyerNameHash))) return "This code is for other Qortal names.";
-  if (discountedLines(discount, args.lines).length === 0) return "This code is for other products of this shop.";
+  if (names.length > 0 && !(args.buyerNameHash && names.includes(args.buyerNameHash))) return t("This code is for other Qortal names.");
+  if (discountedLines(discount, args.lines).length === 0) return t("This code is for other products of this shop.");
   if (discount.minTotal !== undefined) {
     const subtotal = productsSubtotal(args.lines, args.doc.currency, args.pricing);
     const least = deliveryMoney(discount.minTotal, args.doc.currency);
-    if (subtotal === null) return `This code is for orders of ${least} or more, which can't be worked out for these products right now.`;
-    if (subtotal + 1e-9 < discount.minTotal) return `This code is for orders of ${least} or more (these products come to ${deliveryMoney(subtotal, args.doc.currency)}).`;
+    if (subtotal === null) return t("This code is for orders of {amount} or more, which can't be worked out for these products right now.", { amount: least });
+    if (subtotal + 1e-9 < discount.minTotal) return t("This code is for orders of {amount} or more (these products come to {subtotal}).", { amount: least, subtotal: deliveryMoney(subtotal, args.doc.currency) });
   }
-  if (discount.percent === 0 && !args.hasDeliveryFee) return "This code makes delivery free, and this order has no delivery to pay.";
+  if (discount.percent === 0 && !args.hasDeliveryFee) return t("This code makes delivery free, and this order has no delivery to pay.");
   return null;
 }
 

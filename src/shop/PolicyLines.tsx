@@ -12,6 +12,7 @@ import { ResponsiveDialog } from "../components/common/mobile";
 import { dispatchText, policiesOf, returnsText, type ShopPolicies } from "./policies";
 import { languagesOf, languagesText } from "./languages";
 import TranslateOutlinedIcon from "@mui/icons-material/TranslateOutlined";
+import { t } from "../i18n/i18n";
 
 const lineSx = { display: "flex", alignItems: "flex-start", gap: 0.75, minWidth: 0 } as const;
 
@@ -20,13 +21,13 @@ function Words({ policies }: { policies: ShopPolicies }) {
     <>
       {policies.returns && (
         <Box>
-          <Typography sx={{ fontWeight: 700 }}>Returns and refunds</Typography>
+          <Typography sx={{ fontWeight: 700 }}>{t("Returns and refunds")}</Typography>
           <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{policies.returns}</Typography>
         </Box>
       )}
       {policies.terms && (
         <Box>
-          <Typography sx={{ fontWeight: 700 }}>Other terms</Typography>
+          <Typography sx={{ fontWeight: 700 }}>{t("Other terms")}</Typography>
           <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{policies.terms}</Typography>
         </Box>
       )}
@@ -60,7 +61,7 @@ export function PolicyLines({
       {languages.length > 0 && (
         <Typography variant="body2" color="text.secondary" sx={lineSx}>
           <TranslateOutlinedIcon fontSize="small" aria-hidden />
-          <span>Answers in {languagesText(languages)}</span>
+          <span>{t("Answers in {languages}", { languages: languagesText(languages) })}</span>
         </Typography>
       )}
       {dispatch && (
@@ -85,14 +86,14 @@ export function PolicyLines({
             <Box sx={lineSx}>
               <GavelOutlinedIcon fontSize="small" aria-hidden sx={{ color: "text.secondary", mt: 0.75 }} />
               <Button size="small" onClick={() => setOpen(true)} aria-haspopup="dialog" sx={{ minHeight: 32, px: 0.75, ml: -0.75, textTransform: "none", fontWeight: 600 }}>
-                {policies.returns && policies.terms ? "Returns and terms" : policies.returns ? "Returns and refunds" : "Terms"}
+                {policies.returns && policies.terms ? t("Returns and terms") : policies.returns ? t("Returns and refunds") : t("Terms")}
               </Button>
             </Box>
-            <ResponsiveDialog open={open} onClose={() => setOpen(false)} title={`${shop?.title || "The shop"}'s policies`} maxWidth="sm">
+            <ResponsiveDialog open={open} onClose={() => setOpen(false)} title={shop?.title ? t("{shop}'s policies", { shop: shop.title }) : t("The shop's policies")} maxWidth="sm">
               <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
                 {(languages.length > 0 || dispatch || returns) && (
                   <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-                    {languages.length > 0 && <li>Answers in {languagesText(languages)}</li>}
+                    {languages.length > 0 && <li>{t("Answers in {languages}", { languages: languagesText(languages) })}</li>}
                     {dispatch && <li>{dispatch}</li>}
                     {returns && <li>{returns}</li>}
                   </Box>

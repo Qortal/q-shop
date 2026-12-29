@@ -15,14 +15,15 @@ import { fetchAssetQuote } from "../money/assetRates";
 import { formatPrice } from "../money/pricing";
 import { assetInfo } from "../qdn/assets";
 import { sanitizeAmountInput } from "./productDraft";
+import { t } from "../i18n/i18n";
 
 export type AssetFeeText = { first: string; extra: string };
 
 /** What an empty field means for this asset. */
 function emptyMeans(asset: ShopAsset): string {
-  if (asset.price?.from === "market") return "Empty: converts at the trade portal price.";
-  if (asset.price?.from === "seller") return `Empty: converts at your rate (1 ${asset.name} = ${formatPrice(asset.price.qort)} QORT).`;
-  return `Empty: buyers can't pay this delivery in ${asset.name}.`;
+  if (asset.price?.from === "market") return t("Empty: converts at the trade portal price.");
+  if (asset.price?.from === "seller") return t("Empty: converts at your rate (1 {asset} = {qort} QORT).", { asset: asset.name, qort: formatPrice(asset.price.qort) });
+  return t("Empty: buyers can't pay this delivery in {asset}.", { asset: asset.name });
 }
 
 /** An amount in the asset: up to 8 decimals, rounded up (whole units for an asset that can't be split). */
@@ -61,19 +62,21 @@ export function AssetFeeFields({
     onChange(out);
   };
   const fill = async (asset: ShopAsset) => {
-    if (qortFirst === null) return setNotes((n) => ({ ...n, [asset.id]: "Type the price above first." }));
+    if (qortFirst === null) return setNotes((n) => ({ ...n, [asset.id]: t("Type the price above first.") }));
     setFilling(asset.id);
     try {
       const [quote, info] = await Promise.all([fetchAssetQuote(asset.id, { fresh: true }), assetInfo({ id: asset.id }).catch(() => null)]);
-      if (!quote) return setNotes((n) => ({ ...n, [asset.id]: `${asset.name} has no trades or offers for QORT on the trade portal yet: type its price.` }));
+      if (!quote) return setNotes((n) => ({ ...n, [asset.id]: t("{asset} has no trades or offers for QORT on the trade portal yet: type its price.", { asset: asset.name }) }));
       const whole = info?.isDivisible === false;
       set(asset.id, {
         first: qortFirst > 0 ? roundUp(qortFirst / quote.qort, whole) : "0",
         extra: qortExtra && qortExtra > 0 ? roundUp(qortExtra / quote.qort, whole) : "",
       });
-      setNotes((n) => ({ ...n, [asset.id]: `At 1 ${asset.name} ≈ ${formatPrice(quote.qort)} QORT${quote.source === "offer" ? " (lowest offer)" : ""}, rounded up.` }));
+      const vars = { asset: asset.name, qort: formatPrice(quote.qort) };
+      const note = quote.source === "offer" ? t("At 1 {asset} ≈ {qort} QORT (lowest offer), rounded up.", vars) : t("At 1 {asset} ≈ {qort} QORT, rounded up.", vars);
+      setNotes((n) => ({ ...n, [asset.id]: note }));
     } catch {
-      setNotes((n) => ({ ...n, [asset.id]: "Couldn't read the trade portal from your node. Type the price instead." }));
+      setNotes((n) => ({ ...n, [asset.id]: t("Couldn't read the trade portal from your node. Type the price instead.") }));
     } finally {
       setFilling(null);
     }
@@ -84,9 +87,9 @@ export function AssetFeeFields({
     inputLabel: { shrink: true },
   });
   return (
-    <Box component="section" aria-label={`${label ? `${label} in` : "In"} Q-Assets`} sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+    <Box component="section" aria-label={label ? t("{option} in Q-Assets", { option: label }) : t("In Q-Assets")} sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-        In Q-Assets (optional)
+        {t("In Q-Assets (optional)")}
       </Typography>
       {assets.map((asset) => {
         const text = value[String(asset.id)] ?? { first: "", extra: "" };
@@ -96,13 +99,13 @@ export function AssetFeeFields({
               <CoinIcon coin={assetCoinId(asset.id)} size={20} label={asset.name} />
               <Typography sx={{ fontWeight: 600, flex: "1 1 auto", minWidth: 0, overflowWrap: "anywhere" }}>{asset.name}</Typography>
               <Button size="small" onClick={() => void fill(asset)} disabled={filling !== null} startIcon={filling === asset.id ? <CircularProgress size={14} /> : undefined} sx={{ minHeight: 40 }}>
-                Fill from the trade portal
+                {t("Fill from the trade portal")}
               </Button>
             </Box>
             <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" } }}>
               <TextField
                 size="small"
-                label={`First item in ${asset.name}`}
+                label={t("First item in {asset}", { asset: asset.name })}
                 value={text.first}
                 onChange={(e) => set(asset.id, { first: sanitizeAmountInput(e.target.value) })}
                 placeholder="—"
@@ -110,7 +113,7 @@ export function AssetFeeFields({
               />
               <TextField
                 size="small"
-                label={`Each extra item in ${asset.name}`}
+                label={t("Each extra item in {asset}", { asset: asset.name })}
                 value={text.extra}
                 onChange={(e) => set(asset.id, { extra: sanitizeAmountInput(e.target.value) })}
                 placeholder="—"
@@ -118,7 +121,7 @@ export function AssetFeeFields({
               />
             </Box>
             <Typography variant="caption" color="text.secondary" role="status">
-              {notes[asset.id] ?? (text.first ? "Free from the same amount as above." : emptyMeans(asset))}
+              {notes[asset.id] ?? (text.first ? t("Free from the same amount as above.") : emptyMeans(asset))}
             </Typography>
           </Box>
         );

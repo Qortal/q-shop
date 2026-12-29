@@ -25,7 +25,7 @@ import { ResponsiveDialog } from "../../components/common/mobile";
 import { AmountTag, PriceTag } from "../../components/money/PriceTag";
 import { useShopCoin } from "../../money/useShopCoin";
 import { assetIdOf, coinLabel, isForeignTicker } from "../../money/coins";
-import { noRateText } from "../../money/coinRate";
+import { noRateForText } from "../../money/coinRate";
 import { formatPrice, unitPrice } from "../../money/pricing";
 import {
   paymentRequest,
@@ -39,21 +39,26 @@ import { errorMessage } from "../../qdn/hubErrors";
 import { copyText } from "../../utils/clipboard";
 import { CoinPicker } from "./CoinPicker";
 import { LazyDeliveryForm } from "./LazyDeliveryForm";
-import { deliveryFieldId, emptyDelivery, focusFirstMissing, missingPickupFields, pickupDelivery, saveDelivery, savedDelivery } from "./delivery";
+import { deliveryFieldId, emptyDelivery, focusFirstMissing, missingPickupFields, pickupDelivery, saveDelivery, savedDelivery, shownDeliveryTitle } from "./delivery";
 import { RememberAddress } from "./RememberAddress";
 import { PendingOrderCard } from "./PendingOrders";
 import { usePendingOrders, useRecordingOrder } from "./usePendingOrders";
-import { itemCount, priceLines, shortAddress, type CartShop } from "./cartLines";
+import { itemCount, noPriceText, priceLines, shortAddress, type CartShop } from "./cartLines";
 import { placeNotShipped } from "../../constants/shipping";
 import { deliveryCharge, deliveryChoices, loadShopDelivery, pickupChoices, withOptionNote, type DeliveryChoice, type ShopDelivery } from "../../delivery/checkoutDelivery";
 import { DeliveryOptionsPicker } from "./DeliveryOptionsPicker";
 import { DiscountCodeField } from "./DiscountCodeField";
-import { CODE_PATTERN, codeHash, discountTitle, nameHash, normalizeCode, type Discount } from "../../discounts/model";
+import { CODE_PATTERN, codeHash, nameHash, normalizeCode, shownDiscountTitle, type Discount } from "../../discounts/model";
 import { discountForCode, discountForName, discountLine, discountProblem } from "../../discounts/apply";
 import { loadShopDiscounts, type ShopDiscounts } from "../../discounts/discountsDoc";
 import { assetInfo } from "../../qdn/assets";
-import { deliveryMoney } from "../../delivery/model";
+import { deliveryMoney, shownOptionName } from "../../delivery/model";
 import { FreeDeliveryBar } from "../../delivery/FreeDeliveryBar";
+import { countryLabel } from "../../delivery/buyerPlace";
+import { shownPlaceNotShipped, shownShipsTo } from "../../i18n/shipping";
+import { msg, t, tc, tn, tr } from "../../i18n/i18n";
+import { num } from "../../i18n/format";
+import { T } from "../../i18n/T";
 
 type Step = "review" | "delivery" | "confirm" | "running" | "result";
 
@@ -81,9 +86,9 @@ type Outcome = CheckoutResult & { unexpected?: boolean };
 const DELIVERY_PREFIX = "checkout";
 
 const PROGRESS: { step: CheckoutStep; label: string }[] = [
-  { step: "seller", label: "Finding the seller's address" },
-  { step: "paying", label: "Payment: confirm it in Hub" },
-  { step: "recording", label: "Recording your order: confirm it in Hub" },
+  { step: "seller", label: msg("Finding the seller's address") },
+  { step: "paying", label: msg("Payment: confirm it in Hub") },
+  { step: "recording", label: msg("Recording your order: confirm it in Hub") },
 ];
 
 function progressIndex(step: CheckoutStep | null): number {
@@ -106,13 +111,14 @@ function deliveryInCurrency(line: CartLine): string | null {
   return fee && typeof fee.currency === "string" && fee.currency !== "QORT" && typeof fee.value === "number" ? deliveryMoney(fee.value, fee.currency) : null;
 }
 
+/** The address for the screen: the order has the country's English name. */
 function deliverySummary(delivery: DeliveryInput): string[] {
   const place = delivery.country === US ? delivery.state : delivery.region;
   return [
     delivery.customerName,
     delivery.streetAddress,
     [delivery.city, place, delivery.zipCode].filter(Boolean).join(", "),
-    delivery.country,
+    countryLabel(delivery.country),
   ].filter(Boolean);
 }
 
@@ -280,6 +286,8 @@ export function CheckoutDialog({
   // ... and in the United States, its states when it ships to some only.
   const noShipping = !isDigital && !collecting && delivery.country ? placeNotShipped(shop, delivery.country, delivery.state) : null;
 
+  const noShippingPlace = noShipping ? (shownPlaceNotShipped(shop, delivery.country, delivery.state) ?? noShipping) : "";
+
   const fromDelivery = async () => {
     if (quoting) return;
     if (collecting ? missingPickupFields(delivery, contact).length > 0 : missingDeliveryFields(delivery).length > 0) {
@@ -308,16 +316,16 @@ export function CheckoutDialog({
       charge = collecting
         ? picked
           ? { ok: true, line: picked.line, free: picked.free, option: { id: picked.id, name: picked.name } }
-          : { ok: false, message: "That pickup isn't offered for this order there." }
+          : { ok: false, message: t("That pickup isn't offered for this order there.") }
         : !options.ok
           ? options
           : !picked && (options.choices.length > 0 || prices.doc?.base?.pickup)
-            ? { ok: false, message: `${shop.title || shop.owner}'s delivery options don't reach this address: collect it, or ask the seller.` }
+            ? { ok: false, message: t("{shop}'s delivery options don't reach this address: collect it, or ask the seller.", { shop: shop.title || shop.owner }) }
             : picked
           ? { ok: true, line: picked.line, free: picked.free, option: { id: picked.id, name: picked.name } }
           : deliveryCharge({ shop, delivery: prices, lines, address: delivery, coin, rate });
     } catch {
-      charge = { ok: false, message: `${shop.title || shop.owner}'s delivery prices couldn't be read from your node right now. Try again.` };
+      charge = { ok: false, message: t("{shop}'s delivery prices couldn't be read from your node right now. Try again.", { shop: shop.title || shop.owner }) };
     }
     setQuoting(false);
     if (edits !== addressEdits.current) return;
@@ -367,18 +375,18 @@ export function CheckoutDialog({
   }, [step, discounts, shop.owner, shop.id, buyer.name]);
 
   const applyCode = async (typed: string): Promise<string | null> => {
-    if (!snapshot || paying.current) return "Try again.";
+    if (!snapshot || paying.current) return t("Try again.");
     const code = normalizeCode(typed);
-    if (!CODE_PATTERN.test(code)) return "A code is 3 to 24 letters or digits.";
+    if (!CODE_PATTERN.test(code)) return t("A code is 3 to 24 letters or digits.");
     setCheckingCode(true);
     const round = confirmRound.current;
     try {
       const problem = await checkCode(code, snapshot);
       // The buyer paid, left Confirm or changed the order meanwhile: this answer is for an order that's gone.
-      if (paying.current || stepNow.current !== "confirm" || round !== confirmRound.current) return problem ?? "Your order changed meanwhile: apply the code again.";
+      if (paying.current || stepNow.current !== "confirm" || round !== confirmRound.current) return problem ?? t("Your order changed meanwhile: apply the code again.");
       if (problem) return problem;
       const discount = pendingDiscount.current;
-      if (!discount) return "Try again.";
+      if (!discount) return t("Try again.");
       const next = { discount, code };
       setApplied(next);
       toConfirm(snapshot.delivery, next);
@@ -397,19 +405,19 @@ export function CheckoutDialog({
       try {
         found = await loadShopDiscounts(shop.owner, shop.id);
       } catch {
-        return "The shop's codes couldn't be read from your node right now. Try again.";
+        return t("The shop's codes couldn't be read from your node right now. Try again.");
       }
       setDiscounts(found);
     }
     const name = shop.title || shop.owner;
-    if (!found.doc) return `${name} has no discount codes.`;
+    if (!found.doc) return t("{shop} has no discount codes.", { shop: name });
     const discount = discountForCode(found.doc, await codeHash(shop.id, code));
-    if (!discount) return `${code} isn't a code at ${name}.`;
+    if (!discount) return t("{code} isn't a code at {shop}.", { code, shop: name });
     const buyerHash = buyer.name ? await nameHash(shop.id, buyer.name) : null;
     const problem = discountProblem({ discount, doc: found.doc, lines, buyerNameHash: buyerHash, now: Date.now(), pricing: found.pricing, hasDeliveryFee: !!current.delivery.line });
     if (problem) return problem;
     if (!discountLine({ discount, code, lines, deliveryLine: current.delivery.line, coin: current.coin, rate: current.rate, digital: isDigital, wholeUnits })) {
-      return `${code} takes less than one whole ${coinLabel(current.coin, shop)} off this order.`;
+      return t("{code} takes less than one whole {coin} off this order.", { code, coin: coinLabel(current.coin, shop) });
     }
     pendingDiscount.current = discount;
     return null;
@@ -453,12 +461,12 @@ export function CheckoutDialog({
         onStep: setProgress,
       });
     } catch (error) {
-      result = { kind: "failed", message: errorMessage(error, "unknown error"), unexpected: true };
+      result = { kind: "failed", message: errorMessage(error, t("unknown error")), unexpected: true };
     }
     paying.current = false;
     if (result.kind === "declined") {
       setStep("confirm");
-      setNotice({ severity: "info", text: "You declined the payment in Hub. Nothing was paid." });
+      setNotice({ severity: "info", text: t("You declined the payment in Hub. Nothing was paid.") });
       return;
     }
     setOutcome(result);
@@ -472,7 +480,7 @@ export function CheckoutDialog({
     try {
       payout = { address: paymentRequest(snapshot.coin, snapshot.amount, "", shop).recipient };
     } catch (error) {
-      payout = { error: errorMessage(error, "This shop has no address for this coin") };
+      payout = { error: errorMessage(error, t("This shop has no address for this coin")) };
     }
   }
   const snapshotAsset = snapshot ? assetIdOf(snapshot.coin) : null;
@@ -483,20 +491,20 @@ export function CheckoutDialog({
 
   const title =
     step === "review"
-      ? "Review your order"
+      ? t("Review your order")
       : step === "delivery"
         ? pickups.length > 0
-          ? "Delivery or pickup"
-          : "Delivery address"
+          ? t("Delivery or pickup")
+          : t("Delivery address")
         : step === "confirm"
-          ? "Confirm and pay"
+          ? t("Confirm and pay")
           : step === "running"
-            ? "Placing your order"
+            ? t("Placing your order")
             : outcome?.kind === "done"
-              ? "Order placed"
+              ? t("Order placed")
               : outcome?.kind === "failed"
-                ? "Order not placed"
-                : "Finish your order";
+                ? t("Order not placed")
+                : t("Finish your order");
 
   let body: ReactNode = null;
   let actions: ReactNode = null;
@@ -504,7 +512,7 @@ export function CheckoutDialog({
   if (step === "review") {
     body = (
       <Stack sx={{ gap: 2 }}>
-        <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }} aria-label="Items">
+        <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }} aria-label={t("Items")}>
           {lines.map((line) => (
             <Box component="li" key={line.productId}>
               <Row
@@ -524,49 +532,47 @@ export function CheckoutDialog({
         </Box>
         {leftOut > 0 && (
           <Alert severity="info">
-            {leftOut === 1 ? "1 item in your cart can't be bought right now and is" : `${leftOut} items in your cart can't be bought right now and are`}{" "}
-            left out.
+            {tn(leftOut, "{n} item in your cart can't be bought right now and is left out.", "{n} items in your cart can't be bought right now and are left out.")}
           </Alert>
         )}
         <CoinPicker coins={coins} value={coin} onChange={setCoin} shop={shop} />
         {!isDigital && <FreeDeliveryBar owner={shop.owner} storeId={shop.id} lines={lines} />}
         <Divider />
-        <Row label={<Typography sx={{ fontWeight: 700, fontSize: 16 }}>{hasDeliveryPrices ? "Subtotal" : "Total"}</Typography>}>
+        <Row label={<Typography sx={{ fontWeight: 700, fontSize: 16 }}>{hasDeliveryPrices ? t("Subtotal") : t("Total")}</Typography>}>
           {priced.ok ? <AmountTag value={priced.amount} coin={coin} shop={shop} size="large" sx={{ fontSize: 20 }} /> : <Typography>—</Typography>}
         </Row>
         {!priced.ok && priced.reason === "rate" && (
           <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <CircularProgress size={16} />
-            <Typography variant="body2">Getting the {label} rate from your node…</Typography>
+            <Typography variant="body2">{t("Getting the {coin} rate from your node…", { coin: label })}</Typography>
           </Box>
         )}
         {!priced.ok && priced.reason === "no-rate" && (
           <Alert severity="warning">
-            {noRateText(coin, label)}, so {priced.missing.join(", ")} can&apos;t be paid in {label}.{" "}
-            {coins.length > 1 ? "Pick another coin, or remove it from your cart." : "Remove it from your cart to check out."}
+            {noRateForText(coin, label, priced.missing.join(", "))}{" "}
+            {coins.length > 1 ? t("Pick another coin, or remove it from your cart.") : t("Remove it from your cart to check out.")}
           </Alert>
         )}
         {!priced.ok && priced.reason === "price" && (
           <Alert severity="warning">
-            {priced.missing.length > 0 ? `${priced.missing.join(", ")} ${priced.missing.length === 1 ? "has" : "have"}` : "An item has"} no
-            price in {label}.{" "}
-            {coins.length > 1 ? "Pick another coin, or remove it from your cart." : "Remove it from your cart to check out."}
+            {noPriceText(priced.missing, label)}{" "}
+            {coins.length > 1 ? t("Pick another coin, or remove it from your cart.") : t("Remove it from your cart to check out.")}
           </Alert>
         )}
         <Typography variant="body2" color="text.secondary">
           {isDigital
-            ? "Digital order: nothing is shipped."
+            ? t("Digital order: nothing is shipped.")
             : hasDeliveryPrices
-              ? "Next: where to deliver it. Delivery is added for your address."
-              : "Next: where to deliver it."}
+              ? t("Next: where to deliver it. Delivery is added for your address.")
+              : t("Next: where to deliver it.")}
         </Typography>
       </Stack>
     );
     actions = (
       <>
-        <Button onClick={close}>Cancel</Button>
+        <Button onClick={close}>{t("Cancel")}</Button>
         <Button variant="contained" onClick={fromReview} disabled={!priced.ok}>
-          Continue
+          {t("Continue")}
         </Button>
       </>
     );
@@ -584,7 +590,7 @@ export function CheckoutDialog({
           pickupSlot={
             ways.length > 1 && !onlyPickup ? (
               <DeliveryOptionsPicker
-                label="How it comes"
+                label={t("How it comes")}
                 choices={ways}
                 value={chosenWay?.id ?? ""}
                 onChange={(choice) => {
@@ -598,11 +604,14 @@ export function CheckoutDialog({
               />
             ) : pickups.length === 0 ? undefined : onlyPickup ? (
               <Alert severity="info" icon={false}>
-                {`${shop.title || shop.owner} doesn't deliver: you collect it (${pickups[0].name}${pickups[0].note ? `: ${pickups[0].note}` : ""}).`}
+                {t("{shop} doesn't deliver: you collect it ({place}).", {
+                  shop: shop.title || shop.owner,
+                  place: `${shownOptionName(pickups[0].name)}${pickups[0].note ? `: ${pickups[0].note}` : ""}`,
+                })}
               </Alert>
             ) : (
-              <RadioGroup aria-label="Delivered or collected" value={collecting ? "collect" : "deliver"} onChange={(e) => setCollect(e.target.value === "collect")}>
-                <FormControlLabel value="deliver" control={<Radio />} label="Deliver it to me" sx={{ m: 0, minHeight: 44 }} />
+              <RadioGroup aria-label={t("Delivered or collected")} value={collecting ? "collect" : "deliver"} onChange={(e) => setCollect(e.target.value === "collect")}>
+                <FormControlLabel value="deliver" control={<Radio />} label={t("Deliver it to me")} sx={{ m: 0, minHeight: 44 }} />
                 <FormControlLabel
                   value="collect"
                   control={<Radio />}
@@ -610,7 +619,9 @@ export function CheckoutDialog({
                   label={
                     <Box>
                       <Typography component="span" sx={{ display: "block" }}>
-                        {pickups.length === 1 ? `Collect it: ${pickups[0].name}` : `Collect it (${pickups.length} places, picked next)`}
+                        {pickups.length === 1
+                          ? t("Collect it: {place}", { place: shownOptionName(pickups[0].name) })
+                          : tn(pickups.length, "Collect it ({n} place, picked next)", "Collect it ({n} places, picked next)")}
                       </Typography>
                       {pickups.length === 1 && pickups[0].note && (
                         <Typography component="span" variant="body2" color="text.secondary" sx={{ display: "block", overflowWrap: "anywhere" }}>
@@ -643,12 +654,13 @@ export function CheckoutDialog({
                 }}
                 sx={{ minHeight: 44, whiteSpace: "nowrap" }}
               >
-                Another country
+                {t("Another country")}
               </Button>
             }
           >
-            {shop.title || shop.owner} doesn&apos;t ship to {noShipping}
-            {shop.shipsTo ? `: it ships to ${shop.shipsTo}` : ""}. Pick another address, or ask the seller.
+            {shop.shipsTo
+              ? t("{shop} doesn't ship to {place}: it ships to {places}. Pick another address, or ask the seller.", { shop: shop.title || shop.owner, place: noShippingPlace, places: shownShipsTo(shop) })
+              : t("{shop} doesn't ship to {place}. Pick another address, or ask the seller.", { shop: shop.title || shop.owner, place: noShippingPlace })}
           </Alert>
         )}
         {deliveryProblem && !noShipping && (
@@ -661,7 +673,7 @@ export function CheckoutDialog({
     actions = (
       <>
         <Button onClick={() => setStep("review")} disabled={quoting}>
-          Back
+          {t("Back")}
         </Button>
         <Button
           variant="contained"
@@ -669,7 +681,7 @@ export function CheckoutDialog({
           disabled={!!noShipping || quoting}
           startIcon={quoting ? <CircularProgress size={18} color="inherit" /> : undefined}
         >
-          {quoting ? "Working out delivery…" : "Continue"}
+          {quoting ? t("Working out delivery…") : t("Continue")}
         </Button>
       </>
     );
@@ -678,27 +690,29 @@ export function CheckoutDialog({
     body = (
       <Stack sx={{ gap: 2 }}>
         <Box sx={{ textAlign: "center", py: 1 }}>
-          <Typography color="text.secondary">You pay</Typography>
+          <Typography color="text.secondary">{t("You pay")}</Typography>
           <AmountTag value={snapshot.amount} coin={snapshot.coin} shop={shop} size="large" sx={{ fontSize: 28 }} />
           <Typography sx={{ mt: 0.5 }}>
-            to <strong>{shop.owner}</strong>
-            {snapshotAsset !== null && (
-              <>
-                {" "}
-                in the Qortal asset {snapshotLabel} (#{snapshotAsset})
-              </>
+            {snapshotAsset === null ? (
+              <T text="to <b>{seller}</b>" tags={{ b: (x) => <strong>{x}</strong> }} vars={{ seller: shop.owner }} />
+            ) : (
+              <T
+                text="to <b>{seller}</b> in the Qortal asset {asset} (#{id})"
+                tags={{ b: (x) => <strong>{x}</strong> }}
+                vars={{ seller: shop.owner, asset: snapshotLabel, id: String(snapshotAsset) }}
+              />
             )}
           </Typography>
           {payout.address && (
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.5, mt: 0.5, flexWrap: "wrap" }}>
               <Typography variant="body2" color="text.secondary">
-                {snapshot.coin} address
+                {t("{coin} address", { coin: snapshot.coin })}
               </Typography>
               <Typography variant="body2" component="code" sx={{ fontFamily: "monospace" }}>
                 {shortAddress(payout.address)}
               </Typography>
               <IconButton
-                aria-label={copied ? "Address copied" : `Copy the ${snapshot.coin} address`}
+                aria-label={copied ? t("Address copied") : t("Copy the {coin} address", { coin: snapshot.coin })}
                 onClick={async () => setCopied(await copyText(payout.address ?? ""))}
                 sx={{ width: 44, height: 44 }}
               >
@@ -709,16 +723,16 @@ export function CheckoutDialog({
         </Box>
         {payout.error && <Alert severity="error">{payout.error}</Alert>}
         <Divider />
-        <Row label={<Typography variant="body2">Items</Typography>}>
+        <Row label={<Typography variant="body2">{t("Items")}</Typography>}>
           <Typography variant="body2">
-            {itemCount(lines)} from {shop.title || shop.owner}
+            {t("{count} from {shop}", { count: num(itemCount(lines)), shop: shop.title || shop.owner })}
           </Typography>
         </Row>
         {choices.length > 1 && (
           <DeliveryOptionsPicker choices={choices} value={snapshot.delivery.option?.id ?? ""} onChange={pickOption} coin={snapshot.coin} rate={snapshot.rate} shop={shop} />
         )}
         {snapshot.delivery.line ? (
-          <Row label={<Typography variant="body2">{String(snapshot.delivery.line.product?.title ?? "Delivery")}</Typography>}>
+          <Row label={<Typography variant="body2">{shownDeliveryTitle(snapshot.delivery.line, delivery.country)}</Typography>}>
             <AmountTag value={unitPrice(snapshot.delivery.line.product, snapshot.coin, snapshot.rate)} coin={snapshot.coin} shop={shop} size="small" />
             {deliveryInCurrency(snapshot.delivery.line) && (
               <Typography variant="body2" color="text.secondary">
@@ -728,33 +742,33 @@ export function CheckoutDialog({
           </Row>
         ) : (
           snapshot.delivery.free && (
-            <Row label={<Typography variant="body2">{snapshot.delivery.option ? `Delivery, ${snapshot.delivery.option.name}` : "Delivery"}</Typography>}>
-              <Typography variant="body2">Free</Typography>
+            <Row label={<Typography variant="body2">{snapshot.delivery.option ? t("Delivery, {option}", { option: shownOptionName(snapshot.delivery.option.name) }) : t("Delivery")}</Typography>}>
+              <Typography variant="body2">{tc("price", "Free")}</Typography>
             </Row>
           )
         )}
         {snapshot.discount && (
-          <Row label={<Typography variant="body2">{discountTitle(snapshot.discount.applied.discount, snapshot.discount.applied.code)}</Typography>}>
+          <Row label={<Typography variant="body2">{shownDiscountTitle(snapshot.discount.applied.discount, snapshot.discount.applied.code)}</Typography>}>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>{`−${formatPrice(snapshot.discount.amount)} ${snapshotLabel}`}</Typography>
           </Row>
         )}
         <DiscountCodeField
-          applied={applied ? { label: applied.code ? `Code ${applied.code}` : `Your discount from ${shop.title || shop.owner}` } : null}
-          idle={applied && !snapshot.discount ? "It takes nothing off this order now." : null}
+          applied={applied ? { label: applied.code ? t("Code {code}", { code: applied.code }) : t("Your discount from {shop}", { shop: shop.title || shop.owner }) } : null}
+          idle={applied && !snapshot.discount ? t("It takes nothing off this order now.") : null}
           onApply={applyCode}
           onRemove={removeDiscount}
         />
         <Box>
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
-            <Typography variant="body2">{isDigital ? "Digital order: nothing is shipped." : snapshot.delivery.collect ? "Collected by" : "Deliver to"}</Typography>
+            <Typography variant="body2">{isDigital ? t("Digital order: nothing is shipped.") : snapshot.delivery.collect ? t("Collected by") : t("Deliver to")}</Typography>
             {!isDigital && (
               <Button size="small" onClick={() => setStep("delivery")} sx={{ minHeight: 44 }}>
-                Edit
+                {t("Edit")}
               </Button>
             )}
           </Box>
           {!isDigital &&
-            (snapshot.delivery.collect ? [delivery.customerName, `Contact: ${contact.trim()}`, delivery.country] : deliverySummary(delivery)).map((text, i) => (
+            (snapshot.delivery.collect ? [delivery.customerName, t("Contact: {contact}", { contact: contact.trim() }), countryLabel(delivery.country)] : deliverySummary(delivery)).map((text, i) => (
               <Typography key={i} variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
                 {text}
               </Typography>
@@ -763,15 +777,15 @@ export function CheckoutDialog({
         {/* The shop's dispatch time and returns, and whether its seller is away, before paying (shop/). */}
         <PolicyLines shop={shop} digital={isDigital} />
         <AwayNotice shop={shop} />
-        <Alert severity="info">Hub asks you to confirm the payment, then to record your order (2 steps).</Alert>
+        <Alert severity="info">{t("Hub asks you to confirm the payment, then to record your order (2 steps).")}</Alert>
         {notice && <Alert severity={notice.severity}>{notice.text}</Alert>}
       </Stack>
     );
     actions = (
       <>
-        <Button onClick={() => setStep(isDigital ? "review" : "delivery")}>Back</Button>
+        <Button onClick={() => setStep(isDigital ? "review" : "delivery")}>{t("Back")}</Button>
         <Button variant="contained" onClick={pay} disabled={running || checkingCode || !!payout.error}>
-          Pay {formatPrice(Number(snapshot.amount))} {snapshotLabel}
+          {t("Pay {amount}", { amount: `${formatPrice(Number(snapshot.amount))} ${snapshotLabel}` })}
         </Button>
       </>
     );
@@ -789,12 +803,12 @@ export function CheckoutDialog({
               <RadioButtonUncheckedIcon sx={{ color: "text.secondary" }} aria-hidden />
             )}
             <Typography sx={{ fontWeight: i === at ? 700 : 400 }} aria-current={i === at ? "step" : undefined}>
-              {p.label}
+              {tr(p.label)}
             </Typography>
           </Box>
         ))}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Keep this window open until Hub has finished.
+          {t("Keep this window open until Hub has finished.")}
         </Typography>
       </Stack>
     );
@@ -803,36 +817,36 @@ export function CheckoutDialog({
       body = (
         <Box sx={{ textAlign: "center", py: 2 }}>
           <CheckCircleOutlineIcon color="success" sx={{ fontSize: 56 }} aria-hidden />
-          <Typography sx={{ fontWeight: 700, mt: 1 }}>Order placed</Typography>
+          <Typography sx={{ fontWeight: 700, mt: 1 }}>{t("Order placed")}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {shop.title || shop.owner} has your order and a Q-Mail about it.
+            {t("{shop} has your order and a Q-Mail about it.", { shop: shop.title || shop.owner })}
           </Typography>
           <NextSteps shop={shop} digital={isDigital} />
         </Box>
       );
       actions = (
         <>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{t("Close")}</Button>
           <Button variant="contained" onClick={() => navigate("/my-orders")}>
-            View my orders
+            {t("View my orders")}
           </Button>
         </>
       );
     } else if (outcome.kind === "failed") {
       body = (
         <Alert severity="error">
-          {outcome.message}
+          {outcome.message}{" "}
           {outcome.unexpected
-            ? " If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart, and in My orders."
-            : " Nothing was paid."}
+            ? t("If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart, and in My orders.")
+            : t("Nothing was paid.")}
         </Alert>
       );
       actions = (
         <>
-          <Button onClick={onClose}>Close</Button>
+          <Button onClick={onClose}>{t("Close")}</Button>
           {!outcome.unexpected && (
             <Button variant="contained" onClick={() => setStep("confirm")}>
-              Back
+              {t("Back")}
             </Button>
           )}
         </>
@@ -842,13 +856,13 @@ export function CheckoutDialog({
         <PendingOrderCard order={pendingOrder} onRecorded={() => setOutcome({ kind: "done", orderUid: pendingOrder.orderUid })} />
       ) : (
         <Alert severity="warning">
-          {outcome.kind === "not-recorded" ? outcome.message : "Hub didn't confirm the payment."} You'll find this order under
-          Orders to finish in your cart. Don't pay again.
+          {outcome.kind === "not-recorded" ? outcome.message : t("Hub didn't confirm the payment.")}{" "}
+          {t("You'll find this order under Orders to finish in your cart. Don't pay again.")}
         </Alert>
       );
       actions = (
         <Button onClick={close} disabled={recordingNow}>
-          Later
+          {t("Later")}
         </Button>
       );
     }

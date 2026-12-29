@@ -34,6 +34,7 @@ import { forgetDeletedShop, isShopDeleted } from "../qdn/deleted";
 import { errorMessage, isHubDecline, isHubTimeout } from "../qdn/hubErrors";
 import { PUBLISH_TIMEOUT_MS } from "../money/checkout";
 import { primeShopDetails } from "../discovery/shopDetails";
+import { msg, t, tr } from "../i18n/i18n";
 
 export class ShopFormError extends Error {}
 
@@ -42,25 +43,25 @@ export interface CreateShopInput extends StoreFields {
 }
 
 export function validateShopFields(fields: StoreFields): string | null {
-  if (!fields.title.trim()) return "Add a title";
-  if (!fields.description.trim()) return "Add a description";
-  if (!fields.location.trim()) return "Add a location";
-  if (!fields.shipsTo.trim()) return "Say where the shop ships to";
-  if (!fields.logo) return "Add a shop logo";
+  if (!fields.title.trim()) return t("Add a title");
+  if (!fields.description.trim()) return t("Add a description");
+  if (!fields.location.trim()) return t("Add a location");
+  if (!fields.shipsTo.trim()) return t("Say where the shop ships to");
+  if (!fields.logo) return t("Add a shop logo");
   for (const coin of fields.supportedCoins) {
-    if (coin !== "QORT" && !fields.foreignCoins[coin]?.trim()) return `Add your ${coin} payout address, or switch ${coin} off`;
+    if (coin !== "QORT" && !fields.foreignCoins[coin]?.trim()) return t("Add your {coin} payout address, or switch {coin} off", { coin });
   }
   return null;
 }
 
-const NO_NAME_TEXT = "Sign in with a Qortal name to publish your shop.";
-const NO_SHOP_TEXT = "Your shop isn't loaded yet. Try again in a moment.";
+const NO_NAME_TEXT = msg("Sign in with a Qortal name to publish your shop.");
+const NO_SHOP_TEXT = msg("Your shop isn't loaded yet. Try again in a moment.");
 
 /** What to say when Hub didn't answer in time: the publish may still land. */
-const TIMEOUT_TEXT = "Hub didn't answer in time. It may still be publishing, so check again in a minute before you try again.";
+const TIMEOUT_TEXT = msg("Hub didn't answer in time. It may still be publishing, so check again in a minute before you try again.");
 
 function publishError(error: unknown, fallback: string): ShopFormError {
-  return new ShopFormError(isHubTimeout(error) ? TIMEOUT_TEXT : errorMessage(error, fallback));
+  return new ShopFormError(isHubTimeout(error) ? tr(TIMEOUT_TEXT) : errorMessage(error, fallback));
 }
 
 export function useShopPublish() {
@@ -77,18 +78,18 @@ export function useShopPublish() {
    */
   const createShop = useCallback(
     async (input: CreateShopInput): Promise<string | null> => {
-      if (!userName) throw new ShopFormError(NO_NAME_TEXT);
+      if (!userName) throw new ShopFormError(tr(NO_NAME_TEXT));
       const invalid = validateShopFields(input);
       if (invalid) throw new ShopFormError(invalid);
       const shortStoreId = finalizeShortStoreId(input.shortStoreId.trim());
-      if (!shortStoreId) throw new ShopFormError("Pick a shop id: letters, numbers and dashes.");
+      if (!shortStoreId) throw new ShopFormError(t("Pick a shop id: letters, numbers and dashes."));
       const name = userName;
       const identifier = storeIdentifier(shortStoreId);
       setBusy(true);
       try {
         // A shop deleted under this id can be created again: it starts fresh.
         if ((await resourceExists("STORE", name, identifier, { fresh: true })) && !(await isShopDeleted(name, identifier))) {
-          throw new ShopFormError("You already have a shop with this id. Pick another id.");
+          throw new ShopFormError(t("You already have a shop with this id. Pick another id."));
         }
         const created = Date.now();
         const { storeObj, dataContainer, request } = buildCreateStorePublish({
@@ -125,12 +126,12 @@ export function useShopPublish() {
         // The home page lists it at once, deleted before or not.
         primeShopDetails(name, identifier, storeObj);
         invalidateQdnSearches((url) => url.includes("service=STORE"));
-        dispatch(setNotification({ msg: "Shop created", alertType: "success" }));
+        dispatch(setNotification({ msg: t("Shop created"), alertType: "success" }));
         return identifier;
       } catch (error) {
         if (error instanceof ShopFormError) throw error;
         if (isHubDecline(error)) return null;
-        throw publishError(error, "Failed to create the shop");
+        throw publishError(error, t("Failed to create the shop"));
       } finally {
         setBusy(false);
       }
@@ -141,7 +142,7 @@ export function useShopPublish() {
   /** Resolves true when published; false when the seller declined in Hub. Throws ShopFormError otherwise. */
   const editShop = useCallback(
     async (fields: StoreFields): Promise<boolean> => {
-      if (!userName || !currentStore?.id) throw new ShopFormError(userName ? NO_SHOP_TEXT : NO_NAME_TEXT);
+      if (!userName || !currentStore?.id) throw new ShopFormError(tr(userName ? NO_SHOP_TEXT : NO_NAME_TEXT));
       const invalid = validateShopFields(fields);
       if (invalid) throw new ShopFormError(invalid);
       setBusy(true);
@@ -158,11 +159,11 @@ export function useShopPublish() {
         // The home page's card for this shop shows the edit at once.
         primeShopDetails(userName, currentStore.id, storeObj);
         invalidateQdnSearches((url) => url.includes("service=STORE"));
-        dispatch(setNotification({ msg: "Shop updated", alertType: "success" }));
+        dispatch(setNotification({ msg: t("Shop updated"), alertType: "success" }));
         return true;
       } catch (error) {
         if (isHubDecline(error)) return false;
-        throw publishError(error, "Failed to update the shop");
+        throw publishError(error, t("Failed to update the shop"));
       } finally {
         setBusy(false);
       }
@@ -177,11 +178,11 @@ export function useShopPublish() {
    * when published, false when declined; throws ShopFormError otherwise.
    */
   const recreateProductList = useCallback(async (): Promise<boolean> => {
-    if (!userName || !currentStore?.id) throw new ShopFormError(userName ? NO_SHOP_TEXT : NO_NAME_TEXT);
+    if (!userName || !currentStore?.id) throw new ShopFormError(tr(userName ? NO_SHOP_TEXT : NO_NAME_TEXT));
     const storeId = currentStore.id;
     // The list this replaces, if the page holds this shop's.
     const before = ownIndex && ownIndex.storeId === storeId ? indexKey(ownIndex as unknown as DataContainerDoc) : null;
-    if (!takeListWrite(lock)) throw new ShopFormError(LIST_BUSY_TEXT);
+    if (!takeListWrite(lock)) throw new ShopFormError(tr(LIST_BUSY_TEXT));
     setBusy(true);
     try {
       const { dataContainer, request } = buildRecreateDataContainerPublish({
@@ -199,11 +200,11 @@ export function useShopPublish() {
       dispatch(setOwnShopStatus("ready"));
       invalidateQdnJson("DOCUMENT", userName, dataContainerIdentifier(storeId));
       invalidateQdnSearches((url) => url.includes("service=DOCUMENT"));
-      dispatch(setNotification({ msg: "Product list published", alertType: "success" }));
+      dispatch(setNotification({ msg: t("Product list published"), alertType: "success" }));
       return true;
     } catch (error) {
       if (isHubDecline(error)) return false;
-      throw publishError(error, "Couldn't publish the product list. Please try again.");
+      throw publishError(error, t("Couldn't publish the product list. Please try again."));
     } finally {
       setBusy(false);
       releaseListWrite(lock);

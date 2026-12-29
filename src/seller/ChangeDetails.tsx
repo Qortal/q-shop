@@ -21,6 +21,7 @@ import { collectionChanges, deliveryChanges, discountChanges, type NameOf } from
 import type { ChangeArea } from "./usePendingChanges";
 import type { SellerRow } from "./productList";
 import { shopAssets } from "../money/coins";
+import { t, tn } from "../i18n/i18n";
 
 /** More lines than this fold into "and N more". */
 const MOST = 14;
@@ -32,7 +33,7 @@ function useNameOf(): NameOf {
   return (id) => {
     const row = rows.find((r) => r.productId === id);
     const title = (row && catalogues[row.catalogueId]?.products?.[id]?.title) || (drafts[id] as { title?: string } | undefined)?.title;
-    return typeof title === "string" && title.trim() ? title.trim() : "a product";
+    return typeof title === "string" && title.trim() ? title.trim() : t("a product");
   };
 }
 
@@ -69,7 +70,7 @@ export function ChangeDetails({ area }: { area: Exclude<ChangeArea, "products"> 
   let lines: string[] | null = null;
   if (area === "delivery") {
     const draft = deliveryDrafts.get(draftKey(owner, storeId));
-    if (draft && publishedDelivery !== undefined) lines = deliveryChanges(publishedDelivery, draft, nameOf, (id) => shopAssets(shop).find((a) => String(a.id) === id)?.name || `asset #${id}`);
+    if (draft && publishedDelivery !== undefined) lines = deliveryChanges(publishedDelivery, draft, nameOf, (id) => shopAssets(shop).find((a) => String(a.id) === id)?.name || t("asset #{id}", { id }));
   } else if (area === "collections") {
     const draft = collectionDrafts.get(collectionsDraftKey(signedIn, storeId));
     if (draft && publishedCollections !== undefined) lines = collectionChanges(publishedCollections ?? [], draft, nameOf);
@@ -79,16 +80,16 @@ export function ChangeDetails({ area }: { area: Exclude<ChangeArea, "products"> 
     if (draft) lines = discountChanges(draftsOf(draft.base, localDiscountSecret(storeId)), draft.drafts, draft.base?.currency ?? "QORT");
   }
 
-  if (lines === null) return <Skeleton width="70%" aria-label="Working out what changed" />;
+  if (lines === null) return <Skeleton width="70%" aria-label={t("Working out what changed")} />;
   if (lines.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary">
-        Nothing different from what&apos;s published.
+        {t("Nothing different from what's published.")}
       </Typography>
     );
   }
   return (
-    <Box component="ul" aria-label="What changed" sx={{ m: 0, pl: 2.5, display: "flex", flexDirection: "column", gap: 0.5 }}>
+    <Box component="ul" aria-label={t("What changed")} sx={{ m: 0, pl: 2.5, display: "flex", flexDirection: "column", gap: 0.5 }}>
       {lines.slice(0, MOST).map((line, i) => (
         <Typography component="li" variant="body2" key={i} sx={{ overflowWrap: "anywhere" }}>
           {line}
@@ -96,7 +97,7 @@ export function ChangeDetails({ area }: { area: Exclude<ChangeArea, "products"> 
       ))}
       {lines.length > MOST && (
         <Typography component="li" variant="body2" color="text.secondary">
-          and {lines.length - MOST} more
+          {tn(lines.length - MOST, "and {n} more", "and {n} more")}
         </Typography>
       )}
     </Box>

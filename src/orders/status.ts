@@ -7,14 +7,16 @@
  * (orders/delivered.ts), unless the seller refunded it (shownStatus). The
  * seller's own status, and their status form, stay the three.
  */
+import { num } from "../i18n/format";
+import { msg, t, tr } from "../i18n/i18n";
 import { ORDER_STATUSES, type OrderStatus } from "../qdn/payloads";
 import type { DeliveredInfo, OrderStatusInfo } from "../state/features/orderSlice";
 import { noteWithoutTracking, trackingOf } from "./tracking";
 
 export { ORDER_STATUSES, type OrderStatus };
 
-/** The statuses an order shows, in their order. */
-export const SHOWN_STATUSES = ["Received", "Shipped", "Delivered", "Refunded"] as const;
+/** The statuses an order shows, in their order: in English, as they are published (statusLabel or tr on screen). */
+export const SHOWN_STATUSES = [msg("Received"), msg("Shipped"), msg("Delivered"), msg("Refunded")] as const;
 export type ShownStatus = (typeof SHOWN_STATUSES)[number];
 
 /** One of the statuses, or null for anything else (an old typo, another app's value). */
@@ -71,11 +73,11 @@ export function statusColor(status: string | undefined): "warning" | "primary" |
 /** The filter chips: each status, and "all". */
 export type StatusFilter = "all" | ShownStatus;
 
-/** How a status reads for a role: the seller's "Received" is an order still to handle. */
+/** How a status reads on screen for a role: the seller's "Received" is an order still to handle. */
 export function statusLabel(status: string, role: "buyer" | "seller"): string {
   const normal = normalizeStatus(status);
-  if (normal === "Received") return role === "seller" ? "To handle" : "Received";
-  return normal ?? (status || "Unknown");
+  if (normal === "Received" && role === "seller") return t("To handle");
+  return normal ? tr(normal) : status || t("Unknown");
 }
 
 export interface StatusCounts {
@@ -101,5 +103,5 @@ export function countStatuses(orderIds: string[], statuses: Record<string, Order
 
 /** "3", or "3+" while more pages exist. */
 export function countLabel(count: number, more: boolean): string {
-  return more ? `${count}+` : String(count);
+  return more ? `${num(count)}+` : num(count);
 }

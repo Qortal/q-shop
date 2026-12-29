@@ -17,6 +17,7 @@ import { fetchPaymentTransaction } from "../orders/reads";
 import { productsSubtotal } from "./apply";
 import { loadShopDiscounts } from "./discountsDoc";
 import { codeHash, discountNames, nameHash, type DiscountsDoc } from "./model";
+import { t } from "../i18n/i18n";
 
 /** The time of the block at a height (ms), null when the node can't say. */
 async function blockTime(height: number): Promise<number | null> {
@@ -45,31 +46,31 @@ export async function checkOrderDiscount(args: {
   pricing: FiatPricing | null;
 }): Promise<DiscountCheck> {
   const { claim, doc } = args;
-  if (!doc) return { ok: false, message: "This order has a discount, but your shop has no discount codes now." };
+  if (!doc) return { ok: false, message: t("This order has a discount, but your shop has no discount codes now.") };
   const discount = claim.id ? doc.discounts.find((d) => d.id === claim.id) : undefined;
-  if (!discount) return { ok: false, message: "This order's discount isn't one of your codes now (changed or deleted since?)." };
+  if (!discount) return { ok: false, message: t("This order's discount isn't one of your codes now (changed or deleted since?).") };
   if (discount.code && (!claim.code || (await codeHash(args.storeId, claim.code)) !== discount.code)) {
-    return { ok: false, message: "The code in this order isn't your code." };
+    return { ok: false, message: t("The code in this order isn't your code.") };
   }
   const names = discountNames(discount);
   if (names.length > 0 && !names.includes(await nameHash(args.storeId, args.buyer))) {
-    return { ok: false, message: "This discount is for other Qortal names than the buyer's." };
+    return { ok: false, message: t("This discount is for other Qortal names than the buyer's.") };
   }
   if (discount.starts !== undefined || discount.ends !== undefined) {
-    if (args.at === null) return { ok: false, message: "Its dates can't be checked here: the payment isn't in a block on your node (or was in a coin without one)." };
+    if (args.at === null) return { ok: false, message: t("Its dates can't be checked here: the payment isn't in a block on your node (or was in a coin without one).") };
     if ((discount.starts !== undefined && args.at < discount.starts) || (discount.ends !== undefined && args.at > discount.ends)) {
-      return { ok: false, message: "It was used outside your code's dates." };
+      return { ok: false, message: t("It was used outside your code's dates.") };
     }
   }
   const covered = args.items.filter((i) => !i.product?.auctionWin && (!discount.products || discount.products.includes(i.productId)));
   const most = (covered.reduce((sum, i) => sum + (i.totalProductPrice ?? 0), 0) * discount.percent) / 100 + (discount.freeDelivery ? (args.deliveryFee ?? 0) : 0);
   if ((claim.percent ?? 0) > discount.percent || (claim.freeDelivery && !discount.freeDelivery) || (claim.amount ?? 0) > most + 1e-8) {
-    return { ok: false, message: "It takes off more than your code gives." };
+    return { ok: false, message: t("It takes off more than your code gives.") };
   }
   if (discount.minTotal !== undefined) {
     const lines = args.items.map((i) => ({ productId: i.productId, catalogueId: i.catalogueId, quantity: i.quantity, product: i.product })) as CartLine[];
     const subtotal = productsSubtotal(lines, doc.currency, args.pricing);
-    if (subtotal !== null && subtotal + 1e-9 < discount.minTotal) return { ok: false, message: "The order is under your code's minimum." };
+    if (subtotal !== null && subtotal + 1e-9 < discount.minTotal) return { ok: false, message: t("The order is under your code's minimum.") };
   }
   return { ok: true };
 }
@@ -86,7 +87,7 @@ export function useOrderDiscountCheck(order: Order | null, owner: string, storeI
     void (async () => {
       const shop = await loadShopDiscounts(owner, storeId).catch(() => null);
       if (!shop) {
-        if (alive) setResult({ id: order.id ?? "", check: { ok: false, message: "Your discount codes couldn't be read to check this discount right now." } });
+        if (alive) setResult({ id: order.id ?? "", check: { ok: false, message: t("Your discount codes couldn't be read to check this discount right now.") } });
         return;
       }
       const signature = typeof order.payment?.transactionSignature === "string" ? order.payment.transactionSignature : "";

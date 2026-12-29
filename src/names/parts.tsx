@@ -13,6 +13,7 @@ import { timeLeft, type AuctionState } from "../auctions/rules";
 import { POLL_MS, standingBy } from "../auctions/useAuction";
 import { explorerAccountLink, primaryNameOf, shortAddress } from "./market";
 import { auctionKey, fetchNameBids, type NameAuction } from "./auctions";
+import { t } from "../i18n/i18n";
 
 /** The seller's primary name (or their address while it loads, or when they have none). */
 export function useSellerName(owner: string, enabled = true): string | null {
@@ -39,7 +40,7 @@ export function SellerLine({ owner, enabled = true }: { owner: string; enabled?:
         </Box>
       )}
       <Box component="span" title={name ?? owner} sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        by {name ?? shortAddress(owner)}
+        {t("by {name}", { name: name ?? shortAddress(owner) })}
       </Box>
     </Typography>
   );
@@ -54,10 +55,10 @@ export function ExplorerButton({ address, name }: { address: string; name: strin
       variant="outlined"
       color="inherit"
       startIcon={<TravelExploreOutlinedIcon />}
-      aria-label={`See what it published: ${name}'s owner in the explorer`}
+      aria-label={t("See what it published: {name}'s owner in the explorer", { name })}
       sx={{ minHeight: 44, alignSelf: "flex-start" }}
     >
-      See what it published
+      {t("See what it published")}
     </Button>
   );
 }
@@ -91,7 +92,7 @@ export function useAuctionGlance(auction: NameAuction | null, now: number, enabl
 
 /** "Ends in 2d 4h", "Starts in 3h", "Ended". */
 export function auctionTimeText(state: Pick<AuctionState, "phase" | "end">, start: number, now: number): string {
-  if (state.phase === "upcoming") return `Starts in ${timeLeft(start - now)}`;
-  if (state.phase === "live") return `Ends in ${timeLeft(state.end - now)}`;
-  return "Ended";
+  if (state.phase === "upcoming") return t("Starts in {time}", { time: timeLeft(start - now) });
+  if (state.phase === "live") return t("Ends in {time}", { time: timeLeft(state.end - now) });
+  return t("Ended");
 }

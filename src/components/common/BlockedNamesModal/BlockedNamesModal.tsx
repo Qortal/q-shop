@@ -16,6 +16,7 @@ import { ResponsiveDialog } from "../mobile/ResponsiveDialog";
 import { EmptyState } from "../EmptyState";
 import { setNotification } from "../../../state/features/notificationsSlice";
 import { HUB_DIALOG_GRACE_MS, isHubDecline, isHubTimeout, isPublicNodeRefusal } from "../../../qdn/hubErrors";
+import { msg, t, tr } from "../../../i18n/i18n";
 
 /** The list the original Q-Shop reads and writes (shared with Q-Blog). */
 export const BLOCKED_NAMES_LIST = "blockedNames_q-blog";
@@ -29,7 +30,7 @@ export const RECHECK_AFTER_TIMEOUT_MS = HUB_DIALOG_GRACE_MS;
 
 export { isPublicNodeRefusal };
 
-export const PUBLIC_NODE_TEXT = "Not available on a public node";
+export const PUBLIC_NODE_TEXT = msg("Not available on a public node. Your block list lives on your own node; open Q-Shop there to change it.");
 
 type Unavailable = "public-node" | "declined" | null;
 
@@ -91,7 +92,7 @@ export const BlockedNamesModal: React.FC<BlockedNamesModalProps> = ({ open, onCl
         window.clearTimeout(recheckTimer.current);
         recheckTimer.current = window.setTimeout(() => load(), RECHECK_AFTER_TIMEOUT_MS);
       } else if (!isHubDecline(err)) {
-        dispatch(setNotification({ msg: `Could not unblock ${name}. Try again in a moment.`, alertType: "error" }));
+        dispatch(setNotification({ msg: t("Could not unblock {name}. Try again in a moment.", { name }), alertType: "error" }));
       }
     } finally {
       setBusy(null);
@@ -102,12 +103,12 @@ export const BlockedNamesModal: React.FC<BlockedNamesModalProps> = ({ open, onCl
   if (unavailable === "public-node") {
     body = (
       <Typography variant="body2" color="text.secondary" role="status" sx={{ py: 1 }}>
-        {PUBLIC_NODE_TEXT}. Your block list lives on your own node; open Q-Shop there to change it.
+        {tr(PUBLIC_NODE_TEXT)}
       </Typography>
     );
   } else if (blockedNames === null) {
     body = (
-      <Box role="status" aria-label="Loading blocked names" sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+      <Box role="status" aria-label={t("Loading blocked names")} sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
         {[0, 1, 2].map((n) => (
           <Skeleton key={n} variant="rounded" height={44} />
         ))}
@@ -116,18 +117,18 @@ export const BlockedNamesModal: React.FC<BlockedNamesModalProps> = ({ open, onCl
   } else if (unavailable === "declined") {
     body = (
       <EmptyState
-        title="Access not granted"
-        description="Allow Q-Shop to read your block list in Hub to see it here."
-        actionLabel="Try again"
+        title={t("Access not granted")}
+        description={t("Allow Q-Shop to read your block list in Hub to see it here.")}
+        actionLabel={t("Try again")}
         onAction={retry}
       />
     );
   } else if (failed) {
     body = (
       <EmptyState
-        title="The block list could not be loaded"
-        description="Check that Hub is connected to your node, then try again."
-        actionLabel="Retry"
+        title={t("The block list could not be loaded")}
+        description={t("Check that Hub is connected to your node, then try again.")}
+        actionLabel={t("Retry")}
         onAction={retry}
       />
     );
@@ -135,13 +136,13 @@ export const BlockedNamesModal: React.FC<BlockedNamesModalProps> = ({ open, onCl
     body = (
       <EmptyState
         icon={<PersonOffOutlinedIcon />}
-        title="No blocked names"
-        description="Names you block in Q-Shop or Q-Blog show here."
+        title={t("No blocked names")}
+        description={t("Names you block in Q-Shop or Q-Blog show here.")}
       />
     );
   } else {
     body = (
-      <List disablePadding aria-label="Blocked names">
+      <List disablePadding aria-label={t("Blocked names")}>
         {blockedNames.map((name) => (
           <ListItem
             key={name}
@@ -152,12 +153,12 @@ export const BlockedNamesModal: React.FC<BlockedNamesModalProps> = ({ open, onCl
             <Button
               variant="outlined"
               size="small"
-              aria-label={`Unblock ${name}`}
+              aria-label={t("Unblock {name}", { name })}
               disabled={busy === name}
               onClick={() => unblock(name)}
               sx={{ minHeight: 44, minWidth: 96, flexShrink: 0 }}
             >
-              {busy === name ? "Unblocking…" : "Unblock"}
+              {busy === name ? t("Unblocking…") : t("Unblock")}
             </Button>
           </ListItem>
         ))}
@@ -169,16 +170,16 @@ export const BlockedNamesModal: React.FC<BlockedNamesModalProps> = ({ open, onCl
     <ResponsiveDialog
       open={open}
       onClose={onClose}
-      title="Blocked names"
+      title={t("Blocked names")}
       maxWidth="xs"
       actions={
         <Button variant="contained" onClick={onClose} sx={{ minHeight: 44 }}>
-          Done
+          {t("Done")}
         </Button>
       }
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        The block list Q-Shop shares with Q-Blog. Unblocking a name here unblocks it in both.
+        {t("The block list Q-Shop shares with Q-Blog. Unblocking a name here unblocks it in both.")}
       </Typography>
       {body}
     </ResponsiveDialog>

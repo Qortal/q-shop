@@ -48,9 +48,10 @@ import { indexKey, notePublishedIndex } from "./productIndex";
 import { INDEX_CHANGED_TEXT, PrepareError, indexOnQdn, useShowNewerIndex } from "./freshIndex";
 import { isCatalogueBehind, noteSentCatalogue, sentCatalogue } from "./sentCatalogues";
 import { LIST_BUSY_TEXT, LIST_CHANGED_TEXT, releaseListWrite, takeListWrite, useListWriteOwner } from "./listWrite";
+import { msg, t, tn, tr } from "../i18n/i18n";
 
 export const CATALOGUE_BEHIND_TEXT =
-  "Your last change hasn't reached your node yet, so nothing was published. Try again in a minute.";
+  msg("Your last change hasn't reached your node yet, so nothing was published. Try again in a minute.");
 
 export { INDEX_CHANGED_TEXT } from "./freshIndex";
 
@@ -89,11 +90,11 @@ export function usePublishProducts() {
     setError(null);
     setNotice(null);
     const name = user?.name;
-    if (!user?.address || !name) return setError("Sign in with your Qortal name to publish.");
-    if (!currentStore?.id) return setError("Your shop isn't loaded yet.");
+    if (!user?.address || !name) return setError(t("Sign in with your Qortal name to publish."));
+    if (!currentStore?.id) return setError(t("Your shop isn't loaded yet."));
     // As the original checks: the product index must be this shop's.
     if (!dataContainer?.products || dataContainer.storeId !== currentStore.id) {
-      return setError("Your shop's product list isn't loaded yet. Try again in a moment.");
+      return setError(t("Your shop's product list isn't loaded yet. Try again in a moment."));
     }
     const storeId = currentStore.id;
     // Only this shop's drafts: the list is shared by every shop of the seller.
@@ -107,7 +108,7 @@ export function usePublishProducts() {
         .filter((p) => p?.isUpdate)
         .map((p) => p.catalogueId)
     );
-    if (!takeListWrite(lock)) return setError(LIST_BUSY_TEXT);
+    if (!takeListWrite(lock)) return setError(tr(LIST_BUSY_TEXT));
     let handedOver = false;
     setPreparing(true);
     try {
@@ -117,7 +118,7 @@ export function usePublishProducts() {
       const onQdn = await indexOnQdn(name, storeId, seen);
       if (onQdn.kind === "newer") {
         await showNewerIndex(seen, onQdn.merged, storeId, name);
-        setNotice(INDEX_CHANGED_TEXT);
+        setNotice(tr(INDEX_CHANGED_TEXT));
         return;
       }
       // The node hasn't caught up with this tab's own last publish: what this tab sent is the newest.
@@ -150,13 +151,13 @@ export function usePublishProducts() {
             if (isCatalogueBehind(name, catalogueId, res)) {
               const mine = nodeBehind ? sentCatalogue(name, catalogueId) : null;
               if (mine) return mine as unknown as CatalogueDoc;
-              throw new PrepareError(CATALOGUE_BEHIND_TEXT);
+              throw new PrepareError(tr(CATALOGUE_BEHIND_TEXT));
             }
             return res as CatalogueDoc;
           }
           if (edited.has(catalogueId)) {
             throw new PrepareError(
-              "Some products you edited couldn't be read from your node, so their changes can't be saved yet. Try again in a minute."
+              t("Some products you edited couldn't be read from your node, so their changes can't be saved yet. Try again in a minute.")
             );
           }
           return null;
@@ -168,11 +169,11 @@ export function usePublishProducts() {
       const labels: Record<string, string> = { ...pictures.labels };
       built.catalogues.forEach((cat, i) => {
         const n = Object.keys(cat.products ?? {}).length;
-        labels[cat.id] = `Catalogue ${i + 1} · ${n === 1 ? "1 product" : `${n} products`}`;
+        labels[cat.id] = `${t("Catalogue {number}", { number: i + 1 })} · ${tn(n, "{n} product", "{n} products")}`;
       });
-      labels[built.dataContainer.id] = "Product list";
+      labels[built.dataContainer.id] = t("Product list");
       // The page's list changed while this read the node (say, a reload): build again on the new one.
-      if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(LIST_CHANGED_TEXT);
+      if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(tr(LIST_CHANGED_TEXT));
       setJob({
         ...built,
         resources: [...pictures.resources, ...built.resources],
@@ -185,7 +186,7 @@ export function usePublishProducts() {
       });
       handedOver = true;
     } catch (e) {
-      setError(e instanceof PrepareError ? e.message : errorMessage(e, "Couldn't prepare the publish. Try again."));
+      setError(e instanceof PrepareError ? e.message : errorMessage(e, t("Couldn't prepare the publish. Try again.")));
     } finally {
       setPreparing(false);
       if (!handedOver) releaseListWrite(lock);
@@ -211,7 +212,7 @@ export function usePublishProducts() {
     // The edit form reads the pictures as just sent, not the node's copy from before.
     primePicturesDocs(name, resources);
     invalidateQdnSearches((url) => url.includes("service=DOCUMENT"));
-    dispatch(setNotification({ msg: "Products published", alertType: "success" }));
+    dispatch(setNotification({ msg: t("Products published"), alertType: "success" }));
     setJob(null);
     releaseListWrite(lock);
   }, [job, allDrafts, dispatch, lock]);
@@ -232,7 +233,7 @@ export function usePublishProducts() {
       if (published.length > 0) {
         dispatch(
           setNotification({
-            msg: "Not everything was published. Your drafts are kept: publish again to finish.",
+            msg: t("Not everything was published. Your drafts are kept: publish again to finish."),
             alertType: "info",
           })
         );

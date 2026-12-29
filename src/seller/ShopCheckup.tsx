@@ -23,6 +23,8 @@ import type { SellerRow } from "./productList";
 import type { SellerTab } from "../pages/ProductManager/sellerTabs";
 import { visuallyHiddenSx } from "../pages/Store/a11y";
 import { openWalkthrough } from "../onboarding/Walkthrough";
+import { t, tn } from "../i18n/i18n";
+import { num } from "../i18n/format";
 
 const HIDDEN_KEY = "qshop-checkup-hidden";
 /** Catalogues read for titles and types (a shop has a few; past this the checkup works from the list alone). */
@@ -137,81 +139,92 @@ export function ShopCheckup({
       count++;
     }
     setRetiring(false);
-    setDrafted(count === 1 ? "1 product is ready to publish, retired." : `${count} products are ready to publish, retired.`);
+    setDrafted(tn(count, "{n} product is ready to publish, retired.", "{n} products are ready to publish, retired."));
   };
 
   if (hidden && all) return null;
 
   const STEPS: Record<CheckupKey, { title: string; text: ReactNode; action?: ReactNode }> = {
     products: {
-      title: "Add your first product",
-      text: "A title, a category, a few pictures and a price; it waits in Ready to publish until you publish it.",
+      title: t("Add your first product"),
+      text: t("A title, a category, a few pictures and a price; it waits in Ready to publish until you publish it."),
       action: (
         <Button variant="contained" onClick={() => (onAddProduct ? onAddProduct() : onOpenTab?.("products"))} sx={{ minHeight: 44 }}>
-          Add product
+          {t("Add product")}
         </Button>
       ),
     },
     categories: {
-      title: "Pick categories from the list",
-      text: `${oldRows.length === 1 ? "1 product still uses" : `${oldRows.length} products still use`} a category from before${examples ? ` (${examples})` : ""}. Buyers filter every shop by one shared list.`,
+      title: t("Pick categories from the list"),
+      text: `${
+        examples
+          ? tn(oldRows.length, "{n} product still uses a category from before ({examples}).", "{n} products still use a category from before ({examples}).", { examples })
+          : tn(oldRows.length, "{n} product still uses a category from before.", "{n} products still use a category from before.")
+      } ${t("Buyers filter every shop by one shared list.")}`,
       action: (
         <Button variant="contained" onClick={() => setFixing(true)} sx={{ minHeight: 44 }}>
-          Fix categories
+          {t("Fix categories")}
         </Button>
       ),
     },
     details: {
-      title: "Complete your shop's details",
-      text: "A logo, a description and where you are.",
+      title: t("Complete your shop's details"),
+      text: t("A logo, a description and where you are."),
       action: (
         <Button variant="outlined" color="inherit" onClick={editShop} sx={{ minHeight: 44 }}>
-          Edit shop
+          {t("Edit shop")}
         </Button>
       ),
     },
     payments: {
-      title: "Add your payout address",
-      text: "Your shop takes a coin it has no address for, so buyers can't pay in it.",
+      title: t("Add your payout address"),
+      text: t("Your shop takes a coin it has no address for, so buyers can't pay in it."),
       action: (
         <Button variant="outlined" color="inherit" onClick={editShop} sx={{ minHeight: 44 }}>
-          Edit shop
+          {t("Edit shop")}
         </Button>
       ),
     },
     shipsTo: {
-      title: "Choose where you ship",
-      text: `Tick the countries you deliver to, so buyers see it and checkout can tell them${store.shipsTo ? `. You typed "${store.shipsTo}": one tap turns it into countries.` : "."}`,
+      title: t("Choose where you ship"),
+      text: `${t("Tick the countries you deliver to, so buyers see it and checkout can tell them.")}${store.shipsTo ? ` ${t('You typed "{text}": one tap turns it into countries.', { text: store.shipsTo })}` : ""}`,
       action: (
         <Button variant="outlined" color="inherit" onClick={editShop} sx={{ minHeight: 44 }}>
-          Choose countries
+          {t("Choose countries")}
         </Button>
       ),
     },
     delivery: {
-      title: "Set delivery prices",
-      text: "Buyers pay delivery at checkout, by country or region. Add options like Express or Local pickup for them to pick from.",
+      title: t("Set delivery prices"),
+      text: t("Buyers pay delivery at checkout, by country or region. Add options like Express or Local pickup for them to pick from."),
       action: (
         <Button variant="outlined" color="inherit" onClick={() => onOpenTab?.("delivery")} sx={{ minHeight: 44 }}>
-          Set delivery prices
+          {t("Set delivery prices")}
         </Button>
       ),
     },
     feeProducts: {
-      title: "Retire your delivery-fee products",
-      text: `${feeRows.length === 1 ? "1 product charges" : `${feeRows.length} products charge`} for delivery (${feeRows
-        .map((r) => titleOf(r) || r.category)
-        .slice(0, 3)
-        .join(", ")}). With delivery prices, buyers pay it at checkout instead.`,
+      title: t("Retire your delivery-fee products"),
+      text: tn(
+        feeRows.length,
+        "{n} product charges for delivery ({products}). With delivery prices, buyers pay it at checkout instead.",
+        "{n} products charge for delivery ({products}). With delivery prices, buyers pay it at checkout instead.",
+        {
+          products: feeRows
+            .map((r) => titleOf(r) || r.category)
+            .slice(0, 3)
+            .join(", "),
+        }
+      ),
       action:
         hasDelivery === false ? (
           <Typography variant="body2" color="text.secondary">
-            Set delivery prices first.
+            {t("Set delivery prices first.")}
           </Typography>
         ) : (
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             <Button variant="outlined" color="inherit" onClick={() => setRetiring(true)} sx={{ minHeight: 44 }}>
-              Retire them
+              {t("Retire them")}
             </Button>
             {/* Found by their words: the seller knows when they're real products. */}
             <Button
@@ -222,7 +235,7 @@ export function ShopCheckup({
               }}
               sx={{ minHeight: 44 }}
             >
-              They&apos;re not delivery fees
+              {t("They're not delivery fees")}
             </Button>
           </Box>
         ),
@@ -234,14 +247,14 @@ export function ShopCheckup({
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
         <Box sx={{ flex: "1 1 220px", minWidth: 0 }}>
           <Typography id="shop-checkup-title" component="h2" sx={{ fontSize: 18, fontWeight: 700 }}>
-            {all ? "Your shop is up to date" : "Bring your shop up to date"}
+            {all ? t("Your shop is up to date") : t("Bring your shop up to date")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {all ? "Everything this version of Q-Shop uses is set. More you can do:" : `${done} of ${items.length} done. Each step takes a minute.`}
+            {all ? t("Everything this version of Q-Shop uses is set. More you can do:") : t("{done} of {total} done. Each step takes a minute.", { done: num(done), total: num(items.length) })}
           </Typography>
         </Box>
         <Button color="inherit" onClick={() => openWalkthrough("seller")} sx={{ minHeight: 44 }}>
-          Seller guide
+          {t("Seller guide")}
         </Button>
         {all && (
           <Button
@@ -252,13 +265,13 @@ export function ShopCheckup({
             }}
             sx={{ minHeight: 44 }}
           >
-            Hide
+            {t("Hide")}
           </Button>
         )}
       </Box>
-      {!all && <LinearProgress variant="determinate" value={(done / items.length) * 100} aria-label={`${done} of ${items.length} steps done`} sx={{ height: 6, borderRadius: 3 }} />}
+      {!all && <LinearProgress variant="determinate" value={(done / items.length) * 100} aria-label={t("{done} of {total} steps done", { done: num(done), total: num(items.length) })} sx={{ height: 6, borderRadius: 3 }} />}
       {!all && (
-        <Box component="ol" aria-label="Steps" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+        <Box component="ol" aria-label={t("Steps")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
           {items.map((item) => {
             const step = STEPS[item.key];
             return (
@@ -267,7 +280,7 @@ export function ShopCheckup({
                 <Box sx={{ flex: "1 1 240px", minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 600, textDecoration: item.done ? "line-through" : "none", color: item.done ? "text.secondary" : "text.primary" }}>
                     {step.title}
-                    {item.done && <Box component="span" sx={visuallyHiddenSx}> (done)</Box>}
+                    {item.done && <Box component="span" sx={visuallyHiddenSx}>{` ${t("(done)")}`}</Box>}
                   </Typography>
                   {!item.done && (
                     <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
@@ -284,16 +297,16 @@ export function ShopCheckup({
       {all && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
           <Button variant="outlined" color="inherit" size="small" onClick={() => onOpenTab?.("collections")} sx={{ minHeight: 36 }}>
-            Make collections
+            {t("Make collections")}
           </Button>
           <Button variant="outlined" color="inherit" size="small" onClick={() => onOpenTab?.("products")} sx={{ minHeight: 36 }}>
-            Arrange or count stock
+            {t("Arrange or count stock")}
           </Button>
           <Button variant="outlined" color="inherit" size="small" onClick={() => onOpenTab?.("delivery")} sx={{ minHeight: 36 }}>
-            Delivery options
+            {t("Delivery options")}
           </Button>
           <Button variant="outlined" color="inherit" size="small" onClick={() => onOpenTab?.("shop")} sx={{ minHeight: 36 }}>
-            Prices in USD
+            {t("Prices in USD")}
           </Button>
         </Box>
       )}
@@ -303,11 +316,11 @@ export function ShopCheckup({
           onClose={() => setDrafted(null)}
           action={
             <Button color="inherit" onClick={() => onOpenTab?.("products")} sx={{ minHeight: 44 }}>
-              Publish them
+              {t("Publish them")}
             </Button>
           }
         >
-          {`${drafted} Publish them together on the Products tab.`}
+          {`${drafted} ${t("Publish them together on the Products tab.")}`}
         </Alert>
       )}
       {fixing && (
@@ -316,7 +329,7 @@ export function ShopCheckup({
           onClose={() => setFixing(false)}
           onDrafted={(count) => {
             setFixing(false);
-            setDrafted(count === 1 ? "1 product is ready to publish with its new category." : `${count} products are ready to publish with their new categories.`);
+            setDrafted(tn(count, "{n} product is ready to publish with its new category.", "{n} products are ready to publish with their new categories."));
           }}
         />
       )}
@@ -324,23 +337,27 @@ export function ShopCheckup({
         <ResponsiveDialog
           open
           onClose={() => setRetiring(false)}
-          title="Retire the delivery-fee products?"
+          title={t("Retire the delivery-fee products?")}
           maxWidth="xs"
           actions={
             <>
               <Button color="inherit" onClick={() => setRetiring(false)}>
-                Keep them
+                {t("Keep them")}
               </Button>
               <Button variant="contained" onClick={retire}>
-                Retire {feeRows.length === 1 ? "it" : "them"}
+                {feeRows.length === 1 ? t("Retire it") : t("Retire them")}
               </Button>
             </>
           }
         >
           <Typography>
-            {feeRows.map((r) => titleOf(r) || r.category).join(", ")}: buyers no longer see {feeRows.length === 1 ? "it" : "them"}, and{" "}
-            {feeRows.length === 1 ? "it stays" : "they stay"} in Products, where you can delete {feeRows.length === 1 ? "it" : "them"}. Your delivery prices
-            charge delivery at checkout instead.
+            {feeRows.length === 1
+              ? t("{products}: buyers no longer see it, and it stays in Products, where you can delete it. Your delivery prices charge delivery at checkout instead.", {
+                  products: titleOf(feeRows[0]) || feeRows[0].category,
+                })
+              : t("{products}: buyers no longer see them, and they stay in Products, where you can delete them. Your delivery prices charge delivery at checkout instead.", {
+                  products: feeRows.map((r) => titleOf(r) || r.category).join(", "),
+                })}
           </Typography>
         </ResponsiveDialog>
       )}

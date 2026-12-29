@@ -13,6 +13,8 @@ import { ResponsiveDialog } from "../components/common/mobile";
 import { ShopFormError, useShopPublish } from "../hooks/useShopPublish";
 import { shortStoreIdOf } from "../qdn/identifiers";
 import { FormError } from "./FormError";
+import { t } from "../i18n/i18n";
+import { T } from "../i18n/T";
 
 interface RecreateShopDataDialogProps {
   open: boolean;
@@ -36,7 +38,7 @@ export function RecreateShopDataDialog({ open, onClose, mode = "recreate" }: Rec
     try {
       if (await recreateProductList()) onClose();
     } catch (e) {
-      setError(e instanceof ShopFormError ? e.message : "Couldn't publish the product list. Please try again.");
+      setError(e instanceof ShopFormError ? e.message : t("Couldn't publish the product list. Please try again."));
     } finally {
       setWorking(false);
     }
@@ -46,14 +48,14 @@ export function RecreateShopDataDialog({ open, onClose, mode = "recreate" }: Rec
     <ResponsiveDialog
       open={open}
       onClose={working ? () => {} : onClose}
-      title={mode === "missing" ? "Create product list" : "Recreate shop data"}
+      title={mode === "missing" ? t("Create product list") : t("Recreate shop data")}
       maxWidth="xs"
       dismissible={!working}
       busy={working}
       actions={
         <>
           <Button color="inherit" onClick={onClose} disabled={working}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant="contained"
@@ -62,7 +64,7 @@ export function RecreateShopDataDialog({ open, onClose, mode = "recreate" }: Rec
             disabled={!confirmed || working}
             startIcon={working ? <CircularProgress size={18} color="inherit" /> : undefined}
           >
-            {mode === "missing" ? "Create product list" : "Recreate shop data"}
+            {mode === "missing" ? t("Create product list") : t("Recreate shop data")}
           </Button>
         </>
       }
@@ -70,24 +72,28 @@ export function RecreateShopDataDialog({ open, onClose, mode = "recreate" }: Rec
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {mode === "missing" ? (
           <Typography>
-            Your shop has no product list on QDN, so products can&apos;t be added. This publishes an empty one. Hub asks you to
-            confirm and charges a small fee.
+            {t("Your shop has no product list on QDN, so products can't be added. This publishes an empty one. Hub asks you to confirm and charges a small fee.")}
           </Typography>
         ) : (
           <>
             <Alert severity="warning">
-              This publishes an empty product list for your shop. Every product disappears from your shop, and buyers can no
-              longer find or order them. Your orders and reviews stay.
+              {t("This publishes an empty product list for your shop. Every product disappears from your shop, and buyers can no longer find or order them. Your orders and reviews stay.")}
             </Alert>
             <Typography>
-              Use it only as a last resort, when your products don&apos;t load or show wrongly. To go ahead, type your shop id,{" "}
-              <Box component="strong" sx={{ fontFamily: "monospace" }}>
-                {shortId}
-              </Box>
-              .
+              <T
+                text="Use it only as a last resort, when your products don't load or show wrongly. To go ahead, type your shop id, <id>{id}</id>."
+                tags={{
+                  id: (id) => (
+                    <Box component="strong" sx={{ fontFamily: "monospace" }}>
+                      {id}
+                    </Box>
+                  ),
+                }}
+                vars={{ id: shortId }}
+              />
             </Typography>
             <TextField
-              label="Shop id"
+              label={t("Shop id")}
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
               fullWidth

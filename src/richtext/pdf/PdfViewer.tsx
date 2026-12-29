@@ -27,12 +27,13 @@ import FitScreenOutlinedIcon from "@mui/icons-material/FitScreenOutlined";
 import { visuallyHiddenSx } from "../../pages/Store/a11y";
 import { canvasPixelRatio, copyPdfBytes, loadPdfJs, type PdfJsDocument, type PdfJsLoadingTask } from "./pdfJsHub";
 import { applySmartDark, pageImageRects, type Matrix, type PixelRect } from "./pdfSmartDark";
+import { msg, t, tr } from "../../i18n/i18n";
 
 export type PdfTheme = "light" | "dim" | "smart";
 const THEMES: { id: PdfTheme; label: string; hint: string }[] = [
-  { id: "light", label: "Light", hint: "Light frame, white page" },
-  { id: "dim", label: "Dim", hint: "Dark frame, page as it is" },
-  { id: "smart", label: "Smart", hint: "Dark pages for text, photos as they are" },
+  { id: "light", label: msg("Light ## page colours"), hint: msg("Light frame, white page") },
+  { id: "dim", label: msg("Dim ## page colours"), hint: msg("Dark frame, page as it is") },
+  { id: "smart", label: msg("Smart ## page colours"), hint: msg("Dark pages for text, photos as they are") },
 ];
 const THEME_KEY = "qshop-pdf-theme";
 
@@ -106,7 +107,7 @@ export default function PdfViewer({
         setLoading(false);
       } catch {
         if (alive) {
-          setError("This PDF couldn't be opened. It may be damaged, or not a PDF.");
+          setError(t("This PDF couldn't be opened. It may be damaged, or not a PDF."));
           setLoading(false);
         }
       }
@@ -188,7 +189,7 @@ export default function PdfViewer({
 
   useEffect(() => {
     if (loading || error) return;
-    draw().catch(() => setError("This page couldn't be drawn."));
+    draw().catch(() => setError(t("This page couldn't be drawn.")));
   }, [draw, loading, error]);
 
   // ← → pages, − + 0 zoom, anywhere in the viewer's dialog.
@@ -211,32 +212,32 @@ export default function PdfViewer({
         aria-label="PDF"
         sx={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 0.5 }}
       >
-        <IconButton title="Previous page (←)" aria-label="Previous page" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1 || loading} sx={{ width: 44, height: 44 }}>
+        <IconButton title={t("Previous page (←)")} aria-label={t("Previous page")} onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1 || loading} sx={{ width: 44, height: 44 }}>
           <ChevronLeftIcon />
         </IconButton>
         <Typography variant="body2" aria-live="polite" sx={{ minWidth: 48, textAlign: "center", fontVariantNumeric: "tabular-nums" }}>
           <Box component="span" aria-hidden>
             {numPages ? `${page} / ${numPages}` : "…"}
           </Box>
-          {numPages > 0 && <Box component="span" sx={visuallyHiddenSx}>{`Page ${page} of ${numPages}`}</Box>}
+          {numPages > 0 && <Box component="span" sx={visuallyHiddenSx}>{t("Page {n} of {count}", { n: page, count: numPages })}</Box>}
         </Typography>
-        <IconButton title="Next page (→)" aria-label="Next page" onClick={() => setPage((p) => Math.min(numPages || 1, p + 1))} disabled={page >= numPages || loading} sx={{ width: 44, height: 44 }}>
+        <IconButton title={t("Next page (→)")} aria-label={t("Next page")} onClick={() => setPage((p) => Math.min(numPages || 1, p + 1))} disabled={page >= numPages || loading} sx={{ width: 44, height: 44 }}>
           <ChevronRightIcon />
         </IconButton>
-        <IconButton title="Zoom out (−)" aria-label="Zoom out" onClick={() => setZoom((z) => stepZoom(z, -1))} disabled={zoom <= ZOOM_STEPS[0] || loading} sx={{ width: 44, height: 44 }}>
+        <IconButton title={t("Zoom out (−)")} aria-label={t("Zoom out")} onClick={() => setZoom((z) => stepZoom(z, -1))} disabled={zoom <= ZOOM_STEPS[0] || loading} sx={{ width: 44, height: 44 }}>
           <ZoomOutOutlinedIcon />
         </IconButton>
         <Typography variant="body2" sx={{ minWidth: 48, textAlign: "center", fontVariantNumeric: "tabular-nums" }}>
-          {zoom} %
+          {t("{percent} %", { percent: zoom })}
         </Typography>
-        <IconButton title="Zoom in (+)" aria-label="Zoom in" onClick={() => setZoom((z) => stepZoom(z, 1))} disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1] || loading} sx={{ width: 44, height: 44 }}>
+        <IconButton title={t("Zoom in (+)")} aria-label={t("Zoom in")} onClick={() => setZoom((z) => stepZoom(z, 1))} disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1] || loading} sx={{ width: 44, height: 44 }}>
           <ZoomInOutlinedIcon />
         </IconButton>
-        <IconButton title="Fit the width (0)" aria-label="Fit the width" onClick={() => setZoom(100)} disabled={zoom === 100 || loading} sx={{ width: 44, height: 44 }}>
+        <IconButton title={t("Fit the width (0)")} aria-label={t("Fit the width")} onClick={() => setZoom(100)} disabled={zoom === 100 || loading} sx={{ width: 44, height: 44 }}>
           <FitScreenOutlinedIcon />
         </IconButton>
         {onToggleReading && (
-          <IconButton title={reading ? "Exit full screen" : "Full screen"} aria-label={reading ? "Exit full screen" : "Full screen"} onClick={onToggleReading} sx={{ width: 44, height: 44 }}>
+          <IconButton title={reading ? t("Exit full screen") : t("Full screen")} aria-label={reading ? t("Exit full screen") : t("Full screen")} onClick={onToggleReading} sx={{ width: 44, height: 44 }}>
             {reading ? <FullscreenExitIcon /> : <FullscreenIcon />}
           </IconButton>
         )}
@@ -245,12 +246,12 @@ export default function PdfViewer({
           size="small"
           value={theme}
           onChange={(_, value: PdfTheme | null) => value && setTheme(value)}
-          aria-label="Page colours"
+          aria-label={t("Page colours")}
           sx={{ "& .MuiToggleButton-root": { minHeight: 44, px: 1.5, textTransform: "none" } }}
         >
-          {THEMES.map((t) => (
-            <ToggleButton key={t.id} value={t.id} title={t.hint}>
-              {t.label}
+          {THEMES.map(({ id, label, hint }) => (
+            <ToggleButton key={id} value={id} title={tr(hint)}>
+              {tr(label)}
             </ToggleButton>
           ))}
         </ToggleButtonGroup>
@@ -260,7 +261,7 @@ export default function PdfViewer({
         // Keyboard users scroll a zoomed page too (axe scrollable-region-focusable).
         tabIndex={0}
         role="region"
-        aria-label={`${title}, page`}
+        aria-label={t("{title}, page", { title })}
         // Light: a light frame; Dim and Smart: a dark one, in every app theme.
         sx={{
           position: "relative",
@@ -278,7 +279,7 @@ export default function PdfViewer({
         {loading && (
           <Box role="status" sx={{ m: "auto", display: "flex", alignItems: "center", gap: 1.5 }}>
             <CircularProgress size={24} />
-            <Typography>Opening the PDF…</Typography>
+            <Typography>{t("Opening the PDF…")}</Typography>
           </Box>
         )}
         {error && (
@@ -294,7 +295,7 @@ export default function PdfViewer({
               }}
               sx={{ minHeight: 44 }}
             >
-              Try again
+              {t("Try again")}
             </Button>
           </Box>
         )}
@@ -302,7 +303,7 @@ export default function PdfViewer({
           component="canvas"
           ref={canvasRef}
           role="img"
-          aria-label={`${title}, page ${page}${numPages ? ` of ${numPages}` : ""}`}
+          aria-label={numPages ? t("{title}, page {n} of {count}", { title, n: page, count: numPages }) : t("{title}, page {n}", { title, n: page })}
           sx={{ display: loading || error ? "none" : "block", boxShadow: 2, flexShrink: 0 }}
         />
       </Box>

@@ -17,6 +17,8 @@ import { dropdownPaperSx } from "../../common/menuStyle";
 import { assetCoinId, shopAssets, type ShopAsset, type ShopCoinSettings } from "../../../money/coins";
 import { fetchAssetQuote } from "../../../money/assetRates";
 import { readArrrBalance, refreshBalances, useBalances, useShowBalance } from "../../../wallet/balances";
+import { compareText, formatDate } from "../../../i18n/format";
+import { t } from "../../../i18n/i18n";
 
 /**
  * 1,234.56 (a large amount), 12.3456, 0.00012345 (a small one), with at
@@ -45,7 +47,7 @@ function useAcceptedAssets(): ShopAsset[] {
     for (const shop of [...Object.values(stores), viewed, current] as (ShopCoinSettings | null)[]) {
       for (const asset of shopAssets(shop)) if (!byId.get(asset.id)?.name) byId.set(asset.id, asset);
     }
-    return [...byId.values()].sort((a, b) => (a.name || `#${a.id}`).localeCompare(b.name || `#${b.id}`));
+    return [...byId.values()].sort((a, b) => compareText(a.name || `#${a.id}`, b.name || `#${b.id}`));
   }, [stores, viewed, current]);
 }
 
@@ -75,7 +77,7 @@ function AssetWorth({ assetId, amount }: { assetId: number; amount: number }) {
   }, [assetId, amount]);
   if (qort === null) return null;
   return (
-    <Typography variant="caption" color="text.secondary" component="div" title="At the Q-Assets trade portal's price">
+    <Typography variant="caption" color="text.secondary" component="div" title={t("At the Q-Assets trade portal's price")}>
       ≈ {balanceText(qort)} QORT
     </Typography>
   );
@@ -92,7 +94,7 @@ export function BalanceButton({ phone }: { phone: boolean }) {
   const listId = "qp-balances";
   return (
     <>
-      <Tooltip title="Your balances">
+      <Tooltip title={t("Your balances")}>
         <Button
           variant="outlined"
           color="inherit"
@@ -104,7 +106,7 @@ export function BalanceButton({ phone }: { phone: boolean }) {
           aria-haspopup="dialog"
           aria-expanded={!!anchor}
           aria-controls={anchor ? listId : undefined}
-          aria-label={qort === null ? "Your balances" : `QORT balance: ${balanceText(qort)} QORT. Your balances`}
+          aria-label={qort === null ? t("Your balances") : t("QORT balance: {amount} QORT. Your balances", { amount: balanceText(qort) })}
           startIcon={<CoinIcon coin="QORT" size={18} />}
           endIcon={phone ? undefined : <ExpandMoreIcon fontSize="small" sx={{ color: "text.secondary" }} />}
           sx={{
@@ -133,48 +135,48 @@ export function BalanceButton({ phone }: { phone: boolean }) {
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { id: listId, role: "dialog", "aria-label": "Your balances", sx: (theme: Theme) => ({ ...(dropdownPaperSx as (t: Theme) => object)(theme), width: 320, maxWidth: "calc(100vw - 24px)", p: 1 }) } }}
+        slotProps={{ paper: { id: listId, role: "dialog", "aria-label": t("Your balances"), sx: (theme: Theme) => ({ ...(dropdownPaperSx as (theme: Theme) => object)(theme), width: 320, maxWidth: "calc(100vw - 24px)", p: 1 }) } }}
       >
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 1, pb: 0.5 }}>
           <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-            Your balances
+            {t("Your balances")}
           </Typography>
-          <Tooltip title="Read them again">
-            <IconButton aria-label="Read the balances again" onClick={() => void refreshBalances(user.address)} sx={{ width: 40, height: 40 }}>
+          <Tooltip title={t("Read them again")}>
+            <IconButton aria-label={t("Read the balances again")} onClick={() => void refreshBalances(user.address)} sx={{ width: 40, height: 40 }}>
               {status === "loading" ? <CircularProgress size={18} /> : <RefreshIcon fontSize="small" />}
             </IconButton>
           </Tooltip>
         </Box>
-        <Box component="ul" aria-label="Coins" sx={{ listStyle: "none", m: 0, p: 0 }}>
+        <Box component="ul" aria-label={t("Coins")} sx={{ listStyle: "none", m: 0, p: 0 }}>
           <Row coin="QORT" label="QORT">
-            {qort !== null ? balanceText(qort) : status === "failed" ? "Couldn't be read" : <Skeleton width={70} />}
+            {qort !== null ? balanceText(qort) : status === "failed" ? t("Couldn't be read") : <Skeleton width={70} />}
           </Row>
           <Row coin="ARRR" label="ARRR">
             {arrr.status === "ready" && arrr.amount !== undefined ? (
               balanceText(arrr.amount)
             ) : arrr.status === "loading" ? (
-              <CircularProgress size={18} aria-label="Reading the ARRR balance" />
+              <CircularProgress size={18} aria-label={t("Reading the ARRR balance")} />
             ) : (
               // Hub asks before an app reads the ARRR wallet, so only on request.
               <Button size="small" onClick={() => void readArrrBalance()} sx={{ minHeight: 40 }}>
-                {arrr.status === "failed" ? "Try again" : "Show"}
+                {arrr.status === "failed" ? t("Try again") : t("Show")}
               </Button>
             )}
           </Row>
         </Box>
         <Divider sx={{ my: 1 }} />
         <Typography variant="body2" color="text.secondary" sx={{ px: 1, pb: 0.5, fontWeight: 600 }}>
-          Q-Assets the shops take
+          {t("Q-Assets the shops take")}
         </Typography>
         {assets.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ px: 1, pb: 1 }}>
-            None of the shops you&apos;ve opened takes a Q-Asset.
+            {t("None of the shops you've opened takes a Q-Asset.")}
           </Typography>
         ) : (
           <Box component="ul" aria-label="Q-Assets" sx={{ listStyle: "none", m: 0, p: 0, maxHeight: 260, overflowY: "auto" }}>
             {assets.map((asset) => {
               const amount = balances?.get(asset.id) ?? (balances ? 0 : null);
-              const label = asset.name || `Asset #${asset.id}`;
+              const label = asset.name || t("Asset #{id}", { id: asset.id });
               return (
                 <Row key={asset.id} coin={assetCoinId(asset.id)} label={label}>
                   {amount !== null ? balanceText(amount) : status === "failed" ? "–" : <Skeleton width={50} />}
@@ -186,7 +188,7 @@ export function BalanceButton({ phone }: { phone: boolean }) {
         )}
         {at > 0 && (
           <Typography variant="caption" color="text.secondary" sx={{ display: "block", px: 1, pt: 1 }}>
-            As of {new Date(at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}, confirmed on your node.
+            {t("As of {time}, confirmed on your node.", { time: formatDate(at, { hour: "numeric", minute: "2-digit" }) })}
           </Typography>
         )}
       </Popover>

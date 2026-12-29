@@ -103,6 +103,9 @@ import { featuredOrder, productOrderOf } from "../qdn/productOrder";
 import { useShopCollections } from "../pages/Store/useShopCollections";
 import { SectionDivider } from "../pages/Store/ProductList";
 import { selectMenuProps } from "../components/common/menuStyle";
+import { locale, msg, t, tn, tr } from "../i18n/i18n";
+import { compareText, formatDate } from "../i18n/format";
+import { T } from "../i18n/T";
 
 /** Products listed before Show more (Simon, 2026-10-26: "up to 50"). */
 export const PRODUCTS_PAGE = 50;
@@ -115,8 +118,8 @@ const STATUS_COLOR: Record<string, "success" | "warning" | "info" | "default"> =
   RETIRED: "default",
 };
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
-const auctionTimeFormat = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const DATE: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+const AUCTION_TIME: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
 
 /**
  * An auction's start and end on its row (Simon, 2026-10-24: "show when it
@@ -127,11 +130,13 @@ function AuctionTimes({ row }: { row: unknown }) {
   const now = useNow(60_000);
   const times = auctionRowOf(row);
   if (!times) return null;
+  const start = formatDate(times.start, AUCTION_TIME);
+  const end = formatDate(times.end, AUCTION_TIME);
   return (
     <Box component="span" sx={{ display: "inline-flex", alignItems: "flex-start", gap: 0.5, minWidth: 0 }}>
       <GavelOutlinedIcon sx={{ fontSize: 18, mt: "1px", flexShrink: 0 }} aria-hidden />
       <Box component="span" sx={{ minWidth: 0 }}>
-        {now >= times.start ? "Started" : "Starts"} {auctionTimeFormat.format(times.start)} · {now >= times.end ? "Ended" : "Ends"} {auctionTimeFormat.format(times.end)}
+        {now >= times.start ? t("Started {date}", { date: start }) : t("Starts {date}", { date: start })} · {now >= times.end ? t("Ended {date}", { date: end }) : t("Ends {date}", { date: end })}
       </Box>
     </Box>
   );
@@ -148,7 +153,7 @@ export function StatusChip({ status, auction, left }: { status: string; auction?
     <Chip
       size="small"
       variant="outlined"
-      label={soldOut ? "Sold out" : s === "AVAILABLE" && left !== undefined ? `${STATUS_LABEL[s]} · ${left} left` : STATUS_LABEL[s]}
+      label={soldOut ? t("Sold out") : s === "AVAILABLE" && left !== undefined ? `${tr(STATUS_LABEL[s])} · ${tn(left, "{n} left", "{n} left")}` : tr(STATUS_LABEL[s])}
       sx={{ fontWeight: 600, color: "text.primary", ...(tone === "default" ? {} : { borderColor: `${tone}.main` }) }}
     />
   );
@@ -279,7 +284,7 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
   } else {
     for (const row of filtered.slice(0, shown)) items.push({ kind: "row", row });
   }
-  const sortedCategories = useMemo(() => [...categories].sort((a, b) => a.localeCompare(b)), [categories]);
+  const sortedCategories = useMemo(() => [...categories].sort((a, b) => compareText(tr(a), tr(b))), [categories]);
 
   // A search (or a sort by title) needs every product's title: load the
   // catalogues of the products the other filters leave, 5 at a time.
@@ -411,17 +416,17 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
   const categorySelect = (
     <TextField
       select
-      label="Category"
+      label={t("Category")}
       value={filters.category}
       onChange={(e) => update({ category: e.target.value })}
       slotProps={{ select: { MenuProps: selectMenuProps } }}
       sx={{ minWidth: 180 }}
       fullWidth={phone}
     >
-      <MenuItem value="">All categories</MenuItem>
+      <MenuItem value="">{t("All categories")}</MenuItem>
       {sortedCategories.map((c) => (
         <MenuItem key={c} value={c}>
-          {c}
+          {tr(c)}
         </MenuItem>
       ))}
     </TextField>
@@ -429,7 +434,7 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
   const sortSelect = (
     <TextField
       select
-      label="Sort"
+      label={t("Sort")}
       value={sort}
       onChange={(e) => sortBy(e.target.value as SellerSort)}
       slotProps={{ select: { MenuProps: selectMenuProps } }}
@@ -438,18 +443,18 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
     >
       {(Object.keys(SORT_LABEL) as SellerSort[]).filter((s) => !s.startsWith("featured") || order.length > 0).map((s) => (
         <MenuItem key={s} value={s}>
-          {SORT_LABEL[s]}
+          {tr(SORT_LABEL[s])}
         </MenuItem>
       ))}
     </TextField>
   );
 
   if (!ready && !loading) {
-    return <EmptyState title="Your products show here once your product list loads" description="See the note above." />;
+    return <EmptyState title={t("Your products show here once your product list loads")} description={t("See the note above.")} />;
   }
   if (!ready) {
     return (
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }} aria-busy="true" aria-label="Loading products">
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }} aria-busy="true" aria-label={t("Loading products")}>
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} variant="rounded" height={72} />
         ))}
@@ -473,7 +478,7 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
       {selecting ? (
         <Box
           role="toolbar"
-          aria-label="Selected products"
+          aria-label={t("Selected products")}
           sx={(theme) => ({
             ...stickyBelowHeader(theme, "8px"),
             display: "flex",
@@ -488,10 +493,15 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
         >
           <Typography role="status" sx={{ flex: phone ? "1 1 100%" : 1, minWidth: 0, fontWeight: 600 }}>
             {chosen.length === 0
-              ? "Select products to change or delete"
-              : `${chosen.length === 1 ? "1 selected" : `${chosen.length} selected`}${
-                  hiddenChosen > 0 ? `, ${hiddenChosen} hidden by the ${listed === filtered ? "search or filters" : "search, filters or closed collections"}` : ""
-                }`}
+              ? t("Select products to change or delete")
+              : [
+                  tn(chosen.length, "{n} selected", "{n} selected"),
+                  ...(hiddenChosen === 0
+                    ? []
+                    : listed === filtered
+                      ? [tn(hiddenChosen, "{n} hidden by the search or filters", "{n} hidden by the search or filters")]
+                      : [tn(hiddenChosen, "{n} hidden by the search, filters or closed collections", "{n} hidden by the search, filters or closed collections")]),
+                ].join(", ")}
           </Typography>
           <Button
             ref={selectAllButton}
@@ -499,10 +509,10 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
             disabled={filtered.length === 0}
             sx={{ minHeight: 44 }}
           >
-            {allChosen ? "Select none" : "Select all"}
+            {allChosen ? t("Select none") : t("Select all")}
           </Button>
           <Button variant="outlined" onClick={() => setBulkStatus(true)} disabled={chosen.length === 0} sx={{ minHeight: 44 }}>
-            Change status
+            {t("Change status")}
           </Button>
           <Button
             variant="contained"
@@ -512,19 +522,19 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
             disabled={chosen.length === 0}
             sx={{ minHeight: 44 }}
           >
-            Delete
+            {t("Delete")}
           </Button>
           <Button color="inherit" onClick={stopSelecting} sx={{ minHeight: 44 }}>
-            Cancel
+            {t("Cancel")}
           </Button>
         </Box>
       ) : (
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
           {/* On phones the count has its own line, so the buttons never squeeze it. */}
           <Typography sx={{ flex: phone ? "1 1 100%" : 1, minWidth: 0, color: "text.secondary" }}>
-            {rows.length === 1 ? "1 product" : `${rows.length} products`}
-            {counts.AUCTION > 0 ? ` · ${counts.AUCTION === 1 ? "1 auction" : `${counts.AUCTION} auctions`}` : ""}
-            {counts.OUT_OF_STOCK > 0 ? ` · ${counts.OUT_OF_STOCK} out of stock` : ""}
+            {tn(rows.length, "{n} product", "{n} products")}
+            {counts.AUCTION > 0 ? ` · ${tn(counts.AUCTION, "{n} auction", "{n} auctions")}` : ""}
+            {counts.OUT_OF_STOCK > 0 ? ` · ${tn(counts.OUT_OF_STOCK, "{n} out of stock", "{n} out of stock")}` : ""}
           </Typography>
           {/* On phones: Add product across the row first, then Arrange and Select side by side. */}
           {rows.filter((row) => row.status !== "RETIRED").length > 1 && (
@@ -534,7 +544,7 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
               onClick={() => setArranging(true)}
               sx={{ minHeight: 44, ...(phone && { flex: "1 1 0", order: 1 }) }}
             >
-              Arrange
+              {t("Arrange")}
             </Button>
           )}
           {onDelete && rows.length > 0 && (
@@ -545,20 +555,20 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
               onClick={startSelecting}
               sx={{ minHeight: 44, ...(phone && { flex: "1 1 0", order: 1 }) }}
             >
-              Select
+              {t("Select")}
             </Button>
           )}
           <Button variant="contained" startIcon={<AddIcon />} onClick={onAdd} sx={{ minHeight: 44, ...(phone && { flex: "1 1 100%" }) }}>
-            Add product
+            {t("Add product")}
           </Button>
         </Box>
       )}
 
       {rows.length === 0 ? (
         <EmptyState
-          title="No products yet"
-          description="Add your first product. It waits in Ready to publish until you publish it to your shop."
-          actionLabel="Add product"
+          title={t("No products yet")}
+          description={t("Add your first product. It waits in Ready to publish until you publish it to your shop.")}
+          actionLabel={t("Add product")}
           onAction={onAdd}
         />
       ) : (
@@ -568,9 +578,9 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
               type="search"
               value={filters.query}
               onChange={(e) => update({ query: e.target.value })}
-              placeholder="Search your products"
+              placeholder={t("Search your products")}
               slotProps={{
-                htmlInput: { "aria-label": "Search your products" },
+                htmlInput: { "aria-label": t("Search your products") },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
@@ -582,7 +592,7 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
               sx={{ flex: 1, minWidth: phone ? 0 : 240 }}
             />
             {phone ? (
-              <IconButton aria-label="Category and sort" onClick={() => setSheetOpen(true)} sx={{ width: 56, height: 56 }}>
+              <IconButton aria-label={t("Category and sort")} onClick={() => setSheetOpen(true)} sx={{ width: 56, height: 56 }}>
                 <Badge color="primary" variant="dot" invisible={!filtersActive}>
                   <TuneOutlinedIcon />
                 </Badge>
@@ -595,13 +605,13 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
             )}
           </Box>
 
-          <Box role="group" aria-label="Status" sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <Box role="group" aria-label={t("Status")} sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
             {STATUS_CHIPS.filter((s) => s !== "AUCTION" || counts.AUCTION > 0 || filters.status === "AUCTION").map((s) => {
               const selected = filters.status === s;
               return (
                 <Chip
                   key={s}
-                  label={`${s === "all" ? "All" : STATUS_LABEL[s]} ${counts[s]}`}
+                  label={`${s === "all" ? t("All") : tr(STATUS_LABEL[s])} ${counts[s]}`}
                   onClick={() => update({ status: s })}
                   color={selected ? "primary" : "default"}
                   variant={selected ? "filled" : "outlined"}
@@ -614,13 +624,13 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
 
           {filtered.length === 0 ? (
             <EmptyState
-              title="No products match"
+              title={t("No products match")}
               description={
                 filters.query && searchCatalogues.some((id) => loadOf(id) !== "ready")
-                  ? "Some product details are still loading, so the search may find more in a moment."
-                  : "Try another search or filter."
+                  ? t("Some product details are still loading, so the search may find more in a moment.")
+                  : t("Try another search or filter.")
               }
-              actionLabel="Clear filters"
+              actionLabel={t("Clear filters")}
               onAction={() => update({ query: "", status: "all", category: "" })}
             />
           ) : (
@@ -628,7 +638,7 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
               {/* The columns sort the list: a click sorts by one, a second the other way. */}
               <Box
                 role="group"
-                aria-label="Sort by column"
+                aria-label={t("Sort by column")}
                 sx={{
                   display: { xs: "none", md: "grid" },
                   gridTemplateColumns: columns,
@@ -652,14 +662,14 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
                   onClick={() => setAllClosed(!allClosed)}
                   sx={{ alignSelf: "flex-end", minHeight: 44 }}
                 >
-                  {allClosed ? "Expand all" : "Collapse all"}
+                  {allClosed ? t("Expand all") : t("Collapse all")}
                 </Button>
               )}
-              <Box component="ul" aria-label="Products" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+              <Box component="ul" aria-label={t("Products")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
                 {items.map((item) => {
                   if (item.kind === "line") {
                     const { section } = item;
-                    const title = section.collection ? section.collection.title || "Collection" : "Not in a collection";
+                    const title = section.collection ? section.collection.title || t("Collection") : t("Not in a collection");
                     return (
                       <SectionDivider
                         key={`section-${section.key}`}
@@ -669,10 +679,10 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
                         collapse={collapsible ? { open: !isClosed(section), onToggle: () => toggleSection(section.key), count: section.rows.length } : undefined}
                         action={
                           phone ? (
-                            <Tooltip title="Arrange">
+                            <Tooltip title={t("Arrange")}>
                               <IconButton
                                 color="primary"
-                                aria-label={section.collection ? `Arrange ${title}` : "Arrange the products not in a collection"}
+                                aria-label={section.collection ? t("Arrange {collection}", { collection: title }) : t("Arrange the products not in a collection")}
                                 onClick={() => (section.collection ? setArrangingCollection(section.collection.id) : setArranging(true))}
                                 sx={{ width: 44, height: 44, flexShrink: 0 }}
                               >
@@ -683,11 +693,11 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
                             <Button
                               size="small"
                               startIcon={<SwapVertIcon />}
-                              aria-label={section.collection ? `Arrange ${title}` : "Arrange the products not in a collection"}
+                              aria-label={section.collection ? t("Arrange {collection}", { collection: title }) : t("Arrange the products not in a collection")}
                               onClick={() => (section.collection ? setArrangingCollection(section.collection.id) : setArranging(true))}
                               sx={{ minHeight: 44, flexShrink: 0 }}
                             >
-                              Arrange
+                              {t("Arrange")}
                             </Button>
                           )
                         }
@@ -718,12 +728,12 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
               </Box>
               {listed.length > shown && (
                 <Button variant="outlined" onClick={() => setShown((n) => n + PRODUCTS_PAGE)} sx={{ alignSelf: "center", minHeight: 44 }}>
-                  Show more ({listed.length - shown} more)
+                  {tn(listed.length - shown, "Show more ({n} more)", "Show more ({n} more)")}
                 </Button>
               )}
               {isFiltered(filters) && (
                 <Typography variant="body2" color="text.secondary" role="status">
-                  {filtered.length === 1 ? "1 product matches" : `${filtered.length} products match`}
+                  {tn(filtered.length, "{n} product matches", "{n} products match")}
                 </Typography>
               )}
             </>
@@ -735,10 +745,10 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
         <BottomSheet
           open={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          title="Category and sort"
+          title={t("Category and sort")}
           actions={
             <Button variant="contained" fullWidth onClick={() => setSheetOpen(false)} sx={{ minHeight: 44 }}>
-              Done
+              {t("Done")}
             </Button>
           }
         >
@@ -751,10 +761,10 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
       {collectionToArrange && (
         <ArrangeDialog
           key={collectionToArrange.id}
-          title={`Arrange ${collectionToArrange.title || "this collection"}`}
-          intro="Buyers see this collection's products in this order, on its page and in its part of the Collections sort. The new order waits with your other changes until you publish them."
+          title={collectionToArrange.title ? t("Arrange {collection}", { collection: collectionToArrange.title }) : t("Arrange this collection")}
+          intro={t("Buyers see this collection's products in this order, on its page and in its part of the Collections sort. The new order waits with your other changes until you publish them.")}
           rows={collectionRows}
-          doneLabel="Save order"
+          doneLabel={t("Save order")}
           onDone={(order) => {
             saveCollectionOrder(collectionToArrange, order);
             setArrangingCollection(null);
@@ -770,7 +780,7 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
           onDrafted={(count) => {
             setBulkStatus(false);
             stopSelecting();
-            setBulkDrafted(count === 1 ? "1 product is ready to publish with its new status." : `${count} products are ready to publish with their new status.`);
+            setBulkDrafted(tn(count, "{n} product is ready to publish with its new status.", "{n} products are ready to publish with their new status."));
           }}
         />
       )}
@@ -789,27 +799,32 @@ const SORT_UP: ReadonlySet<SellerSort> = new Set(["featured", "title", "price-as
 
 /** How each sort reads after the column's name: "Price, low to high". */
 const SORT_WAY: Record<SellerSort, string> = {
-  featured: "first to last",
-  "featured-desc": "last to first",
-  newest: "newest first",
-  oldest: "oldest first",
-  "price-asc": "low to high",
-  "price-desc": "high to low",
-  title: "A to Z",
-  "title-desc": "Z to A",
-  status: "available first",
-  "status-desc": "retired first",
+  featured: msg("first to last"),
+  "featured-desc": msg("last to first"),
+  newest: msg("newest first"),
+  oldest: msg("oldest first"),
+  "price-asc": msg("low to high"),
+  "price-desc": msg("high to low"),
+  title: msg("A to Z"),
+  "title-desc": msg("Z to A"),
+  status: msg("available first"),
+  "status-desc": msg("retired first"),
 };
 
 function SortHeader({ column, sort, onSort }: { column: SortColumn; sort: SellerSort; onSort: (sort: SellerSort) => void }) {
-  const { label } = SORT_COLUMNS[column];
+  const { label: name } = SORT_COLUMNS[column];
+  const label = tr(name);
   const on = sortColumnOf(sort)?.column === column;
   const next = sortForColumn(column, sort);
   const Arrow = SORT_UP.has(on ? sort : next) ? ArrowUpwardIcon : ArrowDownwardIcon;
   return (
     <ButtonBase
       onClick={() => onSort(next)}
-      aria-label={on ? `${label}, ${SORT_WAY[sort]}: sort ${SORT_WAY[next]}` : `Sort by ${label.toLowerCase()}, ${SORT_WAY[next]}`}
+      aria-label={
+        on
+          ? t("{column}, {way}: sort {next}", { column: label, way: tr(SORT_WAY[sort]), next: tr(SORT_WAY[next]) })
+          : t("Sort by {column}, {way}", { column: locale() === "en" ? label.toLowerCase() : label, way: tr(SORT_WAY[next]) })
+      }
       sx={{
         justifySelf: "start",
         display: "inline-flex",
@@ -887,7 +902,7 @@ const ProductRow = memo(function ProductRow({
   const images: unknown[] = Array.isArray(details?.images) ? details.images : [];
   const mainIndex = typeof details?.mainImageIndex === "number" ? details.mainImageIndex : 0;
   const image = (images[mainIndex] ?? images[0]) as string | undefined;
-  const created = row.created ? dateFormat.format(new Date(row.created)) : "";
+  const created = row.created ? formatDate(new Date(row.created), DATE) : "";
 
   return (
     <Box component="li" ref={ref} sx={{ display: "flex", alignItems: "stretch", gap: 1 }}>
@@ -921,11 +936,11 @@ const ProductRow = memo(function ProductRow({
           columns differ by width.
         */}
         <Box component="span" sx={visuallyHiddenSx}>
-          {selecting ? "Select" : "Edit"}
+          {selecting ? t("Select") : t("Edit")}
         </Box>
         {place !== undefined && (
           <Typography component="span" sx={{ display: { xs: "none", md: "block" }, fontWeight: 700, color: place ? "text.primary" : "text.secondary" }}>
-            {place ? <>{place}<Box component="span" sx={visuallyHiddenSx}> in shop order</Box></> : "–"}
+            {place ? <T text="{place}<hidden> in shop order</hidden>" tags={{ hidden: (x) => <Box component="span" sx={visuallyHiddenSx}>{x}</Box> }} vars={{ place }} /> : "–"}
           </Typography>
         )}
         <Box
@@ -955,13 +970,13 @@ const ProductRow = memo(function ProductRow({
               {title}
             </Typography>
           ) : load === "peers" ? (
-            <Typography color="text.secondary">Fetching from peers…</Typography>
+            <Typography color="text.secondary">{t("Fetching from peers…")}</Typography>
           ) : load === "failed" ? (
-            <Typography color="text.secondary">Not available on your node right now</Typography>
+            <Typography color="text.secondary">{t("Not available on your node right now")}</Typography>
           ) : missing ? (
-            <Typography color="text.secondary">Missing from its catalogue: open it to add its details again</Typography>
+            <Typography color="text.secondary">{t("Missing from its catalogue: open it to add its details again")}</Typography>
           ) : details ? (
-            <Typography color="text.secondary">Untitled product</Typography>
+            <Typography color="text.secondary">{t("Untitled product")}</Typography>
           ) : (
             <Skeleton width="60%" />
           )}
@@ -973,16 +988,16 @@ const ProductRow = memo(function ProductRow({
             {row.category && (
               <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
                 <CategoryIcon category={row.category} size={20} />
-                {row.category}
+                {tr(row.category)}
               </Box>
             )}
             <AuctionTimes row={row} />
             {/* On sale (sale/compareAt.ts): what buyers save, from the product or its row. */}
-            {sale && <Chip size="small" color="error" label={`${sale}% off`} sx={{ fontWeight: 700 }} />}
+            {sale && <Chip size="small" color="error" label={t("{percent}% off", { percent: sale })} sx={{ fontWeight: 700 }} />}
             {edited && (
-              <Chip size="small" variant="outlined" label="Edited, not published" sx={{ color: "text.primary", borderColor: "info.main" }} />
+              <Chip size="small" variant="outlined" label={t("Edited, not published")} sx={{ color: "text.primary", borderColor: "info.main" }} />
             )}
-            {opening && <span role="status">Opening…</span>}
+            {opening && <span role="status">{t("Opening…")}</span>}
           </Box>
         </Box>
         <Box sx={{ display: { xs: "none", md: "block" } }}>
@@ -1004,7 +1019,7 @@ const ProductRow = memo(function ProductRow({
       </ButtonBase>
       {load === "failed" && (
         <Button variant="outlined" onClick={() => onRetry(row.catalogueId)} sx={{ minHeight: 44, alignSelf: "center" }}>
-          Retry
+          {t("Retry")}
         </Button>
       )}
     </Box>

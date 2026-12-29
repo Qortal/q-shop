@@ -22,6 +22,8 @@ import { visuallyHiddenSx } from "../pages/Store/a11y";
 import { statusOf as stockOf, type SellerRow } from "./productList";
 import { useCatalogueLoader } from "./useCatalogueLoader";
 import { dropdownPaperSx } from "../components/common/menuStyle";
+import { t, tn } from "../i18n/i18n";
+import { num } from "../i18n/format";
 
 /** Products listed at a time. */
 export const ARRANGE_PAGE = 50;
@@ -53,7 +55,7 @@ export function ArrangeDialog({
   title,
   intro,
   rows,
-  doneLabel = "Done",
+  doneLabel = t("Done"),
   onDone,
   onClose,
   onReset,
@@ -110,7 +112,7 @@ export function ArrangeDialog({
 
   const nameOf = (id: string) => {
     const row = byId.get(id);
-    return (row && titleOf(productOf(row.catalogueId, row.productId))) || "Product";
+    return (row && titleOf(productOf(row.catalogueId, row.productId))) || t("Product");
   };
 
   const move = (id: string, to: number, control: Control) => {
@@ -122,7 +124,7 @@ export function ArrangeDialog({
     const at = next.indexOf(id);
     // A product moved past the products shown comes into the list with them.
     if (at >= shown) setShown(Math.ceil((at + 1) / ARRANGE_PAGE) * ARRANGE_PAGE);
-    setAnnouncement(`${nameOf(id)} moved to ${at + 1} of ${next.length}.`);
+    setAnnouncement(t("{name} moved to {place} of {total}.", { name: nameOf(id), place: num(at + 1), total: num(next.length) }));
     focusAfter.current = { id, control };
   };
 
@@ -147,16 +149,16 @@ export function ArrangeDialog({
               onClick={() => {
                 setOrder(onReset());
                 setReset(true);
-                setAnnouncement(`Back to ${resetLabel ?? "the first order"}.`);
+                setAnnouncement(resetLabel ? t("Back to {order}.", { order: resetLabel }) : t("Back to the first order."));
               }}
               disabled={busy}
               sx={{ mr: "auto" }}
             >
-              {resetLabel ?? "Reset"}
+              {resetLabel ?? t("Reset")}
             </Button>
           )}
           <Button color="inherit" onClick={requestClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={() => onDone(order, reset)} disabled={busy || !changed}>
             {doneLabel}
@@ -168,14 +170,14 @@ export function ArrangeDialog({
         <Typography variant="body2" color="text.secondary">
           {intro}
         </Typography>
-        <Box component="ol" aria-label="Products in order" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
+        <Box component="ol" aria-label={t("Products in order")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
           {visible.map((id, i) => {
             const row = byId.get(id);
             const details = row ? productOf(row.catalogueId, row.productId) : undefined;
             const name = titleOf(details);
             const pic = pictureOf(details);
             const load = row ? statusOf(row.catalogueId) : "failed";
-            const label = name || "Product";
+            const label = name || t("Product");
             return (
               <Box
                 component="li"
@@ -203,21 +205,21 @@ export function ArrangeDialog({
                   {name ? (
                     <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere", lineHeight: 1.3 }}>{name}</Typography>
                   ) : load === "failed" || load === "ready" ? (
-                    <Typography color="text.secondary">Untitled product</Typography>
+                    <Typography color="text.secondary">{t("Untitled product")}</Typography>
                   ) : (
                     <Skeleton width="70%" />
                   )}
                   {row && (stockOf(row) === "OUT_OF_STOCK" || stockOf(row) === "AUCTION") && (
                     <Typography variant="body2" color="text.secondary">
-                      {stockOf(row) === "AUCTION" ? "Auction" : "Out of stock"}
+                      {stockOf(row) === "AUCTION" ? t("Auction") : t("Out of stock")}
                     </Typography>
                   )}
                 </Box>
-                <Tooltip title="Move up">
+                <Tooltip title={t("Move up")}>
                   <span>
                     <IconButton
                       ref={ref(id, "up")}
-                      aria-label={`Move up: ${label}`}
+                      aria-label={t("Move up: {name}", { name: label })}
                       onClick={() => move(id, i - 1, "up")}
                       disabled={i === 0 || busy}
                       sx={{ width: 44, height: 44 }}
@@ -226,11 +228,11 @@ export function ArrangeDialog({
                     </IconButton>
                   </span>
                 </Tooltip>
-                <Tooltip title="Move down">
+                <Tooltip title={t("Move down")}>
                   <span>
                     <IconButton
                       ref={ref(id, "down")}
-                      aria-label={`Move down: ${label}`}
+                      aria-label={t("Move down: {name}", { name: label })}
                       onClick={() => move(id, i + 1, "down")}
                       disabled={i === order.length - 1 || busy}
                       sx={{ width: 44, height: 44 }}
@@ -241,7 +243,7 @@ export function ArrangeDialog({
                 </Tooltip>
                 <IconButton
                   ref={ref(id, "more")}
-                  aria-label={`More moves: ${label}`}
+                  aria-label={t("More moves: {name}", { name: label })}
                   aria-haspopup="menu"
                   onClick={(event) => setMenu({ anchor: event.currentTarget, id })}
                   disabled={busy || order.length < 3}
@@ -255,7 +257,7 @@ export function ArrangeDialog({
         </Box>
         {order.length > shown && (
           <Button variant="outlined" onClick={() => setShown((n) => n + ARRANGE_PAGE)} sx={{ minHeight: 44 }}>
-            Show more ({order.length - shown} more)
+            {tn(order.length - shown, "Show more ({n} more)", "Show more ({n} more)")}
           </Button>
         )}
         {footer}
@@ -269,7 +271,7 @@ export function ArrangeDialog({
           }}
           sx={{ minHeight: 44 }}
         >
-          Move to top
+          {t("Move to top")}
         </MenuItem>
         <MenuItem
           disabled={!menu || order.indexOf(menu.id) === order.length - 1}
@@ -279,7 +281,7 @@ export function ArrangeDialog({
           }}
           sx={{ minHeight: 44 }}
         >
-          Move to bottom
+          {t("Move to bottom")}
         </MenuItem>
       </Menu>
       {/* Moves are said out loud: the rows change places without the focus leaving the product. */}
@@ -290,12 +292,12 @@ export function ArrangeDialog({
     <ResponsiveDialog
       open={confirmDiscard}
       onClose={() => setConfirmDiscard(false)}
-      title="Discard the new order?"
+      title={t("Discard the new order?")}
       maxWidth="xs"
       actions={
         <>
           <Button color="inherit" onClick={() => setConfirmDiscard(false)}>
-            Keep arranging
+            {t("Keep arranging")}
           </Button>
           <Button
             variant="contained"
@@ -305,12 +307,12 @@ export function ArrangeDialog({
               onClose();
             }}
           >
-            Discard
+            {t("Discard")}
           </Button>
         </>
       }
     >
-      <Typography>The order you set here will be lost.</Typography>
+      <Typography>{t("The order you set here will be lost.")}</Typography>
     </ResponsiveDialog>
     </>
   );

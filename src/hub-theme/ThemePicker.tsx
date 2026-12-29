@@ -8,6 +8,7 @@ import { Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useHubTheme } from './HubThemeProvider';
 import { themeOptions } from './tokens';
+import { t, tr } from '../i18n/i18n';
 
 const Grid = styled('div')(({ theme }) => ({
   display: 'grid',
@@ -53,7 +54,7 @@ export function ThemePicker() {
   const { uiTheme, setUiTheme, config } = useHubTheme();
 
   return (
-    <Grid role="radiogroup" aria-label="Theme">
+    <Grid role="radiogroup" aria-label={t('Theme')}>
       {themeOptions(config.hub20).map((option) => {
         const active = uiTheme === option.id;
         return (
@@ -72,11 +73,11 @@ export function ThemePicker() {
             </Swatches>
             <div>
               <Typography sx={{ fontWeight: 700, fontSize: 14 }}>
-                {option.name}
+                {tr(option.name)}
               </Typography>
               {/* 14 px, not MUI's 12 px caption: DESIGN.md's minimum for text. */}
               <Typography variant="body2" color="text.secondary" sx={{ fontSize: 14, lineHeight: 1.4 }}>
-                {option.description}
+                {tr(option.description)}
               </Typography>
             </div>
           </Card>

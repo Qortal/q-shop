@@ -14,10 +14,11 @@ import type { CartLine } from "../money/order";
 import { formatPrice } from "../money/pricing";
 import { statusText } from "../theme/statusText";
 import { useShopDelivery } from "./useShopDelivery";
-import { useBuyerPlace } from "./buyerPlace";
+import { countryLabel, useBuyerPlace } from "./buyerPlace";
 import { freeDeliveryProgress } from "./freeDelivery";
 import { deliveryMoney } from "./model";
 import { cartKeyOf } from "../state/features/cartSlice";
+import { t } from "../i18n/i18n";
 
 /** What's in the buyer's cart for this shop, with the products the page has read (the shop page's bar). */
 export function useShopCartLines(owner: string, storeId: string): CartLine[] {
@@ -42,11 +43,15 @@ export function FreeDeliveryBar({ owner, storeId, lines, framed = false }: { own
   const steps = freeDeliveryProgress({ doc, lines, country: place.country, state: place.state, pricing });
   if (steps.length === 0) return null;
   // What's left in QORT too, when the shop prices delivery in a currency.
-  const inQort = (value: number) => (doc.currency !== "QORT" && pricing?.rates.QORT ? ` (about ${formatPrice(value / pricing.rates.QORT)} QORT)` : "");
+  const left = (value: number) => {
+    const amount = deliveryMoney(value, doc.currency);
+    return doc.currency !== "QORT" && pricing?.rates.QORT ? t("{amount} (about {qort} QORT)", { amount, qort: formatPrice(value / pricing.rates.QORT) }) : amount;
+  };
+  const country = countryLabel(place.country);
   return (
     <Box
       role="status"
-      aria-label="Free delivery"
+      aria-label={t("Free delivery")}
       sx={{
         display: "flex",
         flexDirection: "column",
@@ -55,13 +60,17 @@ export function FreeDeliveryBar({ owner, storeId, lines, framed = false }: { own
       }}
     >
       {steps.map((step, i) => {
-        const which = steps.length > 1 && step.profile ? ` (${step.profile})` : "";
+        const profile = steps.length > 1 ? step.profile : null;
         const offer = step.subtotal === 0 && lines.every((l) => !l.product || l.product.type === "digital");
         const text = step.reached
-          ? `Free delivery to ${place.country}${which}`
+          ? profile
+            ? t("Free delivery to {country} ({profile})", { country, profile })
+            : t("Free delivery to {country}", { country })
           : offer
-            ? `Free delivery to ${place.country} on orders from ${deliveryMoney(step.freeOver, step.currency)}`
-            : `Add ${deliveryMoney(step.left, step.currency)}${inQort(step.left)} more for free delivery to ${place.country}${which}`;
+            ? t("Free delivery to {country} on orders from {amount}", { country, amount: deliveryMoney(step.freeOver, step.currency) })
+            : profile
+              ? t("Add {amount} more for free delivery to {country} ({profile})", { amount: left(step.left), country, profile })
+              : t("Add {amount} more for free delivery to {country}", { amount: left(step.left), country });
         return (
           <Box key={`${step.profile ?? ""}-${i}`} sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
             <Box
@@ -82,7 +91,7 @@ export function FreeDeliveryBar({ owner, storeId, lines, framed = false }: { own
                 variant="determinate"
                 value={Math.min(100, (step.subtotal / step.freeOver) * 100)}
                 color={step.reached ? "success" : "primary"}
-                aria-label={step.reached ? "Free delivery reached" : `${Math.round(Math.min(100, (step.subtotal / step.freeOver) * 100))}% of the way to free delivery`}
+                aria-label={step.reached ? t("Free delivery reached") : t("{percent}% of the way to free delivery", { percent: Math.round(Math.min(100, (step.subtotal / step.freeOver) * 100)) })}
                 sx={{ height: 8, borderRadius: 999 }}
               />
             )}

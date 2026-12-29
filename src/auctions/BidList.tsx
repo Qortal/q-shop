@@ -6,6 +6,7 @@
  */
 import { Box, Typography } from "@mui/material";
 import { NameAvatar } from "../components/common/NameAvatar";
+import { t } from "../i18n/i18n";
 import { formatPrice } from "../money/pricing";
 import { agoText } from "./format";
 import type { Bid } from "./rules";
@@ -18,8 +19,7 @@ export function Bidder({ name, you = false, size = 24 }: { name: string; you?: b
     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, minWidth: 0, verticalAlign: "middle" }}>
       <NameAvatar name={name} size={size} />
       <Box component="span" sx={{ minWidth: 0, overflowWrap: "anywhere", fontWeight: you ? 700 : 600 }}>
-        {name}
-        {you && " (you)"}
+        {you ? t("{name} (you)", { name }) : name}
       </Box>
     </Box>
   );
@@ -42,7 +42,7 @@ export function BidList({
 }) {
   const newestFirst = [...bids].reverse();
   return (
-    <Box id={id} component="ol" aria-label="Bids, newest first" sx={{ m: 0, p: 0, listStyle: "none", display: "flex", flexDirection: "column" }}>
+    <Box id={id} component="ol" aria-label={t("Bids, newest first")} sx={{ m: 0, p: 0, listStyle: "none", display: "flex", flexDirection: "column" }}>
       {newestFirst.map((bid, i) => (
         <Box
           component="li"
@@ -57,7 +57,7 @@ export function BidList({
               {qort(bid.amount)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {pending.has(bid) ? "On its way to your node" : agoText(bid.created, now)}
+              {pending.has(bid) ? t("On its way to your node") : agoText(bid.created, now)}
             </Typography>
           </Box>
         </Box>

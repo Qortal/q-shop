@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 import type { OwnShopStatus } from "../state/features/globalSlice";
 import { RecreateShopDataDialog } from "./RecreateShopDataDialog";
+import { t } from "../i18n/i18n";
 
 /** Waits before each automatic retry, in ms. Tests shorten them. */
 export const productListRetryDelays = { ms: [2_000, 4_000, 8_000] };
@@ -37,13 +38,13 @@ export function ProductListStatus({ status, onReload }: { status: OwnShopStatus;
           severity="warning"
           action={
             <Button color="inherit" onClick={() => setCreateOpen(true)} sx={{ minHeight: 44, whiteSpace: "nowrap" }}>
-              Create product list
+              {t("Create product list")}
             </Button>
           }
           sx={{ alignItems: "center", flexWrap: "wrap" }}
         >
-          <Typography sx={{ fontWeight: 700 }}>Your shop has no product list on QDN yet</Typography>
-          <Typography variant="body2">Products can&apos;t be added or shown until it has one.</Typography>
+          <Typography sx={{ fontWeight: 700 }}>{t("Your shop has no product list on QDN yet")}</Typography>
+          <Typography variant="body2">{t("Products can't be added or shown until it has one.")}</Typography>
         </Alert>
         {createOpen && <RecreateShopDataDialog open={createOpen} mode="missing" onClose={() => setCreateOpen(false)} />}
       </>
@@ -55,7 +56,7 @@ export function ProductListStatus({ status, onReload }: { status: OwnShopStatus;
       return (
         <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1.5, p: 2, border: 1, borderColor: "divider", borderRadius: 1 }}>
           <CircularProgress size={20} />
-          <Typography>{tries > 0 || status === "unavailable" ? "Fetching your product list from peers…" : "Loading your product list…"}</Typography>
+          <Typography>{tries > 0 || status === "unavailable" ? t("Fetching your product list from peers…") : t("Loading your product list…")}</Typography>
         </Box>
       );
     }
@@ -64,13 +65,13 @@ export function ProductListStatus({ status, onReload }: { status: OwnShopStatus;
         severity="info"
         action={
           <Button color="inherit" onClick={onReload} sx={{ minHeight: 44 }}>
-            Retry
+            {t("Retry")}
           </Button>
         }
         sx={{ alignItems: "center" }}
       >
-        <Typography sx={{ fontWeight: 700 }}>Your product list isn&apos;t on your node yet</Typography>
-        <Typography variant="body2">It is on QDN; your node is still fetching it from peers. Try again in a minute.</Typography>
+        <Typography sx={{ fontWeight: 700 }}>{t("Your product list isn't on your node yet")}</Typography>
+        <Typography variant="body2">{t("It is on QDN; your node is still fetching it from peers. Try again in a minute.")}</Typography>
       </Alert>
     );
   }
@@ -81,12 +82,12 @@ export function ProductListStatus({ status, onReload }: { status: OwnShopStatus;
         severity="warning"
         action={
           <Button color="inherit" onClick={onReload} sx={{ minHeight: 44 }}>
-            Retry
+            {t("Retry")}
           </Button>
         }
         sx={{ alignItems: "center" }}
       >
-        Couldn&apos;t load your shop from your node.
+        {t("Couldn't load your shop from your node.")}
       </Alert>
     );
   }

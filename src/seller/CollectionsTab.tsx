@@ -39,6 +39,8 @@ import { FormError } from "./FormError";
 import { usePublishAsk, type PublishAsk } from "./usePendingChanges";
 import { useCollections } from "./useCollections";
 import { visuallyHiddenSx } from "../pages/Store/a11y";
+import { t, tn } from "../i18n/i18n";
+import { num } from "../i18n/format";
 
 /** Products a buyer can see: listed, not retired. */
 function isShown(row: SellerRow | undefined): boolean {
@@ -82,11 +84,11 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
   usePublishAsk(publishAsk, ready && c.status === "ready" && !c.busy, () => void publish());
 
   if (!ready && !loading) {
-    return <EmptyState title="Your collections show here once your product list loads" description="See the note above." />;
+    return <EmptyState title={t("Your collections show here once your product list loads")} description={t("See the note above.")} />;
   }
   if (!ready || c.status === "loading") {
     return (
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }} aria-busy="true" aria-label="Loading collections">
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }} aria-busy="true" aria-label={t("Loading collections")}>
         {Array.from({ length: 3 }, (_, i) => (
           <Skeleton key={i} variant="rounded" height={80} />
         ))}
@@ -96,9 +98,9 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
   if (c.status === "unavailable") {
     return (
       <EmptyState
-        title="Couldn't load your collections from your node"
-        description="They may still be on their way from peers. Nothing can be changed until they load."
-        actionLabel="Retry"
+        title={t("Couldn't load your collections from your node")}
+        description={t("They may still be on their way from peers. Nothing can be changed until they load.")}
+        actionLabel={t("Retry")}
         onAction={c.reload}
       />
     );
@@ -116,7 +118,7 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
   const move = (col: ShopCollection, at: number, by: -1 | 1) => {
     c.move(col.id, by);
     const to = at + by + 1;
-    setAnnouncement(`${col.title} moved to ${to} of ${c.collections.length}.`);
+    setAnnouncement(t("{name} moved to {place} of {total}.", { name: col.title, place: num(to), total: num(c.collections.length) }));
     setFocusAfter({ id: col.id, control: by === -1 ? "up" : "down" });
   };
   const remove = (col: ShopCollection, at: number) => {
@@ -129,8 +131,8 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
       {pending && (
-        <Paper variant="outlined" component="section" aria-label="Changes to publish" sx={{ p: 2, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, borderColor: "info.main" }}>
-          <Typography sx={{ flex: "1 1 240px", minWidth: 0 }}>Your shop doesn&apos;t show its collections yet. Publish them to show them.</Typography>
+        <Paper variant="outlined" component="section" aria-label={t("Changes to publish")} sx={{ p: 2, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.5, borderColor: "info.main" }}>
+          <Typography sx={{ flex: "1 1 240px", minWidth: 0 }}>{t("Your shop doesn't show its collections yet. Publish them to show them.")}</Typography>
           <Button
             variant="contained"
             onClick={() => void publish()}
@@ -138,7 +140,7 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
             startIcon={c.preparing ? <CircularProgress size={18} color="inherit" /> : undefined}
             sx={{ minHeight: 44 }}
           >
-            Publish
+            {t("Publish")}
           </Button>
         </Paper>
       )}
@@ -149,7 +151,7 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
           {/* The list's heading (its rows are h3), styled as the count it is. */}
           <Typography component="h2" sx={{ flex: 1, minWidth: 0, color: "text.secondary", fontSize: "inherit", fontWeight: 400 }}>
-            {c.collections.length === 1 ? "1 collection" : `${c.collections.length} collections`}
+            {tn(c.collections.length, "{n} collection", "{n} collections")}
           </Typography>
           <Button
             variant="contained"
@@ -158,26 +160,26 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
             disabled={full || locked}
             sx={{ minHeight: 44 }}
           >
-            New collection
+            {t("New collection")}
           </Button>
         </Box>
       )}
       {full && (
         <Typography variant="body2" color="text.secondary">
-          A shop can have up to {MAX_COLLECTIONS} collections. Remove one to add another.
+          {t("A shop can have up to {max} collections. Remove one to add another.", { max: MAX_COLLECTIONS })}
         </Typography>
       )}
 
       {c.collections.length === 0 ? (
         <EmptyState
           icon={<CollectionsBookmarkOutlinedIcon />}
-          title="Group your products into collections"
-          description="Give a group of products a title, and a picture and a description if you like. It shows as a card at the top of your shop: buyers tap it to see its products."
-          actionLabel="New collection"
+          title={t("Group your products into collections")}
+          description={t("Give a group of products a title, and a picture and a description if you like. It shows as a card at the top of your shop: buyers tap it to see its products.")}
+          actionLabel={t("New collection")}
           onAction={() => setEditing({ key: Date.now(), collection: null })}
         />
       ) : (
-        <Box component="ul" aria-label="Collections" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+        <Box component="ul" aria-label={t("Collections")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
           {c.collections.map((col, i) => {
             const n = shownCount(col);
             return (
@@ -221,8 +223,8 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
                     {col.title}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {n === 1 ? "1 product" : `${n} products`}
-                    {n === 0 ? " · buyers don't see it until it has some" : ""}
+                    {tn(n, "{n} product", "{n} products")}
+                    {n === 0 ? ` · ${t("buyers don't see it until it has some")}` : ""}
                   </Typography>
                   {col.description && (
                     <Typography
@@ -235,11 +237,11 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
                   )}
                 </Box>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, ml: "auto" }}>
-                  <Tooltip title="Move up">
+                  <Tooltip title={t("Move up")}>
                     <span>
                       <IconButton
                         ref={ref(col.id, "up")}
-                        aria-label={`Move up: ${col.title}`}
+                        aria-label={t("Move up: {name}", { name: col.title })}
                         onClick={() => move(col, i, -1)}
                         disabled={i === 0 || locked}
                         sx={{ width: 44, height: 44 }}
@@ -248,11 +250,11 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
                       </IconButton>
                     </span>
                   </Tooltip>
-                  <Tooltip title="Move down">
+                  <Tooltip title={t("Move down")}>
                     <span>
                       <IconButton
                         ref={ref(col.id, "down")}
-                        aria-label={`Move down: ${col.title}`}
+                        aria-label={t("Move down: {name}", { name: col.title })}
                         onClick={() => move(col, i, 1)}
                         disabled={i === c.collections.length - 1 || locked}
                         sx={{ width: 44, height: 44 }}
@@ -267,16 +269,16 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
                     startIcon={<EditOutlinedIcon />}
                     onClick={() => setEditing({ key: Date.now(), collection: col })}
                     disabled={locked}
-                    aria-label={`Edit: ${col.title}`}
+                    aria-label={t("Edit: {name}", { name: col.title })}
                     sx={{ minHeight: 44 }}
                   >
-                    Edit
+                    {t("Edit")}
                   </Button>
-                  <Tooltip title="Remove">
+                  <Tooltip title={t("Remove")}>
                     <span>
                       <IconButton
                         ref={ref(col.id, "remove")}
-                        aria-label={`Remove: ${col.title}`}
+                        aria-label={t("Remove: {name}", { name: col.title })}
                         onClick={() => remove(col, i)}
                         disabled={locked}
                         sx={{ width: 44, height: 44 }}
@@ -301,7 +303,7 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
         open={!!removed}
         onClose={(_e, reason) => reason !== "clickaway" && setRemoved(null)}
         autoHideDuration={8000}
-        message={removed ? `${removed.collection.title} removed. Publish to remove it from your shop.` : ""}
+        message={removed ? t("{name} removed. Publish to remove it from your shop.", { name: removed.collection.title }) : ""}
         sx={{ bottom: { xs: `${bottomChrome + 16}px` } }}
         action={
           <Button
@@ -315,7 +317,7 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
             }}
             sx={{ minHeight: 44 }}
           >
-            Undo
+            {t("Undo")}
           </Button>
         }
       />
@@ -341,7 +343,7 @@ export function CollectionsTab({ ready, loading = false, publishAsk = null }: { 
           publicKey={publicKey}
           order="given"
           what="collections"
-          settledNote="Your shop shows your collections once they're published. Your changes stay here until then."
+          settledNote={t("Your shop shows your collections once they're published. Your changes stay here until then.")}
           onDone={() => {
             c.done();
             setPublishing(false);

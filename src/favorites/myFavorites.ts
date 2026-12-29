@@ -12,6 +12,7 @@ import { PENDING_FAVORITES_STORAGE_KEY } from "../constants/plus";
 import { errorMessage, isHubDecline, isHubTimeout } from "../qdn/hubErrors";
 import { invalidateQdnSearches, searchQdnAll } from "../qdn/search";
 import { FAV_BASE, buildFavoritePublish, buildUnfavoritePublish, favoriteOfRow, type Favorite } from "./model";
+import { t } from "../i18n/i18n";
 
 export const PENDING_MS = 30 * 60_000;
 export const FAVORITE_PUBLISH_TIMEOUT_MS = 5 * 60_000;
@@ -123,9 +124,9 @@ export async function setFavorite(
   name: string,
   fav: Favorite,
   on: boolean,
-  send: (request: Record<string, unknown>, timeout: number) => Promise<unknown> = (r, t) => qortalRequestWithTimeout(r as never, t)
+  send: (request: Record<string, unknown>, timeout: number) => Promise<unknown> = (r, timeout) => qortalRequestWithTimeout(r as never, timeout)
 ): Promise<FavoriteResult> {
-  if (!name) return { kind: "failed", message: "Sign in with your Qortal name to keep favourites." };
+  if (!name) return { kind: "failed", message: t("Sign in with your Qortal name to keep favourites.") };
   if (state.name !== name) state = { name, status: "idle", saved: new Map(), pending: readPending(name) };
   const before = state.pending.get(fav.identifier);
   state.pending.set(fav.identifier, { on, fav, at: clock() });
@@ -144,7 +145,7 @@ export async function setFavorite(
     if (isHubTimeout(error)) return { kind: "unknown" };
     putBack();
     if (isHubDecline(error)) return { kind: "declined" };
-    return { kind: "failed", message: errorMessage(error, "Couldn't save the favourite. Try again.") };
+    return { kind: "failed", message: errorMessage(error, t("Couldn't save the favourite. Try again.")) };
   }
   // The counts and lists read again next time.
   invalidateQdnSearches((url) => url.includes(`identifier=${FAV_BASE}`));

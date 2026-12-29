@@ -16,6 +16,8 @@ import { NameAvatar } from "../../../components/common/NameAvatar";
 import { useFetchStoreReviews } from "../../../hooks/useFetchStoreReviews";
 import { RetryCancelled, withPeerRetries } from "../peerRetry";
 import type { ShopReview } from "../reviewsData";
+import { t } from "../../../i18n/i18n";
+import { formatDate } from "../../../i18n/format";
 
 /** The metadata copies are cut at 60 and 150 characters; near those, there may be more. */
 export function mayBeCut(review: Pick<ShopReview, "title" | "description">): boolean {
@@ -23,8 +25,8 @@ export function mayBeCut(review: Pick<ShopReview, "title" | "description">): boo
 }
 
 export function formatReviewDate(time: number | undefined): string {
-  if (!time) return "";
-  return new Date(time).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  if (!time || Number.isNaN(new Date(time).getTime())) return "";
+  return formatDate(time, { year: "numeric", month: "short", day: "numeric" });
 }
 
 type FullState = "idle" | "loading" | "fetching" | "failed";
@@ -83,7 +85,7 @@ export function StoreReviewCard({ review, orderedHere }: { review: ShopReview; o
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
         <NameAvatar name={review.name} size={32} />
         <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{review.name}</Typography>
-        {orderedHere && <Chip size="small" variant="outlined" icon={<ShoppingBagOutlinedIcon />} label="Ordered here" />}
+        {orderedHere && <Chip size="small" variant="outlined" icon={<ShoppingBagOutlinedIcon />} label={t("Ordered here")} />}
       </Box>
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, mt: 1 }}>
         <Rating value={review.rating} precision={0.5} readOnly size="small" />
@@ -113,11 +115,11 @@ export function StoreReviewCard({ review, orderedHere }: { review: ShopReview; o
             aria-disabled={state === "loading" || state === "fetching" || undefined}
             sx={{ minHeight: 44, ml: -1 }}
           >
-            {state === "loading" ? "Loading…" : state === "fetching" ? "Fetching from peers…" : "Read more"}
+            {state === "loading" ? t("Loading…") : state === "fetching" ? t("Fetching from peers…") : t("Read more")}
           </Button>
           {state === "failed" && (
             <Typography variant="body2" color="text.secondary" role="status">
-              Not available on your node right now.
+              {t("Not available on your node right now.")}
             </Typography>
           )}
         </Box>

@@ -55,7 +55,8 @@ import { lazyWithRetry } from "../../utils/lazyWithRetry";
 import { namedAfterOwner } from "../../shop/owner";
 import { chooseLanguage, hostLanguage, useChosenLanguage, useLanguageMissing } from "../../i18n/language";
 import { APP_LANGUAGES } from "../../i18n/languages";
-import { t } from "../../i18n/i18n";
+import { t, tc, tn } from "../../i18n/i18n";
+import { T } from "../../i18n/T";
 
 /** The coins a buyer can prefer, in the order the shops offer them. */
 export const PREFERRED_COINS: CoinTicker[] = ["QORT", "ARRR"];
@@ -126,6 +127,16 @@ export function shortAddress(address: string): string {
   return address.length > 14 ? `${address.slice(0, 6)}…${address.slice(-6)}` : address;
 }
 
+/** What Restore brought back, as a whole sentence. */
+function restoredText(theme: boolean, coin: boolean, view: boolean): string {
+  if (theme && coin && view) return t("Restored your theme, preferred coin and product view from QDN.");
+  if (theme && coin) return t("Restored your theme and preferred coin from QDN.");
+  if (theme && view) return t("Restored your theme and product view from QDN.");
+  if (coin && view) return t("Restored your preferred coin and product view from QDN.");
+  if (theme) return t("Restored your theme from QDN.");
+  return coin ? t("Restored your preferred coin from QDN.") : t("Restored your product view from QDN.");
+}
+
 export function SettingsPage() {
   const dispatch = useDispatch();
   const phone = usePhoneLayout();
@@ -166,14 +177,14 @@ export function SettingsPage() {
   const names = (user?.names ?? []).map((n) => n.name).filter(Boolean);
   const closeSwitcher = () => setSwitcherOpen(false);
 
-  const copy = async (text: string, what: string) => {
+  const copy = async (text: string, copied: string) => {
     if (await copyText(text)) {
       setCopyFailed(null);
-      dispatch(setNotification({ msg: `${what} copied`, alertType: "success" }));
+      dispatch(setNotification({ msg: copied, alertType: "success" }));
     } else {
       // Show the whole text, selectable, for a manual copy (the links are shown whole already).
       setCopyFailed(text);
-      dispatch(setNotification({ msg: "Couldn't copy here. Select the text and copy it yourself.", alertType: "info" }));
+      dispatch(setNotification({ msg: t("Couldn't copy here. Select the text and copy it yourself."), alertType: "info" }));
     }
   };
 
@@ -182,15 +193,15 @@ export function SettingsPage() {
     setSyncBusy("save");
     try {
       await publishSettingsToQdn(name, collectSettingsSnapshot(uiTheme, preferredCoin, productView, showNames));
-      setSyncNote(`Saved to QDN under ${name}.`);
-      dispatch(setNotification({ msg: "Settings saved to QDN", alertType: "success" }));
+      setSyncNote(t("Saved to QDN under {name}.", { name }));
+      dispatch(setNotification({ msg: t("Settings saved to QDN"), alertType: "success" }));
     } catch (error) {
-      if (isHubDecline(error)) setSyncNote("Save cancelled in Hub.");
+      if (isHubDecline(error)) setSyncNote(t("Save cancelled in Hub."));
       else if (isHubTimeout(error))
-        setSyncNote("Hub didn't answer in time. If you confirmed the save, it will show up on QDN in a few minutes.");
+        setSyncNote(t("Hub didn't answer in time. If you confirmed the save, it will show up on QDN in a few minutes."));
       else {
-        setSyncNote("The save failed; try again in a moment.");
-        dispatch(setNotification({ msg: "Could not save settings to QDN", alertType: "error" }));
+        setSyncNote(t("The save failed; try again in a moment."));
+        dispatch(setNotification({ msg: t("Could not save settings to QDN"), alertType: "error" }));
       }
     } finally {
       setSyncBusy(null);
@@ -203,30 +214,28 @@ export function SettingsPage() {
     try {
       const result = await fetchSettingsFromQdn(name);
       if (result.kind === "none") {
-        setSyncNote(`No settings saved on QDN for ${name} yet.`);
+        setSyncNote(t("No settings saved on QDN for {name} yet.", { name }));
         return;
       }
       if (result.kind === "not-local") {
-        setSyncNote("Your saved settings haven't reached this node yet. Try Restore again in a minute.");
+        setSyncNote(t("Your saved settings haven't reached this node yet. Try Restore again in a minute."));
         return;
       }
       if (result.kind === "error") {
-        setSyncNote("Couldn't reach your node. Try again in a moment.");
+        setSyncNote(t("Couldn't reach your node. Try again in a moment."));
         return;
       }
       const { theme, preferredCoin: coin, productView: view, showNames: names } = result.snapshot;
       if (!theme && !coin && !view) {
-        setSyncNote("The saved settings are from a newer version; nothing here changed.");
+        setSyncNote(t("The saved settings are from a newer version; nothing here changed."));
         return;
       }
       if (theme) setUiTheme(theme);
       if (coin) dispatch(setPreferredCoin(coin));
       if (view) setProductView(view);
       if (typeof names === "boolean") setShowNames(names);
-      const restored = [theme && "theme", coin && "preferred coin", view && "product view"].filter(Boolean) as string[];
-      const list = restored.length > 1 ? `${restored.slice(0, -1).join(", ")} and ${restored.at(-1)}` : restored[0];
-      setSyncNote(`Restored your ${list} from QDN.`);
-      dispatch(setNotification({ msg: "Settings restored from QDN", alertType: "success" }));
+      setSyncNote(restoredText(!!theme, !!coin, !!view));
+      dispatch(setNotification({ msg: t("Settings restored from QDN"), alertType: "success" }));
     } finally {
       setSyncBusy(null);
     }
@@ -257,9 +266,9 @@ export function SettingsPage() {
 
   return (
     <Page width="form">
-      <PageHeader title="Settings" />
+      <PageHeader title={t("Settings")} />
 
-      <Section title="Account">
+      <Section title={t("Account")}>
         {name ? (
           <Row>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0, flex: "1 1 240px" }}>
@@ -267,29 +276,29 @@ export function SettingsPage() {
               <Box sx={{ minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 700, overflowWrap: "anywhere" }}>{name}</Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: 14 }}>
-                  The name you shop and sell as
+                  {t("The name you shop and sell as")}
                 </Typography>
               </Box>
             </Box>
             {names.length > 1 && (
               <Buttons>
                 <Button variant="outlined" aria-haspopup="dialog" onClick={() => setSwitcherOpen(true)}>
-                  Switch name
+                  {t("Switch name")}
                 </Button>
               </Buttons>
             )}
           </Row>
         ) : (
           <Row>
-            <RowLabel title={user ? "No Qortal name" : "Not signed in"}>
+            <RowLabel title={user ? t("No Qortal name") : t("Not signed in")}>
               {user
-                ? "You are signed in without a Qortal name. Register one in Hub to buy or sell."
-                : "Sign in with Qortal to buy, sell and see your orders. You can browse shops without signing in."}
+                ? t("You are signed in without a Qortal name. Register one in Hub to buy or sell.")
+                : t("Sign in with Qortal to buy, sell and see your orders. You can browse shops without signing in.")}
             </RowLabel>
             {!user && (
               <Buttons>
                 <Button variant="contained" onClick={signIn} disabled={authenticating}>
-                  {authenticating ? "Signing in…" : "Sign in"}
+                  {authenticating ? t("Signing in…") : t("Sign in")}
                 </Button>
               </Buttons>
             )}
@@ -297,7 +306,7 @@ export function SettingsPage() {
         )}
         {user?.address && (
           <Row>
-            <RowLabel title="Address" />
+            <RowLabel title={t("Address")} />
             <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0 }}>
               <Typography
                 component="span"
@@ -306,10 +315,10 @@ export function SettingsPage() {
               >
                 {copyFailed === user.address ? user.address : shortAddress(user.address)}
               </Typography>
-              <Tooltip title="Copy address">
+              <Tooltip title={t("Copy address")}>
                 <IconButton
-                  aria-label="Copy address"
-                  onClick={() => copy(user.address, "Address")}
+                  aria-label={t("Copy address")}
+                  onClick={() => copy(user.address, t("Address copied"))}
                   sx={{ minWidth: 44, minHeight: 44 }}
                 >
                   <ContentCopyOutlinedIcon fontSize="small" />
@@ -320,21 +329,20 @@ export function SettingsPage() {
         )}
       </Section>
       {phone ? (
-        <BottomSheet open={switcherOpen} onClose={closeSwitcher} title="Switch name">
+        <BottomSheet open={switcherOpen} onClose={closeSwitcher} title={t("Switch name")}>
           {switcher}
         </BottomSheet>
       ) : (
         <Dialog open={switcherOpen} onClose={closeSwitcher} maxWidth="xs" fullWidth aria-labelledby="switch-name-title">
-          <DialogTitle id="switch-name-title">Switch name</DialogTitle>
+          <DialogTitle id="switch-name-title">{t("Switch name")}</DialogTitle>
           <Box sx={{ pb: 1 }}>{switcher}</Box>
         </Dialog>
       )}
 
-      <Section title="Appearance">
+      <Section title={t("Appearance")}>
         <Box sx={{ py: 1.5 }}>
-          <RowLabel title="Theme">
-            Hub 3.0 and Q-Shop Classic follow Hub&apos;s light or dark mode; Black and White keep their own. Saved on this
-            device.
+          <RowLabel title={t("Theme")}>
+            {t("Hub 3.0 and Q-Shop Classic follow Hub's light or dark mode; Black and White keep their own. Saved on this device.")}
           </RowLabel>
           <ThemePicker />
         </Box>
@@ -363,37 +371,36 @@ export function SettingsPage() {
           </TextField>
         </Row>
         <Row>
-          <RowLabel title="Product lists" id={`${viewFieldId}-title`}>
-            Shop pages and Products as a grid of pictures, or a list with more of each product. Automatic shows a list on phones
-            and a grid elsewhere.
+          <RowLabel title={t("Product lists")} id={`${viewFieldId}-title`}>
+            {t("Shop pages and Products as a grid of pictures, or a list with more of each product. Automatic shows a list on phones and a grid elsewhere.")}
           </RowLabel>
           <TextField
             select
             size="small"
             id={viewFieldId}
-            label="Show as"
+            label={t("Show as")}
             value={productView}
             onChange={(event) => isProductView(event.target.value) && setProductView(event.target.value)}
             slotProps={{ select: { MenuProps: selectMenuProps } }}
             sx={{ minWidth: 200 }}
           >
-            <MenuItem value="auto">Automatic</MenuItem>
-            <MenuItem value="grid">Grid</MenuItem>
-            <MenuItem value="list">List</MenuItem>
+            <MenuItem value="auto">{t("Automatic")}</MenuItem>
+            <MenuItem value="grid">{t("Grid")}</MenuItem>
+            <MenuItem value="list">{tc("noun", "List")}</MenuItem>
           </TextField>
         </Row>
       </Section>
 
-      <Section title="Shopping">
+      <Section title={t("Shopping")}>
         <Row>
-          <RowLabel title="Preferred coin" id={`${coinFieldId}-title`}>
-            Prices on shop pages show, and you pay, in this coin when the shop accepts it; otherwise in QORT.
+          <RowLabel title={t("Preferred coin")} id={`${coinFieldId}-title`}>
+            {t("Prices on shop pages show, and you pay, in this coin when the shop accepts it; otherwise in QORT.")}
           </RowLabel>
           <TextField
             select
             size="small"
             id={coinFieldId}
-            label="Coin"
+            label={t("Coin")}
             value={preferredCoin}
             onChange={(event) => dispatch(setPreferredCoin(event.target.value))}
             slotProps={{ select: { MenuProps: selectMenuProps } }}
@@ -407,8 +414,8 @@ export function SettingsPage() {
           </TextField>
         </Row>
         <Row>
-          <RowLabel title="Names for sale" id={`${namesFieldId}-title`}>
-            The Names tab, where Qortal names are bought, sold and auctioned. Off hides it.
+          <RowLabel title={t("Names for sale")} id={`${namesFieldId}-title`}>
+            {t("The Names tab, where Qortal names are bought, sold and auctioned. Off hides it.")}
           </RowLabel>
           <Switch
             checked={showNames}
@@ -417,8 +424,8 @@ export function SettingsPage() {
           />
         </Row>
         <Row>
-          <RowLabel title="Balance in the header" id={`${balanceFieldId}-title`}>
-            Your QORT beside the cart, with ARRR and the Q-Assets shops take a tap away. Off hides it (on this device), say while sharing your screen.
+          <RowLabel title={t("Balance in the header")} id={`${balanceFieldId}-title`}>
+            {t("Your QORT beside the cart, with ARRR and the Q-Assets shops take a tap away. Off hides it (on this device), say while sharing your screen.")}
           </RowLabel>
           <Switch
             checked={showBalance}
@@ -427,8 +434,8 @@ export function SettingsPage() {
           />
         </Row>
         <Row>
-          <RowLabel title="Open your own shop" id={`${sellBannerFieldId}-title`}>
-            &ldquo;Have something to sell?&rdquo; at the top of Shops, while your name has no shop. Its X turns it off (on this device).
+          <RowLabel title={t("Open your own shop")} id={`${sellBannerFieldId}-title`}>
+            {t("“Have something to sell?” at the top of Shops, while your name has no shop. Its X turns it off (on this device).")}
           </RowLabel>
           <Switch
             checked={showSellBanner}
@@ -437,18 +444,20 @@ export function SettingsPage() {
           />
         </Row>
         <Row>
-          <RowLabel title="Country for delivery prices">
-            {buyerPlace
-              ? `${placeLabel(buyerPlace)}${pickedPlace ? "" : " (your saved address's)"}: product pages and your cart show what delivery costs there. Kept in this browser only.`
-              : "Choose it to see what delivery costs on product pages and in your cart, before checkout."}
+          <RowLabel title={t("Country for delivery prices")}>
+            {!buyerPlace
+              ? t("Choose it to see what delivery costs on product pages and in your cart, before checkout.")
+              : pickedPlace
+                ? t("{place}: product pages and your cart show what delivery costs there. Kept in this browser only.", { place: placeLabel(buyerPlace) })
+                : t("{place} (your saved address's): product pages and your cart show what delivery costs there. Kept in this browser only.", { place: placeLabel(buyerPlace) })}
           </RowLabel>
           <Buttons>
             <Button variant="outlined" onClick={() => setPickingPlace(true)}>
-              {buyerPlace ? "Change" : "Choose country"}
+              {buyerPlace ? t("Change") : t("Choose country")}
             </Button>
             {pickedPlace && (
               <Button variant="outlined" onClick={() => setBuyerPlace(null)}>
-                Forget it
+                {t("Forget it")}
               </Button>
             )}
           </Buttons>
@@ -460,9 +469,11 @@ export function SettingsPage() {
         )}
         {savedAddress && (
           <Row>
-            <RowLabel title="Saved delivery address">
-              {[savedAddress.streetAddress, savedAddress.city, savedAddress.country].filter(Boolean).join(", ")}: kept in this browser for {user?.name}&apos;s next
-              checkout (other Q-Apps in this Hub can read it).
+            <RowLabel title={t("Saved delivery address")}>
+              {t("{address}: kept in this browser for {name}'s next checkout (other Q-Apps in this Hub can read it).", {
+                address: [savedAddress.streetAddress, savedAddress.city, savedAddress.country].filter(Boolean).join(", "),
+                name,
+              })}
             </RowLabel>
             <Buttons>
               <Button
@@ -473,13 +484,13 @@ export function SettingsPage() {
                   setForgotFor(user.name);
                 }}
               >
-                Forget it
+                {t("Forget it")}
               </Button>
             </Buttons>
           </Row>
         )}
         <Row>
-          <RowLabel title="Blocked names">The block list Q-Shop shares with Q-Blog.</RowLabel>
+          <RowLabel title={t("Blocked names")}>{t("The block list Q-Shop shares with Q-Blog.")}</RowLabel>
           <Buttons>
             <Button
               variant="outlined"
@@ -487,29 +498,32 @@ export function SettingsPage() {
               onClick={() => setBlockedOpen(true)}
               disabled={!user}
             >
-              Manage
+              {t("Manage")}
             </Button>
           </Buttons>
         </Row>
         {hiddenShops.length > 0 && (
           // Shops hidden from the lists on this device (discovery/hiddenShops.ts).
           <Row>
-            <RowLabel title="Hidden shops">
-              {hiddenShops.length === 1 ? "1 shop isn't" : `${hiddenShops.length} shops aren't`} listed in Shops or Products on this device.
+            <RowLabel title={t("Hidden shops")}>
+              {tn(hiddenShops.length, "{n} shop isn't listed in Shops or Products on this device.", "{n} shops aren't listed in Shops or Products on this device.")}
             </RowLabel>
-            <Box component="ul" aria-label="Hidden shops" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1, width: "100%" }}>
+            <Box component="ul" aria-label={t("Hidden shops")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1, width: "100%" }}>
               {hiddenShops.map((shop) => (
                 <Box component="li" key={`${shop.owner}\n${shop.shortStoreId}`} sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
                   <Typography sx={{ flex: "1 1 160px", minWidth: 0, overflowWrap: "anywhere" }}>
-                    {shop.title || shop.shortStoreId}
-                    {!namedAfterOwner(shop.title, shop.owner) && (
-                      <Box component="span" sx={{ color: "text.secondary" }}>
-                        {` by ${shop.owner}`}
-                      </Box>
+                    {namedAfterOwner(shop.title, shop.owner) ? (
+                      shop.title || shop.shortStoreId
+                    ) : (
+                      <T
+                        text="{shop} <by>by {owner}</by>"
+                        tags={{ by: (x) => <Box component="span" sx={{ color: "text.secondary" }}>{x}</Box> }}
+                        vars={{ shop: shop.title || shop.shortStoreId, owner: shop.owner }}
+                      />
                     )}
                   </Typography>
-                  <Button variant="outlined" onClick={() => showShop(shop.owner, shop.shortStoreId)} aria-label={`Show again: ${shop.title || shop.shortStoreId}`} sx={{ minHeight: 44 }}>
-                    Show again
+                  <Button variant="outlined" onClick={() => showShop(shop.owner, shop.shortStoreId)} aria-label={t("Show again: {shop}", { shop: shop.title || shop.shortStoreId })} sx={{ minHeight: 44 }}>
+                    {t("Show again")}
                   </Button>
                 </Box>
               ))}
@@ -518,11 +532,10 @@ export function SettingsPage() {
         )}
       </Section>
 
-      <Section title="Sync">
+      <Section title={t("Sync")}>
         <Row>
-          <RowLabel title="Settings on QDN">
-            Save your theme, preferred coin and product view under your name, so another device can restore them. Saving publishes a
-            small document: Hub asks you to confirm, and the usual fee applies.
+          <RowLabel title={t("Settings on QDN")}>
+            {t("Save your theme, preferred coin and product view under your name, so another device can restore them. Saving publishes a small document: Hub asks you to confirm, and the usual fee applies.")}
           </RowLabel>
           <Buttons>
             <Button
@@ -531,7 +544,7 @@ export function SettingsPage() {
               onClick={restoreFromQdn}
               disabled={!name || syncBusy !== null}
             >
-              {syncBusy === "restore" ? "Restoring…" : "Restore"}
+              {syncBusy === "restore" ? t("Restoring…") : t("Restore")}
             </Button>
             <Button
               variant="contained"
@@ -539,7 +552,7 @@ export function SettingsPage() {
               onClick={saveToQdn}
               disabled={!name || syncBusy !== null}
             >
-              {syncBusy === "save" ? "Saving…" : "Save to QDN"}
+              {syncBusy === "save" ? t("Saving…") : t("Save to QDN")}
             </Button>
           </Buttons>
         </Row>
@@ -549,61 +562,60 @@ export function SettingsPage() {
         </Typography>
       </Section>
 
-      <Section title="About">
+      <Section title={t("About")}>
         <Row>
           <RowLabel title={`${APP_NAME} ${APP_VERSION}`}>
-            Qortal&apos;s marketplace Q-App. Version 2 was built as Q-Shop+ by Simon James; it reads and writes the same
-            shops, products, orders and reviews as earlier versions.
+            {t("Qortal's marketplace Q-App. Version 2 was built as Q-Shop+ by Simon James; it reads and writes the same shops, products, orders and reviews as earlier versions.")}
           </RowLabel>
           <Buttons>
             <Button variant="outlined" startIcon={<HistoryOutlinedIcon />} onClick={() => setChangelogOpen(true)}>
-              What&apos;s new
+              {t("What's new")}
             </Button>
           </Buttons>
         </Row>
         <Row>
-          <RowLabel title="Walkthrough">A few steps through what {APP_NAME} does, and how selling works.</RowLabel>
+          <RowLabel title={t("Walkthrough")}>{t("A few steps through what {app} does, and how selling works.", { app: APP_NAME })}</RowLabel>
           <Buttons>
             <Button variant="outlined" onClick={() => openWalkthrough("welcome")}>
-              Show the walkthrough
+              {t("Show the walkthrough")}
             </Button>
             <Button variant="outlined" onClick={() => openWalkthrough("seller")}>
-              Seller guide
+              {t("Seller guide")}
             </Button>
           </Buttons>
         </Row>
         <Row>
-          <RowLabel title="Help">Paying, delivery, what to do when something goes wrong, and selling, in short answers.</RowLabel>
+          <RowLabel title={t("Help")}>{t("Paying, delivery, what to do when something goes wrong, and selling, in short answers.")}</RowLabel>
           <Buttons>
             <Button variant="outlined" onClick={() => setHelpOpen(true)}>
-              Help
+              {t("Help")}
             </Button>
           </Buttons>
         </Row>
         {ORIGINAL_APP_LINK && (
           <Row>
-            <RowLabel title={`The original ${ORIGINAL_APP_NAME}`}>Opens in a new Hub tab.</RowLabel>
+            <RowLabel title={t("The original {app}", { app: ORIGINAL_APP_NAME })}>{t("Opens in a new Hub tab.")}</RowLabel>
             <Buttons>
               <Button variant="outlined" component="a" href={ORIGINAL_APP_LINK} startIcon={<OpenInNewOutlinedIcon />}>
-                Open {ORIGINAL_APP_NAME}
+                {t("Open {app}", { app: ORIGINAL_APP_NAME })}
               </Button>
             </Buttons>
           </Row>
         )}
         {[
-          { label: "Source", url: REPO_URL, what: "source" },
-          { label: "Built as Q-Shop+ in", url: PLUS_REPO_URL, what: "Q-Shop+" },
-        ].map(({ label, url, what }) => (
+          { label: t("Source"), url: REPO_URL, copyLabel: t("Copy the source link"), copied: t("The source link copied") },
+          { label: t("Built as Q-Shop+ in"), url: PLUS_REPO_URL, copyLabel: t("Copy the Q-Shop+ link"), copied: t("The Q-Shop+ link copied") },
+        ].map(({ label, url, copyLabel, copied }) => (
           <Row key={label}>
             <RowLabel title={label}>
               <Box component="span" sx={{ overflowWrap: "anywhere", userSelect: "all" }}>
                 {url}
               </Box>
             </RowLabel>
-            <Tooltip title={`Copy the ${what} link`}>
+            <Tooltip title={copyLabel}>
               <IconButton
-                aria-label={`Copy the ${what} link`}
-                onClick={() => copy(url, `The ${what} link`)}
+                aria-label={copyLabel}
+                onClick={() => copy(url, copied)}
                 sx={{ minWidth: 44, minHeight: 44 }}
               >
                 <ContentCopyOutlinedIcon fontSize="small" />
@@ -612,7 +624,7 @@ export function SettingsPage() {
           </Row>
         ))}
         <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13, pb: 1.5 }}>
-          Hub doesn&apos;t open web links from apps; copy them into your browser.
+          {t("Hub doesn't open web links from apps; copy them into your browser.")}
         </Typography>
       </Section>
 

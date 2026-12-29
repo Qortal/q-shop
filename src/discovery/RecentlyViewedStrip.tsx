@@ -14,6 +14,7 @@ import { fetchQdnJson } from "../qdn/search";
 import { ProductTile, Row } from "./NewProductsStrip";
 import { clearRecentlyViewed, useRecentlyViewed, type ViewedProduct } from "./recentlyViewed";
 import type { NewProduct } from "./newProducts";
+import { t } from "../i18n/i18n";
 
 type Catalogue = { products?: Record<string, Record<string, unknown>> } | null;
 
@@ -78,10 +79,10 @@ export function RecentlyViewedStrip({ onShown }: { onShown?: (shown: boolean) =>
     >
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
         <Typography id={headingId} component="h2" sx={{ fontSize: 18, fontWeight: 700 }}>
-          Recently viewed
+          {t("Recently viewed")}
         </Typography>
         <Button color="inherit" onClick={clearRecentlyViewed} sx={{ minHeight: 44 }}>
-          Clear
+          {t("Clear")}
         </Button>
       </Box>
       <Row aria-labelledby={headingId}>

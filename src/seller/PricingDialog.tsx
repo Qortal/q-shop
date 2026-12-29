@@ -48,6 +48,7 @@ import { PRICES_DRAFTS_TEXT, useShopPricing } from "./useShopPricing";
 import { draftsOfShop } from "./shopDrafts";
 import { selectMenuProps } from "../components/common/menuStyle";
 import { PriceReviewDialog, sameCoinPrices } from "./PriceReviewDialog";
+import { t, tn, tr } from "../i18n/i18n";
 
 /** Products listed at a time. */
 export const PRICING_PAGE = 50;
@@ -134,15 +135,21 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
 
   const publish = async () => {
     setFormError(null);
-    if (!tickerOk) return setFormError("Type the currency's ticker: 2 to 10 letters or digits (not QORT or ARRR).");
-    if (!rates) return setFormError(`Type how much one QORT is worth in ${currency}${takesArrr ? " (and one ARRR, if you like)" : ""}.`);
-    if (currentStore?.id && Object.keys(draftsOfShop(allDrafts, currentStore.id)).length > 0) return setFormError(PRICES_DRAFTS_TEXT);
+    if (!tickerOk) return setFormError(t("Type the currency's ticker: 2 to 10 letters or digits (not QORT or ARRR)."));
+    if (!rates) {
+      return setFormError(
+        takesArrr
+          ? t("Type how much one QORT is worth in {currency} (and one ARRR, if you like).", { currency })
+          : t("Type how much one QORT is worth in {currency}.", { currency })
+      );
+    }
+    if (currentStore?.id && Object.keys(draftsOfShop(allDrafts, currentStore.id)).length > 0) return setFormError(tr(PRICES_DRAFTS_TEXT));
     const wanted: { productId: string; product: Record<string, unknown> | undefined; value: number | null }[] = [];
     for (const row of rows) {
       const text = textOf(row).trim();
       const value = parseFiat(text, decimals);
       if (text && Number.isNaN(value)) {
-        return setFormError(`Check the price of ${titleOf(details(row)) || "a product"}: a number above 0, with at most ${decimals} decimals.`);
+        return setFormError(t("Check the price of {product}: a number above 0, with at most {decimals} decimals.", { product: titleOf(details(row)) || t("a product"), decimals }));
       }
       wanted.push({ productId: row.productId, product: details(row), value: Number.isNaN(value) ? null : value });
     }
@@ -166,7 +173,7 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
       <ResponsiveDialog
         open
         onClose={requestClose}
-        title={current ? `Prices in ${current.currency}` : "Prices in a currency"}
+        title={current ? t("Prices in {currency}", { currency: current.currency }) : t("Prices in a currency")}
         maxWidth="md"
         dismissible={false}
         busy={busy}
@@ -174,35 +181,35 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
           <>
             {current && (
               <Button color="error" onClick={() => setConfirmStop(true)} disabled={busy} sx={{ mr: "auto" }}>
-                Stop using {current.currency}
+                {t("Stop using {currency}", { currency: current.currency })}
               </Button>
             )}
             <Button color="inherit" onClick={requestClose} disabled={busy}>
-              Cancel
+              {t("Cancel")}
             </Button>
             {/* Every product must be read: a new rate reprices those it can't show too. */}
             <Button variant="contained" onClick={() => void publish()} disabled={busy || loading || blocking.length > 0 || !changed}>
-              Publish prices
+              {t("Publish prices")}
             </Button>
           </>
         }
       >
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
           <Typography variant="body2" color="text.secondary">
-            Price your products in a currency at exchange rates you choose: each product&apos;s QORT
-            {takesArrr ? " and ARRR" : ""} price is worked out from them, and follows when you change a rate. Buyers pay
-            those prices. The rates are yours: nothing is fetched from outside Qortal.
+            {takesArrr
+              ? t("Price your products in a currency at exchange rates you choose: each product's QORT and ARRR price is worked out from them, and follows when you change a rate. Buyers pay those prices. The rates are yours: nothing is fetched from outside Qortal.")
+              : t("Price your products in a currency at exchange rates you choose: each product's QORT price is worked out from them, and follows when you change a rate. Buyers pay those prices. The rates are yours: nothing is fetched from outside Qortal.")}
           </Typography>
 
           <Box component="section" aria-labelledby="pricing-rates-heading" sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <Typography id="pricing-rates-heading" component="h3" sx={{ fontWeight: 700 }}>
-              Currency and rates
+              {t("Currency and rates")}
             </Typography>
             <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: takesArrr ? "160px 1fr 1fr" : "160px 1fr" } }}>
               <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
                 <TextField
                   select
-                  label="Currency"
+                  label={t("Currency")}
                   value={choice}
                   onChange={(e) => setChoice(e.target.value)}
                   disabled={busy}
@@ -214,23 +221,23 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
                       {c}
                     </MenuItem>
                   ))}
-                  <MenuItem value="custom">Other: type a ticker</MenuItem>
+                  <MenuItem value="custom">{t("Other: type a ticker")}</MenuItem>
                 </TextField>
                 {choice === "custom" && (
                   <TextField
-                    label="Ticker"
+                    label={t("Ticker")}
                     value={ticker}
                     onChange={(e) => setTicker(normalizeTicker(e.target.value))}
                     disabled={busy}
                     required
                     error={!!ticker && !isValidTicker(ticker)}
-                    helperText={!!ticker && !isValidTicker(ticker) ? "2 to 10 letters or digits, not QORT or ARRR" : "e.g. XAU, USDT, SATS"}
+                    helperText={!!ticker && !isValidTicker(ticker) ? t("2 to 10 letters or digits, not QORT or ARRR") : t("e.g. XAU, USDT, SATS")}
                     slotProps={{ htmlInput: { autoCapitalize: "characters", autoComplete: "off", spellCheck: false, maxLength: 10 } }}
                   />
                 )}
               </Box>
               <TextField
-                label="1 QORT is worth"
+                label={t("1 QORT is worth")}
                 value={qortRate}
                 onChange={(e) => setQortRate(sanitizeFiatInput(e.target.value, RATE_DECIMALS))}
                 disabled={busy}
@@ -243,11 +250,11 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
               />
               {takesArrr && (
                 <TextField
-                  label="1 ARRR is worth"
+                  label={t("1 ARRR is worth")}
                   value={arrrRate}
                   onChange={(e) => setArrrRate(sanitizeFiatInput(e.target.value, RATE_DECIMALS))}
                   disabled={busy}
-                  helperText="Optional. Empty: buyers paying in ARRR pay the QORT price at your node's rate."
+                  helperText={t("Optional. Empty: buyers paying in ARRR pay the QORT price at your node's rate.")}
                   error={!!arrrRate.trim() && Number.isNaN(a ?? NaN)}
                   slotProps={{
                     htmlInput: { inputMode: "decimal", autoComplete: "off" },
@@ -260,19 +267,18 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
 
           <Box component="section" aria-labelledby="pricing-products-heading" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
             <Typography id="pricing-products-heading" component="h3" sx={{ fontWeight: 700 }}>
-              Products
+              {t("Products")}
             </Typography>
             <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
               <Typography variant="body2" color="text.secondary" role="status" sx={{ flex: "1 1 auto" }}>
-                {`${priced} of ${rows.length} priced in ${currency}`}
+                {t("{count} of {total} priced in {currency}", { count: priced, total: rows.length, currency })}
               </Typography>
               <Button variant="outlined" onClick={fillFromQort} disabled={!rates || busy || loading} sx={{ minHeight: 44 }}>
-                Fill from QORT prices
+                {t("Fill from QORT prices")}
               </Button>
             </Box>
             <Typography variant="body2" color="text.secondary">
-              Empty: the product keeps the prices it has. &quot;Fill from QORT prices&quot; puts each empty one&apos;s QORT price
-              in {currency} at your rate, to start from.
+              {t('Empty: the product keeps the prices it has. "Fill from QORT prices" puts each empty one\'s QORT price in {currency} at your rate, to start from.', { currency })}
             </Typography>
             {rows.length > 8 && (
               <TextField
@@ -283,9 +289,9 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
                   setFind(e.target.value);
                   setShown(PRICING_PAGE);
                 }}
-                placeholder="Find a product"
+                placeholder={t("Find a product")}
                 slotProps={{
-                  htmlInput: { "aria-label": "Find a product" },
+                  htmlInput: { "aria-label": t("Find a product") },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
@@ -299,9 +305,11 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
             )}
             {missingProducts > 0 && (
               <Alert severity="info">
-                {missingProducts === 1 ? "1 product is" : `${missingProducts} products are`} missing from {missingProducts === 1 ? "its catalogue" : "their catalogues"} (a
-                publish that didn&apos;t finish), so {missingProducts === 1 ? "its price" : "their prices"} can&apos;t be set here. Open{" "}
-                {missingProducts === 1 ? "it" : "them"} in the Products tab to save {missingProducts === 1 ? "it" : "them"} again.
+                {tn(
+                  missingProducts,
+                  "{n} product is missing from its catalogue (a publish that didn't finish), so its price can't be set here. Open it in the Products tab to save it again.",
+                  "{n} products are missing from their catalogues (a publish that didn't finish), so their prices can't be set here. Open them in the Products tab to save them again."
+                )}
               </Alert>
             )}
             {blocking.length > 0 && (
@@ -313,15 +321,14 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
                     onClick={retryBlocking}
                     sx={{ minHeight: 44 }}
                   >
-                    Retry
+                    {t("Retry")}
                   </Button>
                 }
               >
-                Some products couldn&apos;t be read from your node yet, so their prices can&apos;t be shown, and nothing can be
-                published until they are.
+                {t("Some products couldn't be read from your node yet, so their prices can't be shown, and nothing can be published until they are.")}
               </Alert>
             )}
-            <Box component="ul" aria-label="Product prices" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
+            <Box component="ul" aria-label={t("Product prices")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
               {visible.map((row) => {
                 const d = details(row);
                 const name = titleOf(d);
@@ -334,11 +341,11 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
                 const nowArrr = arrrPriceOf(d);
                 const images: unknown[] = Array.isArray(d?.images) ? d.images : [];
                 const pic = (images[typeof d?.mainImageIndex === "number" ? d.mainImageIndex : 0] ?? images[0]) as string | undefined;
-                const label = name || "Product";
+                const label = name || t("Product");
                 let result = "";
                 if (!Number.isNaN(value) && rates) {
                   result = `= ${coinPriceFromFiat(value, rates.QORT)} QORT`;
-                  if (takesArrr) result += rates.ARRR ? ` · ${coinPriceFromFiat(value, rates.ARRR)} ARRR` : " · ARRR at the node's rate";
+                  if (takesArrr) result += rates.ARRR ? ` · ${coinPriceFromFiat(value, rates.ARRR)} ARRR` : ` · ${t("ARRR at the node's rate")}`;
                 }
                 return (
                   <Box
@@ -363,17 +370,17 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
                       {name ? (
                         <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{name}</Typography>
                       ) : load === "ready" || load === "failed" ? (
-                        <Typography color="text.secondary">Untitled product</Typography>
+                        <Typography color="text.secondary">{t("Untitled product")}</Typography>
                       ) : (
                         <Skeleton width="60%" />
                       )}
                       <Typography variant="body2" color="text.secondary">
-                        {`Now ${formatPrice(nowQort)} QORT${nowArrr ? ` · ${formatPrice(nowArrr)} ARRR` : ""}`}
-                        {row.status === "RETIRED" ? " · Retired" : ""}
+                        {t("Now {price}", { price: `${formatPrice(nowQort)} QORT${nowArrr ? ` · ${formatPrice(nowArrr)} ARRR` : ""}` })}
+                        {row.status === "RETIRED" ? ` · ${t("Retired")}` : ""}
                       </Typography>
                       {stale !== null && (
                         <Typography variant="body2" color="text.secondary">
-                          {`Was ${fiatToText(stale, currency)} ${currency} until its QORT price was changed elsewhere.`}
+                          {t("Was {price} until its QORT price was changed elsewhere.", { price: `${fiatToText(stale, currency)} ${currency}` })}
                         </Typography>
                       )}
                     </Box>
@@ -383,9 +390,9 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
                       onChange={(e) => setTyped((prev) => ({ ...prev, [row.productId]: sanitizeFiatInput(e.target.value, decimals) }))}
                       disabled={busy || !d}
                       error={invalid}
-                      helperText={invalid ? "A number above 0" : result || " "}
+                      helperText={invalid ? t("A number above 0") : result || " "}
                       slotProps={{
-                        htmlInput: { inputMode: "decimal", autoComplete: "off", "aria-label": `Price of ${label} in ${currency || "the currency"}` },
+                        htmlInput: { inputMode: "decimal", autoComplete: "off", "aria-label": currency ? t("Price of {product} in {currency}", { product: label, currency }) : t("Price of {product} in the currency", { product: label }) },
                         input: { endAdornment: <InputAdornment position="end">{currency || "…"}</InputAdornment> },
                       }}
                       sx={{ flex: { xs: "1 1 100%", sm: "0 0 220px" }, "& .MuiInputBase-root": { minHeight: 44 } }}
@@ -396,11 +403,11 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
             </Box>
             {matching.length > shown && (
               <Button variant="outlined" onClick={() => setShown((n) => n + PRICING_PAGE)} sx={{ minHeight: 44 }}>
-                Show more ({matching.length - shown} more)
+                {tn(matching.length - shown, "Show more ({n} more)", "Show more ({n} more)")}
               </Button>
             )}
             {needle && matching.length === 0 && (
-              <Typography color="text.secondary">{loading ? "Loading your products' titles…" : "No products match."}</Typography>
+              <Typography color="text.secondary">{loading ? t("Loading your products' titles…") : t("No products match.")}</Typography>
             )}
           </Box>
           {p.notice && <Alert severity="info">{p.notice}</Alert>}
@@ -413,7 +420,7 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
           review={review}
           titleOf={(productId) => {
             const row = rows.find((r) => r.productId === productId);
-            return (row && titleOf(details(row))) || "Product";
+            return (row && titleOf(details(row))) || t("Product");
           }}
           onBack={() => setReview(null)}
           onPublish={() => void send(review.pricing, review.changes)}
@@ -423,12 +430,12 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
       <ResponsiveDialog
         open={confirmStop}
         onClose={() => setConfirmStop(false)}
-        title={`Stop using ${current?.currency ?? "the currency"}?`}
+        title={current ? t("Stop using {currency}?", { currency: current.currency }) : t("Stop using the currency?")}
         maxWidth="xs"
         actions={
           <>
             <Button color="inherit" onClick={() => setConfirmStop(false)}>
-              Keep it
+              {t("Keep it")}
             </Button>
             <Button
               variant="contained"
@@ -438,26 +445,27 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
                 void p.prepare({ pricing: null, prices: {} });
               }}
             >
-              Stop
+              {t("Stop")}
             </Button>
           </>
         }
       >
         <Typography>
-          Your products keep the QORT{takesArrr ? " and ARRR" : ""} prices they have now, and changing a rate no longer
-          changes them. You can set prices in a currency again at any time.
+          {takesArrr
+            ? t("Your products keep the QORT and ARRR prices they have now, and changing a rate no longer changes them. You can set prices in a currency again at any time.")
+            : t("Your products keep the QORT prices they have now, and changing a rate no longer changes them. You can set prices in a currency again at any time.")}
         </Typography>
       </ResponsiveDialog>
 
       <ResponsiveDialog
         open={confirmDiscard}
         onClose={() => setConfirmDiscard(false)}
-        title="Discard your changes?"
+        title={t("Discard your changes?")}
         maxWidth="xs"
         actions={
           <>
             <Button color="inherit" onClick={() => setConfirmDiscard(false)}>
-              Keep editing
+              {t("Keep editing")}
             </Button>
             <Button
               variant="contained"
@@ -467,12 +475,12 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
                 onClose();
               }}
             >
-              Discard
+              {t("Discard")}
             </Button>
           </>
         }
       >
-        <Typography>The rates and prices you typed here will be lost.</Typography>
+        <Typography>{t("The rates and prices you typed here will be lost.")}</Typography>
       </ResponsiveDialog>
 
       {p.job && (
@@ -482,7 +490,7 @@ export function PricingDialog({ onClose }: { onClose: () => void }) {
           labels={p.job.labels}
           publicKey={publicKey}
           what="prices"
-          settledNote="Your products keep their old prices until these are published."
+          settledNote={t("Your products keep their old prices until these are published.")}
           onDone={() => {
             p.done();
             onClose();

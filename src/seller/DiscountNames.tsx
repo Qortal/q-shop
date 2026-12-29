@@ -13,6 +13,8 @@ import { autocompletePaperProps } from "../components/common/menuStyle";
 import { useDebounced } from "../pages/Store/ProductList";
 import { MAX_DISCOUNT_NAMES } from "../discounts/model";
 import { NAME_SEARCH_MIN, allGroups, groupMemberNames, groupsOf, matchGroups, searchNames, type QortalGroup } from "../discounts/people";
+import { t, tn } from "../i18n/i18n";
+import { num } from "../i18n/format";
 
 /** `names` with `more` added, without repeats (names compare in any case), at most MAX_DISCOUNT_NAMES. */
 export function mergeNames(names: readonly string[], more: readonly string[]): string[] {
@@ -67,15 +69,15 @@ function GroupDialog({ onAdd, onClose }: { onAdd: (group: QortalGroup, names: st
     try {
       const read = await groupMemberNames(group.id);
       if (read.names.length === 0) {
-        setProblem("None of this group's members has a Qortal name.");
+        setProblem(t("None of this group's members has a Qortal name."));
         return;
       }
-      const parts = [`${read.names.length === 1 ? "1 name" : `${read.names.length} names`} from ${group.name}`];
-      if (read.withoutName > 0) parts.push(`${read.withoutName === 1 ? "1 member has" : `${read.withoutName} members have`} no name`);
-      if (read.truncated) parts.push("only its first 1,000 members were read");
+      const parts = [tn(read.names.length, "Added {n} name from {group}", "Added {n} names from {group}", { group: group.name })];
+      if (read.withoutName > 0) parts.push(tn(read.withoutName, "{n} member has no name", "{n} members have no name"));
+      if (read.truncated) parts.push(t("only its first {count} members were read", { count: num(1000) }));
       onAdd(group, read.names, parts.join("; "));
     } catch {
-      setProblem("The group's members couldn't be read from your node. Try again in a moment.");
+      setProblem(t("The group's members couldn't be read from your node. Try again in a moment."));
     } finally {
       setReading(false);
     }
@@ -84,22 +86,22 @@ function GroupDialog({ onAdd, onClose }: { onAdd: (group: QortalGroup, names: st
     <ResponsiveDialog
       open
       onClose={onClose}
-      title="Add a group's members"
+      title={t("Add a group's members")}
       maxWidth="sm"
       actions={
         <>
           <Button color="inherit" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={() => void add()} disabled={!group || reading}>
-            {reading ? "Reading the members…" : "Add their names"}
+            {reading ? t("Reading the members…") : t("Add their names")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
         <Typography variant="body2" color="text.secondary">
-          The discount is for the members it has now, each by their Qortal name. Members who join later aren&apos;t added by themselves.
+          {t("The discount is for the members it has now, each by their Qortal name. Members who join later aren't added by themselves.")}
         </Typography>
         {/* Its list stays in the dialog (its landmark) but is placed "fixed", so this short dialog's scroll area doesn't cut it to two groups (Simon's Hub, 2026-10-26). */}
         <Autocomplete<QortalGroup>
@@ -113,8 +115,8 @@ function GroupDialog({ onAdd, onClose }: { onAdd: (group: QortalGroup, names: st
           isOptionEqualToValue={(a, b) => a.id === b.id}
           filterOptions={(list) => list}
           loading={searching && !all}
-          loadingText="Reading the groups…"
-          noOptionsText={searching ? "No group has that in its name." : "You're in no groups yet: type a group's name."}
+          loadingText={t("Reading the groups…")}
+          noOptionsText={searching ? t("No group has that in its name.") : t("You're in no groups yet: type a group's name.")}
           openOnFocus
           autoHighlight
           slotProps={{ paper: autocompletePaperProps, popper: { popperOptions: { strategy: "fixed" } } }}
@@ -124,8 +126,8 @@ function GroupDialog({ onAdd, onClose }: { onAdd: (group: QortalGroup, names: st
               <Box component="li" key={key} {...rest} sx={{ display: "flex", justifyContent: "space-between", gap: 2 }}>
                 <span>{g.name}</span>
                 <Typography component="span" variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-                  {mine.some((m) => m.id === g.id) ? "Yours" : ""}
-                  {g.memberCount !== undefined ? `${mine.some((m) => m.id === g.id) ? " · " : ""}${g.memberCount} members` : ""}
+                  {mine.some((m) => m.id === g.id) ? t("Yours") : ""}
+                  {g.memberCount !== undefined ? `${mine.some((m) => m.id === g.id) ? " · " : ""}${tn(g.memberCount, "{n} members", "{n} members")}` : ""}
                 </Typography>
               </Box>
             );
@@ -133,8 +135,8 @@ function GroupDialog({ onAdd, onClose }: { onAdd: (group: QortalGroup, names: st
           renderInput={(params) => (
             <TextField
               {...params}
-              label="Q-Chat group"
-              placeholder="Your groups, or type a group's name"
+              label={t("Q-Chat group")}
+              placeholder={t("Your groups, or type a group's name")}
               autoFocus
               slotProps={{
                 ...params.slotProps,
@@ -143,7 +145,7 @@ function GroupDialog({ onAdd, onClose }: { onAdd: (group: QortalGroup, names: st
                   ...params.slotProps.input,
                   endAdornment: (
                     <>
-                      {searching && !all && <CircularProgress size={18} aria-label="Reading the groups" />}
+                      {searching && !all && <CircularProgress size={18} aria-label={t("Reading the groups")} />}
                       {params.slotProps.input.endAdornment}
                     </>
                   ),
@@ -211,19 +213,23 @@ export function DiscountNamesField({
           setInput("");
         }}
         limitTags={12}
-        getLimitTagsText={(more) => `+${more} more`}
-        noOptionsText="No name starts like that"
+        getLimitTagsText={(more) => tn(more, "+{n} more", "+{n} more")}
+        noOptionsText={t("No name starts like that")}
         // Placed "fixed", so the dialog's scroll area doesn't cut the suggestions off near its bottom.
         slotProps={{ paper: autocompletePaperProps, popper: { popperOptions: { strategy: "fixed" } } }}
         renderInput={(params) => (
           <TextField
             {...params}
-            label="Only for these Qortal names (optional)"
-            placeholder={names.length === 0 ? (hidden ? "Kept as they are" : "Type a name") : full ? "" : "Add another"}
+            label={t("Only for these Qortal names (optional)")}
+            placeholder={names.length === 0 ? (hidden ? t("Kept as they are") : t("Type a name")) : full ? "" : t("Add another")}
             helperText={
               hidden && names.length === 0
-                ? `Set on another device for ${hidden === 1 ? "one Qortal name" : `${hidden} Qortal names`}: add names to change it, or leave it to keep it.`
-                : "Leave the code empty and their checkouts apply it by themselves. Press Enter after a name."
+                ? tn(
+                    hidden,
+                    "Set on another device for one Qortal name: add names to change it, or leave it to keep it.",
+                    "Set on another device for {n} Qortal names: add names to change it, or leave it to keep it."
+                  )
+                : t("Leave the code empty and their checkouts apply it by themselves. Press Enter after a name.")
             }
             slotProps={{
               ...params.slotProps,
@@ -235,11 +241,11 @@ export function DiscountNamesField({
       />
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
         <Button startIcon={<GroupsOutlinedIcon />} onClick={() => setGroupOpen(true)} disabled={full} sx={{ minHeight: 44 }}>
-          Add a Q-Chat group&apos;s members
+          {t("Add a Q-Chat group's members")}
         </Button>
         {names.length > 1 && (
           <Button color="inherit" onClick={() => onChange([])} sx={{ minHeight: 44 }}>
-            Remove all {names.length}
+            {tn(names.length, "Remove all {n}", "Remove all {n}")}
           </Button>
         )}
       </Box>
@@ -256,7 +262,7 @@ export function DiscountNamesField({
             onKnown(more);
             onChange(next);
             const capped = next.length >= MAX_DISCOUNT_NAMES && names.length + more.length > MAX_DISCOUNT_NAMES;
-            setNote(`Added ${text}.${capped ? ` A discount is for ${MAX_DISCOUNT_NAMES} names at most.` : ""}`);
+            setNote(`${text}.${capped ? ` ${tn(MAX_DISCOUNT_NAMES, "A discount is for {n} name at most.", "A discount is for {n} names at most.")}` : ""}`);
             setGroupOpen(false);
           }}
         />

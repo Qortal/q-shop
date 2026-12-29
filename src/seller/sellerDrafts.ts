@@ -12,14 +12,15 @@ import type { DiscountsDoc } from "../discounts/model";
 import { docFromDrafts, hiddenNames, type DiscountDraft } from "../discounts/drafts";
 import { buildDiscountsPublish, encryptDiscountSecret, keepDiscountSecret, rememberDiscountsDoc } from "../discounts/discountsDoc";
 import { createDeviceDraftStore } from "./deviceDrafts";
+import { t } from "../i18n/i18n";
 
 export const deliveryDrafts = createDeviceDraftStore<DeliveryDoc>("delivery");
 
 /** Why the delivery prices can't go out as they are, or null. */
 export function deliveryDraftProblem(doc: DeliveryDoc): string | null {
-  if (doc.options?.some((o) => !o.name.trim())) return "Name each delivery option, or remove it.";
+  if (doc.options?.some((o) => !o.name.trim())) return t("Name each delivery option, or remove it.");
   if (doc.options?.some((o) => o.place && (!o.place.country || !o.place.address.trim() || o.place.days.length === 0))) {
-    return "Give each pickup point its country, address and the days it's open.";
+    return t("Give each pickup point its country, address and the days it's open.");
   }
   return null;
 }

@@ -13,6 +13,8 @@ import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
 import FavoriteBorderOutlinedIcon from "@mui/icons-material/FavoriteBorderOutlined";
 import NotificationsNoneOutlinedIcon from "@mui/icons-material/NotificationsNoneOutlined";
+import { num } from "../../i18n/format";
+import { t } from "../../i18n/i18n";
 import type { Order } from "../../state/features/orderSlice";
 import { EmptyState } from "../../components/common/EmptyState";
 import { NameAvatar } from "../../components/common/NameAvatar";
@@ -63,22 +65,22 @@ export function RecentActivity({
     let action: { onClick: () => void } | { to: string } | null = null;
     if (a.kind === "order") {
       icon = <ShoppingBagOutlinedIcon />;
-      text = `${a.name} placed an order`;
+      text = t("{name} placed an order", { name: a.name });
       const order = a.item.order;
       detail = order ? itemSummary(orderItems(order)) : null;
       if (order) action = { onClick: () => onOpenOrder(order) };
     } else if (a.kind === "delivered") {
       icon = <CheckCircleOutlinedIcon />;
       const order = a.item.order;
-      text = order && isDigitalOrder(order) ? `${a.name} marked their order received` : `${a.name} marked their order delivered`;
+      text = order && isDigitalOrder(order) ? t("{name} marked their order received", { name: a.name }) : t("{name} marked their order delivered", { name: a.name });
       detail = order ? itemSummary(orderItems(order)) : null;
       if (order) action = { onClick: () => onOpenOrder(order) };
     } else if (a.kind === "review") {
       icon = <RateReviewOutlinedIcon />;
-      text = `${a.name} reviewed your shop`;
+      text = t("{name} reviewed your shop", { name: a.name });
       detail = (
         <Box component="span" sx={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", columnGap: 1 }}>
-          <Rating component="span" value={a.review.rating} precision={0.5} readOnly size="small" aria-label={`${a.review.rating} out of 5 stars`} />
+          <Rating component="span" value={a.review.rating} precision={0.5} readOnly size="small" aria-label={t("{rating} out of 5 stars", { rating: num(a.review.rating) })} />
           {a.review.title && <span>“{a.review.title}”</span>}
         </Box>
       );
@@ -87,10 +89,10 @@ export function RecentActivity({
       icon = <FavoriteBorderOutlinedIcon />;
       const fav = a.favorite;
       if (fav.kind === "shop") {
-        text = `${a.name} added your shop to their favourites`;
+        text = t("{name} added your shop to their favourites", { name: a.name });
       } else {
         const title = fav.catalogueId && fav.productId ? titleOf(productOf(fav.catalogueId, fav.productId)) : "";
-        text = `${a.name} added ${title || "a product"} to their favourites`;
+        text = title ? t("{name} added {product} to their favourites", { name: a.name, product: title }) : t("{name} added a product to their favourites", { name: a.name });
         if (fav.catalogueId && fav.productId) action = { to: productPath(owner, storeId, fav.productId, fav.catalogueId) };
       }
     }
@@ -110,15 +112,15 @@ export function RecentActivity({
     return (
       <EmptyState
         icon={<NotificationsNoneOutlinedIcon />}
-        title="Nothing new yet"
-        description="Orders, deliveries, reviews and favourites of your shop and its products show here."
+        title={t("Nothing new yet")}
+        description={t("Orders, deliveries, reviews and favourites of your shop and its products show here.")}
       />
     );
   }
 
   return (
     <>
-      <Box component="ul" aria-label="Recent activity" sx={{ listStyle: "none", m: 0, p: 0, border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
+      <Box component="ul" aria-label={t("Recent activity")} sx={{ listStyle: "none", m: 0, p: 0, border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
         {rows.map(({ a, icon, text, detail, action }, i) => {
           const ago = a.at ? agoText(a.at, now) : "";
           const body = (
@@ -203,10 +205,10 @@ export function RecentActivity({
       </Box>
       {items.length > shown && (
         <Button variant="outlined" color="inherit" onClick={() => setShown((n) => n + ACTIVITY_PAGE)} sx={{ alignSelf: "center", minHeight: 44, mt: 1.5 }}>
-          Show more ({items.length - shown} more)
+          {t("Show more ({count} more)", { count: num(items.length - shown) })}
         </Button>
       )}
-      {review && <ReviewDialog review={review} title={`${review.name}'s review`} onClose={() => setReview(null)} />}
+      {review && <ReviewDialog review={review} title={t("{name}'s review", { name: review.name })} onClose={() => setReview(null)} />}
     </>
   );
 }

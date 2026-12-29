@@ -17,6 +17,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Alert, Box, Button, IconButton, Skeleton, Tab, Tabs, Tooltip } from "@mui/material";
 import LinkOutlinedIcon from "@mui/icons-material/LinkOutlined";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import { t, tr } from "../../i18n/i18n";
 import type { AppDispatch, RootState } from "../../state/store";
 import { setAllMyStores, type Store } from "../../state/features/storeSlice";
 import { setOwnShopStatus, toggleCreateStoreModal, updateRecentlyVisitedStoreId } from "../../state/features/globalSlice";
@@ -163,7 +164,7 @@ export const ProductManager = () => {
     if (!currentStore) return;
     const link = storeLink(currentStore.owner || user?.name || "", currentStore.id);
     const ok = await copyText(link);
-    dispatch(setNotification(ok ? { alertType: "success", msg: "Link copied" } : { alertType: "info", msg: link }));
+    dispatch(setNotification(ok ? { alertType: "success", msg: t("Link copied") } : { alertType: "info", msg: link }));
   };
 
   if (!user?.name) {
@@ -171,22 +172,22 @@ export const ProductManager = () => {
     // account without a name, so the page says what applies and offers its own.
     return (
       <Page width="list">
-        <PageHeader title="Your shop" back />
+        <PageHeader title={t("Your shop")} back />
         {authenticating ? (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }} aria-busy="true" aria-label="Loading your account">
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }} aria-busy="true" aria-label={t("Loading your account")}>
             <Skeleton variant="rounded" height={48} />
             <Skeleton variant="rounded" height={72} />
           </Box>
         ) : user ? (
           <EmptyState
-            title="Register a Qortal name in Hub to sell"
-            description="A shop is published under a Qortal name. Once your account has one, your shop is managed here."
+            title={t("Register a Qortal name in Hub to sell")}
+            description={t("A shop is published under a Qortal name. Once your account has one, your shop is managed here.")}
           />
         ) : (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <EmptyState title="Sign in to manage your shop" description="Your shop is published under your Qortal name." />
+            <EmptyState title={t("Sign in to manage your shop")} description={t("Your shop is published under your Qortal name.")} />
             <Button variant="contained" onClick={signIn} sx={{ alignSelf: "center", minHeight: 44 }}>
-              Sign in
+              {t("Sign in")}
             </Button>
           </Box>
         )}
@@ -201,34 +202,34 @@ export const ProductManager = () => {
     const settled = !loading && (!routedShop || routedFailed);
     return (
       <Page width="grid">
-        <PageHeader title={routedShop?.title || "Your shop"} back />
+        <PageHeader title={routedShop?.title || t("Your shop")} back />
         {!settled ? (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }} aria-busy="true" aria-label="Loading your shop">
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }} aria-busy="true" aria-label={t("Loading your shop")}>
             <Skeleton variant="rounded" height={48} />
             <Skeleton variant="rounded" height={72} />
             <Skeleton variant="rounded" height={72} />
           </Box>
         ) : routedFailed ? (
           <EmptyState
-            title="Couldn't load this shop from your node"
-            description="It may still be on its way from peers."
-            actionLabel="Retry"
+            title={t("Couldn't load this shop from your node")}
+            description={t("It may still be on its way from peers.")}
+            actionLabel={t("Retry")}
             onAction={onReload}
           />
         ) : ownShopStatus === "none" ? (
           <EmptyState
-            title="You don't have a shop yet"
-            description="Create one to start selling. It's published under your name."
-            actionLabel="Create your shop"
+            title={t("You don't have a shop yet")}
+            description={t("Create one to start selling. It's published under your name.")}
+            actionLabel={t("Create your shop")}
             onAction={() => dispatch(toggleCreateStoreModal(true))}
           />
         ) : ownShopStatus === "error" ? (
-          <EmptyState title="Couldn't load your shops" description="Your node didn't answer." actionLabel="Retry" onAction={() => void reload()} />
+          <EmptyState title={t("Couldn't load your shops")} description={t("Your node didn't answer.")} actionLabel={t("Retry")} onAction={() => void reload()} />
         ) : (
           <EmptyState
-            title="This isn't one of your shops"
-            description="Only the shop's owner can manage it."
-            actionLabel={currentStore ? "Go to your shop" : undefined}
+            title={t("This isn't one of your shops")}
+            description={t("Only the shop's owner can manage it.")}
+            actionLabel={currentStore ? t("Go to your shop") : undefined}
             onAction={currentStore ? () => navigate(`/product-manager/${encodeURIComponent(currentStore.id)}`) : undefined}
           />
         )}
@@ -240,13 +241,13 @@ export const ProductManager = () => {
   const shopUrl = storePath(owner, currentStore.id);
   const actions = phone ? (
     <>
-      <Tooltip title="View shop">
-        <IconButton aria-label="View shop" onClick={() => navigate(shopUrl)} sx={{ width: 44, height: 44 }}>
+      <Tooltip title={t("View shop")}>
+        <IconButton aria-label={t("View shop")} onClick={() => navigate(shopUrl)} sx={{ width: 44, height: 44 }}>
           <StorefrontOutlinedIcon />
         </IconButton>
       </Tooltip>
-      <Tooltip title="Copy link">
-        <IconButton aria-label="Copy shop link" onClick={() => void copyLink()} sx={{ width: 44, height: 44 }}>
+      <Tooltip title={t("Copy link")}>
+        <IconButton aria-label={t("Copy shop link")} onClick={() => void copyLink()} sx={{ width: 44, height: 44 }}>
           <LinkOutlinedIcon />
         </IconButton>
       </Tooltip>
@@ -254,10 +255,10 @@ export const ProductManager = () => {
   ) : (
     <>
       <Button variant="outlined" startIcon={<StorefrontOutlinedIcon />} onClick={() => navigate(shopUrl)} sx={{ minHeight: 44 }}>
-        View shop
+        {t("View shop")}
       </Button>
       <Button color="inherit" startIcon={<LinkOutlinedIcon />} onClick={() => void copyLink()} sx={{ minHeight: 44 }}>
-        Copy link
+        {t("Copy link")}
       </Button>
     </>
   );
@@ -265,7 +266,7 @@ export const ProductManager = () => {
 
   return (
     <Page width="grid">
-      <PageHeader title={currentStore.title || "Your shop"} subtitle="Your shop" back backTo={shopUrl} actions={actions} />
+      <PageHeader title={currentStore.title || t("Your shop")} subtitle={t("Your shop")} back backTo={shopUrl} actions={actions} />
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {!ready && <ProductListStatus status={ownShopStatus} onReload={onReload} />}
         {/* Products publish from the Publish changes button; what it has to say shows here. */}
@@ -287,17 +288,17 @@ export const ProductManager = () => {
             variant="scrollable"
             // MUI's "auto" measured the bar as overflowing on some loads at 1280 px (arrows beside tabs that fit); phones scroll it by touch.
             scrollButtons={false}
-            aria-label="Seller tools"
+            aria-label={t("Seller tools")}
             // 12 px a side below 900 px: the seven tabs fit from about 680 px (a tablet, a narrow Hub window), none cut off.
             sx={{ "& .MuiTab-root": { minHeight: 48, minWidth: 0, px: { xs: 1.5, md: 2 }, textTransform: "none", fontWeight: 600 } }}
           >
-            {SELLER_TABS.map((t) => (
+            {SELLER_TABS.map((name) => (
               <Tab
-                key={t}
-                value={t}
-                label={TAB_LABEL[t]}
-                id={`seller-tab-${t}`}
-                aria-controls={t === tab ? `seller-panel-${t}` : undefined}
+                key={name}
+                value={name}
+                label={tr(TAB_LABEL[name])}
+                id={`seller-tab-${name}`}
+                aria-controls={name === tab ? `seller-panel-${name}` : undefined}
               />
             ))}
           </Tabs>

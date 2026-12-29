@@ -11,6 +11,7 @@
  * `excludeblocked` is off unless a caller asks: the original Q-Shop never
  * sends it, and orders, statuses and reviews must show the same rows as there.
  */
+import { t } from "../i18n/i18n";
 
 export const QDN_PAGE = 20;
 export const QDN_SEARCH_TTL_MS = 120_000;
@@ -98,9 +99,9 @@ export async function searchQdn(
 
   const request = (async () => {
     const response = await fetch(url, { method: "GET", headers: { "Content-Type": "application/json" } });
-    if (!response.ok) throw new Error(`Search failed (${response.status})`);
+    if (!response.ok) throw new Error(t("Search failed ({status})", { status: response.status }));
     const data: unknown = await response.json();
-    if (!Array.isArray(data)) throw new Error("Search failed (no list)");
+    if (!Array.isArray(data)) throw new Error(t("Search failed (no list)"));
     const rows: QdnResourceSummary[] = data;
     cache.set(url, { rows, expires: Date.now() + QDN_SEARCH_TTL_MS });
     return rows;
@@ -204,7 +205,7 @@ export function isDeletedBody(value: unknown): boolean {
  */
 export class QdnDeletedError extends QdnFetchError {
   constructor(url: string) {
-    super(`Deleted by its publisher: ${url}`, 200);
+    super(t("Deleted by its publisher: {url}", { url }), 200);
     this.name = "QdnDeletedError";
   }
 }
@@ -242,11 +243,11 @@ export async function fetchQdnJson<T = any>(
     try {
       body = JSON.parse(text);
     } catch {
-      throw new QdnFetchError(`Not JSON: ${url}`, response.status || 0);
+      throw new QdnFetchError(t("Not JSON: {url}", { url }), response.status || 0);
     }
-    if (!response.ok) throw new QdnFetchError(`The node answered ${response.status} for ${url}`, response.status);
+    if (!response.ok) throw new QdnFetchError(t("The node answered {status} for {url}", { status: response.status, url }), response.status);
     if (body && typeof body === "object" && !Array.isArray(body) && "error" in body) {
-      throw new QdnFetchError(String((body as { message?: unknown }).message ?? "Core error"), 0);
+      throw new QdnFetchError(String((body as { message?: unknown }).message ?? t("Core error")), 0);
     }
     if (isTombstone(body)) throw new QdnDeletedError(url);
     jsonCache.set(url, { value: body, expires: Date.now() + QDN_SEARCH_TTL_MS });

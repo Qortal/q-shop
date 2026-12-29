@@ -34,7 +34,7 @@ export function splitForeignItems(items: OrderListItem[]): { rest: OrderListItem
   return { rest, foreign };
 }
 
-/** Another app's orders by app, most first: "8 in Q-Shops". */
+/** Another app's orders by app, most first: "8 in Q-Shops". An app the order doesn't name has no link. */
 export function foreignAppCounts(foreign: OrderListItem[]): { name: string; link: string | null; count: number }[] {
   const byApp = new Map<string, { name: string; link: string | null; count: number }>();
   for (const item of foreign) {

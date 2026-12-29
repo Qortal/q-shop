@@ -9,6 +9,7 @@ import { ErrorBoundary } from "./components/common/ErrorBoundary";
 import { HubThemeProvider } from "./hub-theme";
 import { THEME_STORAGE_KEY, themeConfig } from "./theme/qplus-theme";
 import { lazyWithRetry } from "./utils/lazyWithRetry";
+import { t } from "./i18n/i18n";
 
 // Every screen loads on demand, so the first paint only carries the shell
 // (https://github.com/SJQortal/Q-Apps-Plus/blob/main/docs/QORTAL.md → Efficiency rules 8). Route shapes are the original's, so
@@ -28,7 +29,7 @@ const NamesPage = lazyWithRetry(() => import("./names/NamesPage").then((m) => ({
 
 function RouteFallback() {
   return (
-    <Box sx={{ display: "flex", justifyContent: "center", py: 8 }} role="status" aria-label="Loading">
+    <Box sx={{ display: "flex", justifyContent: "center", py: 8 }} role="status" aria-label={t("Loading")}>
       <CircularProgress size={28} />
     </Box>
   );

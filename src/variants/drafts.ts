@@ -23,6 +23,7 @@ import { MAX_PRODUCT_PICTURES as MAX_PRODUCT_IMAGES } from "../qdn/productPictur
 import { productIdentifier, shortStoreIdOf } from "../qdn/identifiers";
 import { editedProductDraft, formValuesFor, newProductDraft, parseAmount, typedFiat, type ProductFormValues } from "../seller/productDraft";
 import { RETIRED } from "../constants/product-status";
+import { t, tn } from "../i18n/i18n";
 import {
   MAX_OPTION_TEXT,
   MAX_OPTION_VALUES,
@@ -159,34 +160,34 @@ export function variantFormProblem(
   pricing: FiatPricing | null | undefined,
   coinOptions: { label?: (coin: string) => string; wholeOnly?: string[] } = {}
 ): string | null {
-  if (form.options.some((o) => !o.name.trim() && o.values.some((v) => v.name.trim()))) return "Name each variant (Round, Large…).";
+  if (form.options.some((o) => !o.name.trim() && o.values.some((v) => v.name.trim()))) return t("Name each variant (Round, Large…).");
   const options = usedOptions(form);
-  if (options.length === 0) return "Add a variant, or turn variants off.";
-  if (options.length > MAX_VARIANT_OPTIONS) return `Use at most ${MAX_VARIANT_OPTIONS} variants.`;
-  if (new Set(options.map((o) => o.name.toLowerCase())).size !== options.length) return "Two variants have the same name.";
+  if (options.length === 0) return t("Add a variant, or turn variants off.");
+  if (options.length > MAX_VARIANT_OPTIONS) return t("Use at most {max} variants.", { max: MAX_VARIANT_OPTIONS });
+  if (new Set(options.map((o) => o.name.toLowerCase())).size !== options.length) return t("Two variants have the same name.");
   for (const o of options) {
-    if (o.name.length > MAX_OPTION_TEXT || o.values.some((v) => v.name.length > MAX_OPTION_TEXT)) return `Keep names and values to ${MAX_OPTION_TEXT} characters.`;
-    if (o.values.length > MAX_OPTION_VALUES) return `${o.name}: at most ${MAX_OPTION_VALUES} values.`;
-    if (new Set(o.values.map((v) => v.name.toLowerCase())).size !== o.values.length) return `${o.name} has the same value twice.`;
+    if (o.name.length > MAX_OPTION_TEXT || o.values.some((v) => v.name.length > MAX_OPTION_TEXT)) return t("Keep names and values to {max} characters.", { max: MAX_OPTION_TEXT });
+    if (o.values.length > MAX_OPTION_VALUES) return t("{variant}: at most {max} values.", { variant: o.name, max: MAX_OPTION_VALUES });
+    if (new Set(o.values.map((v) => v.name.toLowerCase())).size !== o.values.length) return t("{variant} has the same value twice.", { variant: o.name });
   }
   const total = itemCount(options);
-  if (total < 2) return "Variants need at least two choices: two variants, or a variant with two values.";
-  if (total > MAX_VARIANTS) return `That makes ${total} items: ${MAX_VARIANTS} at most. Use fewer values.`;
+  if (total < 2) return t("Variants need at least two choices: two variants, or a variant with two values.");
+  if (total > MAX_VARIANTS) return tn(total, "That makes {n} item: {max} at most. Use fewer values.", "That makes {n} items: {max} at most. Use fewer values.", { max: MAX_VARIANTS });
   const unit = variantPriceUnit(values, pricing);
   const decimals = unit === "QORT" ? 8 : priceDecimals(unit);
   for (const { values: item, key } of formItems(form)) {
     const row = form.rows[key] ?? NO_ROW;
     const price = row.price.trim();
-    if (price && !(new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`).test(price) && Number(price) > 0)) return `Check the price of ${variantLabel(item)}.`;
-    if (!price && !row.qort && !hasBasePrice(values, pricing)) return `Set a price for ${variantLabel(item)}, or one for the product.`;
+    if (price && !(new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`).test(price) && Number(price) > 0)) return t("Check the price of {item}.", { item: variantLabel(item) });
+    if (!price && !row.qort && !hasBasePrice(values, pricing)) return t("Set a price for {item}, or one for the product.", { item: variantLabel(item) });
     for (const [coin, text] of Object.entries(row.coins ?? {})) {
       const amount = text.trim();
       if (!amount) continue;
       const name = coinOptions.label?.(coin) ?? coin;
-      if (!(parseAmount(amount) > 0)) return `Check the ${name} price of ${variantLabel(item)}.`;
-      if (coinOptions.wholeOnly?.includes(coin) && !Number.isInteger(parseAmount(amount))) return `Use whole units for the ${name} price of ${variantLabel(item)}: it can't be split.`;
+      if (!(parseAmount(amount) > 0)) return t("Check the {coin} price of {item}.", { coin: name, item: variantLabel(item) });
+      if (coinOptions.wholeOnly?.includes(coin) && !Number.isInteger(parseAmount(amount))) return t("Use whole units for the {coin} price of {item}: it can't be split.", { coin: name, item: variantLabel(item) });
     }
-    if (!itemPicture(form, values, item)) return `Add a picture for ${variantLabel(item)}: its own, its variant's, or the product's.`;
+    if (!itemPicture(form, values, item)) return t("Add a picture for {item}: its own, its variant's, or the product's.", { item: variantLabel(item) });
     const stock = stockFormProblem(values.stock?.tracked ? { tracked: true, quantity: row.stock ?? "", saved: row.stockSaved ?? null } : undefined, variantLabel(item));
     if (stock) return stock;
   }

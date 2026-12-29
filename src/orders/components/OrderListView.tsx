@@ -3,6 +3,8 @@ import { Box, Button, Link, Skeleton, Typography } from "@mui/material";
 import ErrorOutlineOutlinedIcon from "@mui/icons-material/ErrorOutlineOutlined";
 import { EmptyState } from "../../components/common/EmptyState";
 import type { Order } from "../../state/features/orderSlice";
+import { num } from "../../i18n/format";
+import { t, tn } from "../../i18n/i18n";
 import type { OrderList } from "../hooks";
 import type { OrderListItem } from "../selectors";
 import { foreignAppCounts, sellerStatusCounts, splitForeignItems, splitSellerItems, visibleItems } from "../listView";
@@ -12,18 +14,20 @@ import { ForeignOrderCard, OrderCard, type OrderRole } from "./OrderCard";
 import { StatusFilterBar } from "./StatusFilterBar";
 import { LoadMore } from "./LoadMore";
 
-function noneText(filter: StatusFilter, role: OrderRole): string {
-  if (filter === "Received") return role === "seller" ? "Nothing to handle" : "No orders waiting to ship";
-  if (filter === "Shipped") return "No shipped orders";
-  if (filter === "Delivered") return "No delivered orders";
-  if (filter === "Refunded") return "No refunded orders";
-  return "No orders";
+/** Nothing matches the filter, in all the orders or (`more`) in those loaded so far. */
+function noneText(filter: StatusFilter, role: OrderRole, more: boolean): string {
+  if (filter === "Received" && role === "seller") return more ? t("Nothing to handle in the orders loaded so far") : t("Nothing to handle");
+  if (filter === "Received") return more ? t("No orders waiting to ship in the orders loaded so far") : t("No orders waiting to ship");
+  if (filter === "Shipped") return more ? t("No shipped orders in the orders loaded so far") : t("No shipped orders");
+  if (filter === "Delivered") return more ? t("No delivered orders in the orders loaded so far") : t("No delivered orders");
+  if (filter === "Refunded") return more ? t("No refunded orders in the orders loaded so far") : t("No refunded orders");
+  return more ? t("No orders in the orders loaded so far") : t("No orders");
 }
 
 /** Placeholders shaped like order cards, for the first page. */
 export function OrderListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <Box role="status" aria-label="Loading orders" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+    <Box role="status" aria-label={t("Loading orders")} sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       {Array.from({ length: rows }, (_, i) => (
         <Box
           key={i}
@@ -79,10 +83,10 @@ export function UncountedOrders({ items, onRetry }: { items: OrderListItem[]; on
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
         <Box sx={{ flex: 1, minWidth: 200 }}>
           <Typography id={`${id}-title`} component="h3" sx={{ fontWeight: 700 }}>
-            Orders not counted ({items.length})
+            {t("Orders not counted ({count})", { count: num(items.length) })}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            They use your shop's id but couldn't be opened, or they name another seller. They aren't in your counts.
+            {t("They use your shop's id but couldn't be opened, or they name another seller. They aren't in your counts.")}
           </Typography>
         </Box>
         <Button
@@ -92,14 +96,14 @@ export function UncountedOrders({ items, onRetry }: { items: OrderListItem[]; on
           aria-controls={`${id}-list`}
           sx={{ minHeight: 44 }}
         >
-          {open ? "Hide" : "Show"}
+          {open ? t("Hide") : t("Show")}
         </Button>
       </Box>
       {open && (
         <Box
           component="ul"
           id={`${id}-list`}
-          aria-label="Orders not counted"
+          aria-label={t("Orders not counted")}
           sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1.5 }}
         >
           {items.map((item) => (
@@ -131,12 +135,14 @@ function ForeignOrdersNote({ items }: { items: OrderListItem[] }) {
     <Box role="note" sx={{ display: "flex", flexDirection: "column", gap: 0.5 }}>
       {apps.map((app) => (
         <Typography key={app.name} variant="body2" color="text.secondary">
-          {`${app.count === 1 ? "1 order" : `${app.count} orders`} placed in ${app.name} ${app.count === 1 ? "isn't" : "aren't"} listed here.`}
+          {app.link
+            ? tn(app.count, "{n} order placed in {app} isn't listed here.", "{n} orders placed in {app} aren't listed here.", { app: app.name })
+            : tn(app.count, "{n} order placed in another app isn't listed here.", "{n} orders placed in another app aren't listed here.")}
           {app.link && (
             <>
               {" "}
               <Link href={app.link} onClick={(event) => openLink(event, app.link as string)} className="qortal-link" underline="always">
-                Open {app.name}
+                {t("Open {name}", { name: app.name })}
               </Link>
             </>
           )}
@@ -217,8 +223,8 @@ export function OrderListView({
       <EmptyState
         icon={<ErrorOutlineOutlinedIcon />}
         title={errorText}
-        description="The node didn't answer. Try again in a moment."
-        actionLabel="Retry"
+        description={t("The node didn't answer. Try again in a moment.")}
+        actionLabel={t("Retry")}
         onAction={() => void list.refresh()}
       />
     );
@@ -233,7 +239,7 @@ export function OrderListView({
     // Nothing of this shop's in the pages read so far (another shop's orders, or rows not counted): look further.
     content = more ? (
       <Typography role="status" variant="body2" color="text.secondary" sx={{ textAlign: "center", pt: 2 }}>
-        No orders found in the first {meta.offset} results.
+        {tn(meta.offset, "No orders found in the first {n} results.", "No orders found in the first {n} results.")}
       </Typography>
     ) : (
       empty
@@ -257,8 +263,10 @@ export function OrderListView({
           >
             <Typography sx={{ fontWeight: 700 }}>
               {search.trim()
-                ? `No orders from “${search.trim()}”${more ? " in the orders loaded so far" : ""}`
-                : `${noneText(filter, role)}${more ? " in the orders loaded so far" : ""}`}
+                ? more
+                  ? t("No orders from “{name}” in the orders loaded so far", { name: search.trim() })
+                  : t("No orders from “{name}”", { name: search.trim() })
+                : noneText(filter, role, more)}
             </Typography>
             {filtered && (
               <Button
@@ -269,14 +277,14 @@ export function OrderListView({
                   else onFilterChange("all");
                 }}
               >
-                {search.trim() && onClearSearch ? "Clear search" : "Show all orders"}
+                {search.trim() && onClearSearch ? t("Clear search") : t("Show all orders")}
               </Button>
             )}
           </Box>
         ) : (
           <Box
             component="ul"
-            aria-label={role === "seller" ? "Orders received" : "Your orders"}
+            aria-label={role === "seller" ? t("Orders received") : t("Your orders")}
             sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1.5 }}
           >
             {shown.map((item) => (

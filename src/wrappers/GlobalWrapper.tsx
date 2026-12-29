@@ -19,6 +19,7 @@ import { useOwnShops } from "../hooks/useOwnShops";
 import { useTrackInAppHistory } from "../hooks/useSafeBack";
 import { useIframe } from "../hooks/useIframe";
 import { useLanguage } from "../i18n/language";
+import { MuiTexts } from "../theme/MuiTexts";
 
 interface Props {
   children: React.ReactNode;
@@ -58,12 +59,14 @@ const GlobalWrapper: React.FC<Props> = ({ children }) => {
   return (
     // Another language makes all of it anew; the account and the shops above stay.
     <Fragment key={language}>
-      <ShopDialogs />
-      <AppShell authenticate={authenticate} authenticating={authenticating} reloadOwnShops={reloadOwnShops}>
-        {children}
-        <WalkthroughHost ready={noticeSettled} />
-      </AppShell>
-      <ConsentModal onSettled={settleNotice} />
+      <MuiTexts>
+        <ShopDialogs />
+        <AppShell authenticate={authenticate} authenticating={authenticating} reloadOwnShops={reloadOwnShops}>
+          {children}
+          <WalkthroughHost ready={noticeSettled} />
+        </AppShell>
+        <ConsentModal onSettled={settleNotice} />
+      </MuiTexts>
     </Fragment>
   );
 };

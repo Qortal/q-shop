@@ -8,9 +8,10 @@
  * released when the dialog closes, the prepare stops, or the page goes.
  */
 import { useEffect, useId } from "react";
+import { msg } from "../i18n/i18n";
 
-export const LIST_BUSY_TEXT = "Another change to your product list is still going out. Try again once it has finished.";
-export const LIST_CHANGED_TEXT = "Your product list changed while this was being prepared. Try again.";
+export const LIST_BUSY_TEXT = msg("Another change to your product list is still going out. Try again once it has finished.");
+export const LIST_CHANGED_TEXT = msg("Your product list changed while this was being prepared. Try again.");
 
 let holder: string | null = null;
 

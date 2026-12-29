@@ -11,6 +11,7 @@ import { Box, Button, Typography } from "@mui/material";
 import { ResponsiveDialog } from "../components/common/mobile";
 import { useSell, useSellLabel } from "../components/layout/shellState";
 import { primarySoft } from "../hub-theme";
+import { partsOf, t, tc, tr } from "../i18n/i18n";
 import { TOURS, type TourId } from "./tours";
 
 /** The walkthrough version someone has seen: a new version (new features) shows again. */
@@ -116,13 +117,13 @@ export function Walkthrough({ tour, onClose }: { tour: TourId; onClose: () => vo
     <ResponsiveDialog
       open
       onClose={onClose}
-      title={title}
+      title={tr(title)}
       maxWidth="sm"
       actions={
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%", flexWrap: "wrap" }}>
           {!last && (
             <Button color="inherit" onClick={onClose} sx={{ mr: "auto" }}>
-              Skip
+              {t("Skip")}
             </Button>
           )}
           {last && tour === "welcome" && (
@@ -134,21 +135,21 @@ export function Walkthrough({ tour, onClose }: { tour: TourId; onClose: () => vo
               }}
               sx={{ mr: "auto" }}
             >
-              {sellLabel}
+              {tr(sellLabel)}
             </Button>
           )}
           {index > 0 && (
             <Button color="inherit" onClick={() => setIndex((i) => i - 1)}>
-              Back
+              {t("Back")}
             </Button>
           )}
           <Button variant="contained" onClick={() => (last ? onClose() : setIndex((i) => i + 1))} sx={{ minWidth: 120 }}>
-            {last ? (tour === "welcome" ? "Start" : "Done") : "Next"}
+            {last ? (tour === "welcome" ? tc("verb", "Start") : t("Done")) : t("Next")}
           </Button>
         </Box>
       }
     >
-      <Box component="section" aria-roledescription="slide" aria-label={`${index + 1} of ${steps.length}: ${step.title}`} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+      <Box component="section" aria-roledescription={t("slide")} aria-label={t("{n} of {total}: {title}", { n: index + 1, total: steps.length, title: tr(step.title) })} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
           <Box
             aria-hidden
@@ -158,28 +159,28 @@ export function Walkthrough({ tour, onClose }: { tour: TourId; onClose: () => vo
           </Box>
           <Box sx={{ minWidth: 0 }}>
             <Typography component="h2" sx={{ fontWeight: 700, fontSize: 20, lineHeight: 1.3 }}>
-              {step.title}
+              {tr(step.title)}
             </Typography>
             {/* Sizes of its own: Classic's 23 px body text would outgrow the step's title. */}
             <Typography color="text.secondary" sx={{ fontSize: 16, lineHeight: 1.5 }}>
-              {step.intro}
+              {tr(step.intro)}
             </Typography>
           </Box>
         </Box>
         <Box component="ul" sx={{ m: 0, pl: 2.5, display: "flex", flexDirection: "column", gap: 1 }}>
-          {step.points.map(([lead, rest]) => (
-            <Typography component="li" key={lead} sx={{ fontSize: 16, lineHeight: 1.5 }}>
-              <strong>{lead}</strong>: {rest}
+          {step.points.map((point) => (
+            <Typography component="li" key={point} sx={{ fontSize: 16, lineHeight: 1.5 }}>
+              {partsOf(tr(point)).map((part, i) => (typeof part === "string" ? part : <strong key={i}>{part.parts.join("")}</strong>))}
             </Typography>
           ))}
         </Box>
-        <Box role="group" aria-label="Steps" sx={{ display: "flex", justifyContent: "center", pt: 1 }}>
+        <Box role="group" aria-label={t("Steps")} sx={{ display: "flex", justifyContent: "center", pt: 1 }}>
           {steps.map((s, i) => (
             <Box
               key={s.id}
               component="button"
               type="button"
-              aria-label={`Step ${i + 1}: ${s.title}`}
+              aria-label={t("Step {n}: {title}", { n: i + 1, title: tr(s.title) })}
               aria-current={i === index ? "step" : undefined}
               onClick={() => setIndex(i)}
               sx={{

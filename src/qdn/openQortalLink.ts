@@ -6,6 +6,7 @@
  * know. Outside Hub, or when Hub refuses, the link is copied instead.
  */
 import { copyText } from "../utils/clipboard";
+import { t } from "../i18n/i18n";
 
 export type OpenOutcome = "opened" | "copied" | "failed";
 
@@ -23,7 +24,7 @@ export async function openQortalLink(href: string): Promise<OpenOutcome> {
 
 /** What to tell the buyer when the link couldn't open. */
 export function openNotice(outcome: OpenOutcome, href: string): { msg: string; alertType: "success" | "error" } | null {
-  if (outcome === "copied") return { msg: "Hub couldn't open the link here, so it's copied: paste it in Hub's address bar.", alertType: "success" };
-  if (outcome === "failed") return { msg: `Hub couldn't open the link, and copying failed. It is ${href}`, alertType: "error" };
+  if (outcome === "copied") return { msg: t("Hub couldn't open the link here, so it's copied: paste it in Hub's address bar."), alertType: "success" };
+  if (outcome === "failed") return { msg: t("Hub couldn't open the link, and copying failed. It is {link}", { link: href }), alertType: "error" };
   return null;
 }

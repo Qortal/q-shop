@@ -14,6 +14,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { errorMessage, isHubDecline } from "../qdn/hubErrors";
 import { fetchNameState, forgetNamesForSale, type NameState } from "./market";
+import { t } from "../i18n/i18n";
 
 export type NameTx = "sell" | "cancel" | "buy";
 export interface PendingName {
@@ -79,7 +80,7 @@ async function send(request: Record<string, unknown>, entry: Omit<PendingName, "
     return { kind: "sent" };
   } catch (error) {
     if (isHubDecline(error)) return { kind: "declined" };
-    return { kind: "failed", message: errorMessage(error, "Hub couldn't send it. Try again.") };
+    return { kind: "failed", message: errorMessage(error, t("Hub couldn't send it. Try again.")) };
   }
 }
 
@@ -118,13 +119,13 @@ export async function sendSignedSale(name: string, signed: string, price: number
         } catch {
           message = "";
         }
-        return { kind: "failed", message: message ? `Your node refused it: ${message}` : "Your node refused it. Try again." };
+        return { kind: "failed", message: message ? t("Your node refused it: {message}", { message }) : t("Your node refused it. Try again.") };
       }
     }
     markPending({ name, kind: "sell", price, at: Date.now() });
     return { kind: "sent" };
   } catch (error) {
-    return { kind: "failed", message: errorMessage(error, "Your node couldn't send it. Try again.") };
+    return { kind: "failed", message: errorMessage(error, t("Your node couldn't send it. Try again.")) };
   }
 }
 

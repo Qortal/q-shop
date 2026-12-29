@@ -11,6 +11,9 @@ import { productPath } from "../../qdn/links";
 import { QuantityStepper } from "./QuantityStepper";
 import { Picture } from "./Picture";
 import type { CartViewLine } from "./cartLines";
+import { t, tn } from "../../i18n/i18n";
+import { num } from "../../i18n/format";
+import { T } from "../../i18n/T";
 
 const THUMB = 72;
 
@@ -82,7 +85,7 @@ export function CartItemSkeleton({ fetching }: { fetching?: boolean }) {
         <Skeleton width="30%" />
         {fetching ? (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Fetching from peers…
+            {t("Fetching from peers…")}
           </Typography>
         ) : (
           <Skeleton variant="rounded" width={132} height={44} sx={{ mt: 1, borderRadius: 999 }} />
@@ -131,7 +134,7 @@ export function CartItem({
     return <CartItemSkeleton fetching={line.state === "fetching"} />;
   }
   const product = line.product;
-  const title = product?.title || "An item from this shop";
+  const title = product?.title || t("An item from this shop");
   const images = product?.images ?? [];
   const image = images[product?.mainImageIndex ?? 0] ?? images[0];
   const forSale = line.state === "ready";
@@ -169,33 +172,37 @@ export function CartItem({
           <Typography variant="body2" color="text.secondary" component="div" sx={{ mt: 0.25 }}>
             {unit === undefined ? (
               rateLoading ? (
-                "Getting the price…"
+                t("Getting the price…")
               ) : rateError ? (
-                `No ${coin} rate on your node right now`
+                t("No {coin} rate on your node right now", { coin })
               ) : (
-                `No price in ${coinLabel(coin, shop)}`
+                t("No price in {coin}", { coin: coinLabel(coin, shop) })
               )
             ) : (
-              <>
-                <PriceTag product={product} coin={coin} rate={rate} shop={shop} size="small" sx={{ fontWeight: 500 }} /> each
-              </>
+              <T text="{price} each" vars={{ price: <PriceTag product={product} coin={coin} rate={rate} shop={shop} size="small" sx={{ fontWeight: 500 }} /> }} />
             )}
           </Typography>
         )}
 
         {line.state === "unavailable" && (
-          <LineNote>{line.soldOut ? "Sold out" : product?.status === "OUT_OF_STOCK" ? "Out of stock" : "No longer sold"}: left out of checkout</LineNote>
+          <LineNote>
+            {line.soldOut
+              ? t("Sold out: left out of checkout")
+              : product?.status === "OUT_OF_STOCK"
+                ? t("Out of stock: left out of checkout")
+                : t("No longer sold: left out of checkout")}
+          </LineNote>
         )}
         {forSale && line.stockLeft !== undefined && line.quantity > line.stockLeft && (
           <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-            <LineNote>{`Only ${line.stockLeft} left`}</LineNote>
+            <LineNote>{tn(line.stockLeft, "Only {n} left", "Only {n} left")}</LineNote>
             <Button size="small" variant="outlined" color="inherit" onClick={() => onQuantity(line.stockLeft as number)} sx={{ minHeight: 44 }}>
-              {`Change to ${line.stockLeft}`}
+              {t("Change to {count}", { count: num(line.stockLeft) })}
             </Button>
           </Box>
         )}
-        {line.state === "gone" && !quiet && <LineNote>The seller removed this product: left out of checkout</LineNote>}
-        {line.state === "failed" && <LineNote>Not available on your node right now: left out of checkout</LineNote>}
+        {line.state === "gone" && !quiet && <LineNote>{t("The seller removed this product: left out of checkout")}</LineNote>}
+        {line.state === "failed" && <LineNote>{t("Not available on your node right now: left out of checkout")}</LineNote>}
       </Box>
 
       <Box sx={FOOT_SX}>
@@ -204,11 +211,11 @@ export function CartItem({
             <QuantityStepper quantity={line.quantity} onChange={onQuantity} itemName={title} />
           ) : line.state === "failed" ? (
             <Button variant="outlined" onClick={onRetry} sx={{ minHeight: 44 }}>
-              Retry
+              {t("Retry")}
             </Button>
           ) : (
             <Typography variant="body2" color="text.secondary">
-              Quantity {line.quantity}
+              {t("Quantity {count}", { count: num(line.quantity) })}
             </Typography>
           )}
         </Box>
@@ -219,7 +226,7 @@ export function CartItem({
         </Box>
       </Box>
       <IconButton
-        aria-label={`Remove ${title}`}
+        aria-label={t("Remove {name}", { name: title })}
         onClick={onRemove}
         sx={{ gridArea: "remove", justifySelf: "end", width: 44, height: 44, mt: -0.75, mr: -1, [WIDE]: { mt: 0, mr: 0 } }}
       >

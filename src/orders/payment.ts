@@ -18,6 +18,7 @@
  * also checks what the node says against the order (amount, asset,
  * recipient, sender).
  */
+import { msg, t, tr } from "../i18n/i18n";
 import type { Payment } from "../state/features/orderSlice";
 import { assetCoinId, assetIdOf, isCoinTicker, shopCoins, type ShopCoinSettings } from "../money/coins";
 import type { PaymentTransaction } from "./reads";
@@ -41,8 +42,8 @@ export interface PaymentSummary {
   assetName: string | null;
 }
 
-/** What the seller's screens call a coin the app doesn't know. */
-export const UNKNOWN_COIN = "Unknown coin";
+/** What the seller's screens call a coin the app doesn't know (shown with tr). */
+export const UNKNOWN_COIN = msg("Unknown coin");
 
 /**
  * The coin an order names, read strictly: a ticker the app knows (any case,
@@ -110,19 +111,19 @@ export function paymentSummary(payment: Payment | null | undefined): PaymentSumm
  */
 export function shopPaymentWarnings(payment: Payment | null | undefined, shop: ShopCoinSettings | null): string[] {
   const summary = paymentSummary(payment);
-  if (!summary.known) return ["This order names a coin Q-Shop doesn't know, so its payment can't be checked here."];
+  if (!summary.known) return [t("This order names a coin Q-Shop doesn't know, so its payment can't be checked here.")];
   if (!shop) return [];
   if (summary.kind === "asset") {
     const accepted = (shop.acceptedAssets ?? []).some((a) => a.id === summary.assetId);
-    return accepted ? [] : [`This order was paid in asset #${summary.assetId}, which your shop doesn't accept.`];
+    return accepted ? [] : [t("This order was paid in asset #{id}, which your shop doesn't accept.", { id: String(summary.assetId) })];
   }
   if (summary.kind === "foreign") {
     if (!(shopCoins(shop) as string[]).includes(summary.coin)) {
-      return [`This order was paid in ${summary.coin}, which your shop doesn't accept.`];
+      return [t("This order was paid in {coin}, which your shop doesn't accept.", { coin: summary.coin })];
     }
     const address = shop.foreignCoins?.[summary.coin]?.trim();
     if (address && summary.addressPaid && summary.addressPaid !== address) {
-      return [`The ${summary.coin} address in this order isn't your shop's current ${summary.coin} address.`];
+      return [t("The {coin} address in this order isn't your shop's current {coin} address.", { coin: summary.coin })];
     }
   }
   return [];
@@ -150,29 +151,30 @@ export function paymentWarnings(
   const summary = paymentSummary(payment);
   const warnings: string[] = [];
   const expected = summary.kind === "asset" ? "TRANSFER_ASSET" : "PAYMENT";
-  if (tx.type && tx.type !== expected) warnings.push(`This is not a payment: the node lists it as ${tx.type}.`);
+  if (tx.type && tx.type !== expected) warnings.push(t("This is not a payment: the node lists it as {type}.", { type: tx.type }));
   if (tx.amount !== undefined && payment?.total !== undefined && !sameAmount(tx.amount, payment.total)) {
-    warnings.push("The amount sent is not the order total.");
+    warnings.push(t("The amount sent is not the order total."));
   }
   if (summary.kind === "asset" && tx.assetId !== undefined && summary.assetId !== null) {
     if (Number(tx.assetId) !== summary.assetId) {
-      warnings.push("This transfer is of another asset.");
+      warnings.push(t("This transfer is of another asset."));
     } else if (opts.shop && typeof tx.assetName === "string" && tx.assetName) {
       const listed = opts.shop.acceptedAssets?.find((a) => a.id === summary.assetId)?.name;
       if (listed && listed.trim().toLowerCase() !== tx.assetName.trim().toLowerCase()) {
-        warnings.push(`The node calls asset #${summary.assetId} “${tx.assetName}”, not “${listed}” as your shop lists it.`);
+        warnings.push(t("The node calls asset #{id} “{name}”, not “{listed}” as your shop lists it.", { id: summary.assetId, name: tx.assetName, listed }));
       }
     }
   }
   if (opts.sellerAddress && tx.recipient && tx.recipient !== opts.sellerAddress) {
-    warnings.push("It was sent to another address than the shop owner's.");
+    warnings.push(t("It was sent to another address than the shop owner's."));
   }
   return warnings;
 }
 
 /** A neutral note when a payment came from another account than the one owning the buyer's name now. */
-export const SENDER_NOTE =
-  "It was sent from another account than the one that owns the buyer's name now. Names can be sold, so this alone doesn't mean anything is wrong.";
+export const SENDER_NOTE = msg(
+  "It was sent from another account than the one that owns the buyer's name now. Names can be sold, so this alone doesn't mean anything is wrong."
+);
 
 /**
  * What's worth knowing but isn't a warning. The account that owns the
@@ -181,7 +183,7 @@ export const SENDER_NOTE =
  * 2026-10-22, Follow-up 9).
  */
 export function paymentNotes(tx: PaymentTransaction, opts: { buyerAddress?: string | null } = {}): string[] {
-  if (opts.buyerAddress && tx.creatorAddress && tx.creatorAddress !== opts.buyerAddress) return [SENDER_NOTE];
+  if (opts.buyerAddress && tx.creatorAddress && tx.creatorAddress !== opts.buyerAddress) return [tr(SENDER_NOTE)];
   return [];
 }
 
@@ -196,6 +198,6 @@ export function transactionCoin(tx: PaymentTransaction): { coin: string; setting
   const id = Number(tx.assetId);
   if (id === 0) return { coin: "QORT", settings: null };
   if (!Number.isSafeInteger(id) || id < 0) return null;
-  const name = typeof tx.assetName === "string" && tx.assetName ? tx.assetName : `Asset #${id}`;
+  const name = typeof tx.assetName === "string" && tx.assetName ? tx.assetName : t("Asset #{id}", { id });
   return { coin: assetCoinId(id), settings: { acceptedAssets: [{ id, name }] } };
 }

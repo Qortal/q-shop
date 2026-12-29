@@ -22,6 +22,7 @@ import type { SellerRow } from "./productList";
 import { useCatalogueLoader } from "./useCatalogueLoader";
 import { useShopCollections } from "../pages/Store/useShopCollections";
 import { collectionDrafts, collectionsDraftKey } from "./useCollections";
+import { t, tn } from "../i18n/i18n";
 
 /** Products listed at a time. */
 const PAGE = 50;
@@ -76,11 +77,11 @@ export function DeliveryProductsDialog({
   for (const c of collections) {
     const inIt = c.products.flatMap((id) => (byId.has(id) ? [byId.get(id) as SellerRow] : []));
     for (const row of inIt) grouped.add(row.productId);
-    if (inIt.length > 0) groups.push({ key: c.id, title: c.title || "Collection", rows: inIt });
+    if (inIt.length > 0) groups.push({ key: c.id, title: c.title || t("Collection"), rows: inIt });
   }
   const rest = deliverable.filter((row) => !grouped.has(row.productId));
-  if (rest.length > 0) groups.push({ key: "rest", title: groups.length > 0 ? "Not in a collection" : null, rows: rest });
-  if (digital.length > 0) groups.push({ key: "digital", title: "Digital products: never delivered", rows: digital, digital: true });
+  if (rest.length > 0) groups.push({ key: "rest", title: groups.length > 0 ? t("Not in a collection") : null, rows: rest });
+  if (digital.length > 0) groups.push({ key: "digital", title: t("Digital products: never delivered"), rows: digital, digital: true });
   const items = groups.flatMap((g) => g.rows.map((row) => ({ group: g, row })));
   const visible = items.slice(0, shown).map((item) => item.row);
   // A profile reads every catalogue (a shop has a few), so digital products are known and go last.
@@ -103,22 +104,22 @@ export function DeliveryProductsDialog({
     <ResponsiveDialog
       open
       onClose={onClose}
-      title={title ?? `Products in ${profileName}`}
+      title={title ?? t("Products in {profile}", { profile: profileName })}
       maxWidth="sm"
       actions={
         <>
           <Button color="inherit" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={() => onSave(picked)}>
-            {picked.length === 1 ? "Use 1 product" : `Use ${picked.length} products`}
+            {tn(picked.length, "Use {n} product", "Use {n} products")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
         <Typography variant="body2" color="text.secondary">
-          {intro ?? "These products are delivered at this profile's prices; every other product at the General ones. A product in several profiles goes by the first whose zones reach the buyer's country."}
+          {intro ?? t("These products are delivered at this profile's prices; every other product at the General ones. A product in several profiles goes by the first whose zones reach the buyer's country.")}
         </Typography>
         <TextField
           type="search"
@@ -128,9 +129,9 @@ export function DeliveryProductsDialog({
             setQuery(e.target.value);
             setShown(PAGE);
           }}
-          placeholder="Search your products"
+          placeholder={t("Search your products")}
           slotProps={{
-            htmlInput: { "aria-label": "Search your products" },
+            htmlInput: { "aria-label": t("Search your products") },
             input: {
               startAdornment: (
                 <InputAdornment position="start">
@@ -144,17 +145,17 @@ export function DeliveryProductsDialog({
         {matching.length > 0 && (
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, flexWrap: "wrap" }}>
             <Typography variant="body2" color="text.secondary" role="status">
-              {picked.length === 1 ? "1 chosen" : `${picked.length} chosen`}
+              {tn(picked.length, "{n} chosen", "{n} chosen")}
             </Typography>
             <Button size="small" onClick={() => toggleAll(matchingIds)} sx={{ minHeight: 44 }}>
-              {allPicked ? (needle ? "Unselect these" : "Select none") : needle ? `Select these ${matching.length}` : "Select all"}
+              {allPicked ? (needle ? t("Unselect these") : t("Select none")) : needle ? tn(matching.length, "Select these {n}", "Select these {n}") : t("Select all")}
             </Button>
           </Box>
         )}
         {rows.length === 0 ? (
-          <Typography color="text.secondary">Your shop has no products yet.</Typography>
+          <Typography color="text.secondary">{t("Your shop has no products yet.")}</Typography>
         ) : (
-          <Box component="ul" aria-label="Products to choose from" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.5 }}>
+          <Box component="ul" aria-label={t("Products to choose from")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.5 }}>
             {items.slice(0, shown).map(({ group, row }, i, page) => {
               const startsGroup = !!group.title && (i === 0 || page[i - 1].group !== group);
               const groupIds = group.rows.map((r) => r.productId);
@@ -189,10 +190,8 @@ export function DeliveryProductsDialog({
                             <Typography component="span" variant="body2" color="text.secondary">
                               {/* Partly chosen says how much (a half-ticked box isn't announced well). */}
                               {groupPicked > 0 && groupPicked < groupIds.length
-                                ? `${groupPicked} of ${groupIds.length} chosen`
-                                : groupIds.length === 1
-                                  ? "1 product"
-                                  : `${groupIds.length} products`}
+                                ? t("{count} of {total} chosen", { count: groupPicked, total: groupIds.length })
+                                : tn(groupIds.length, "{n} product", "{n} products")}
                             </Typography>
                           </Box>
                         }
@@ -215,11 +214,11 @@ export function DeliveryProductsDialog({
                             ) : loading ? (
                               <Skeleton width={140} />
                             ) : (
-                              <Typography color="text.secondary">Untitled product</Typography>
+                              <Typography color="text.secondary">{t("Untitled product")}</Typography>
                             )}
                             {other && (
                               <Typography variant="body2" color="text.secondary">
-                                Also in {other}
+                                {t("Also in {profile}", { profile: other })}
                               </Typography>
                             )}
                           </Box>
@@ -235,7 +234,7 @@ export function DeliveryProductsDialog({
         )}
         {items.length > shown && (
           <Button variant="outlined" onClick={() => setShown((n) => n + PAGE)} sx={{ minHeight: 44, alignSelf: "flex-start" }}>
-            Show more ({items.length - shown} more)
+            {tn(items.length - shown, "Show more ({n} more)", "Show more ({n} more)")}
           </Button>
         )}
       </Box>

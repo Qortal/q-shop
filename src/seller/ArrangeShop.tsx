@@ -22,6 +22,7 @@ import { FormError } from "./FormError";
 import { PublishProductsDialog } from "./PublishProductsDialog";
 import type { SellerRow } from "./productList";
 import { useProductOrder } from "./useProductOrder";
+import { t } from "../i18n/i18n";
 
 export function ArrangeShop({
   collections,
@@ -58,20 +59,20 @@ export function ArrangeShop({
     <>
       <ArrangeDialog
         key={startKey}
-        title="Arrange your shop"
+        title={t("Arrange your shop")}
         intro={
           inCollections.size > 0 && listed.length === 0
-            ? "Every product you list is in a collection. Buyers see them collection by collection: change that order in your Collections tab, and a collection's own order in its editor."
+            ? t("Every product you list is in a collection. Buyers see them collection by collection: change that order in your Collections tab, and a collection's own order in its editor.")
             : inCollections.size > 0
-            ? "Your collections' products come first on your shop page, collection by collection in the order of your Collections tab. Arrange the rest here: they follow, in this order. It's the Collections sort; buyers can still sort by newest or price. Products you add later go at the end until you move them."
-            : "Buyers see your products in this order: it's the Collections sort, the first on your shop page, and they can still sort by newest or price. Products you add later go at the end until you move them."
+            ? t("Your collections' products come first on your shop page, collection by collection in the order of your Collections tab. Arrange the rest here: they follow, in this order. It's the Collections sort; buyers can still sort by newest or price. Products you add later go at the end until you move them.")
+            : t("Buyers see your products in this order: it's the Collections sort, the first on your shop page, and they can still sort by newest or price. Products you add later go at the end until you move them.")
         }
         rows={startRows}
-        doneLabel="Publish order"
+        doneLabel={t("Publish order")}
         onDone={(order, reset) => void o.prepare(reset ? [] : withCollections(order))}
         onClose={onClose}
         onReset={current.length > 0 ? () => newest : undefined}
-        resetLabel="Newest first"
+        resetLabel={t("Newest first")}
         busy={o.preparing || !!o.job}
         footer={
           <>
@@ -88,7 +89,7 @@ export function ArrangeShop({
           publicKey={publicKey}
           order="given"
           what="your shop's order"
-          settledNote="Your shop keeps its previous order until this is published."
+          settledNote={t("Your shop keeps its previous order until this is published.")}
           onDone={() => {
             o.done();
             onPublished?.();

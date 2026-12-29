@@ -6,11 +6,13 @@
  */
 import { errorMessage, isHubDecline, isHubTimeout } from "../qdn/hubErrors";
 import { resourceExists } from "../qdn/search";
+import { msg, t, tr } from "../i18n/i18n";
 import { buildBidPublish, forgetBids } from "./bids";
 import { MAX_BID, roundQort, type AuctionState, type Bid } from "./rules";
 
 export const BID_PUBLISH_TIMEOUT_MS = 5 * 60_000;
-export const TOO_MANY_BIDS = "This auction has more bids than the app can read (1,000), so its result can't be checked here: it takes no bids or payments. Ask the seller.";
+/** Shown with tr(). */
+export const TOO_MANY_BIDS = msg("This auction has more bids than the app can read (1,000), so its result can't be checked here: it takes no bids or payments. Ask the seller.");
 const EPSILON = 1e-9;
 
 export type BidOutcome =
@@ -36,13 +38,13 @@ export async function placeBid(args: {
   /** Builds the bid's publish (a product's by default; a name auction's is names/auctions.ts). */
   build?: (now: number) => { identifier: string; request: Record<string, unknown> };
 }): Promise<BidOutcome> {
-  const send = args.send ?? ((r, t) => qortalRequestWithTimeout(r as never, t));
+  const send = args.send ?? ((r, timeout) => qortalRequestWithTimeout(r as never, timeout));
   const clock = args.clock ?? Date.now;
   const read = await args.latest();
-  if (!read) return { kind: "failed", message: "Couldn't read the latest bids from your node. Try again in a moment." };
-  if (!read.complete) return { kind: "failed", message: TOO_MANY_BIDS };
+  if (!read) return { kind: "failed", message: t("Couldn't read the latest bids from your node. Try again in a moment.") };
+  if (!read.complete) return { kind: "failed", message: tr(TOO_MANY_BIDS) };
   const { state } = read;
-  if (!(args.amount > 0) || args.amount > MAX_BID) return { kind: "failed", message: `A bid can be at most ${MAX_BID.toLocaleString("en-US")} QORT.` };
+  if (!(args.amount > 0) || args.amount > MAX_BID) return { kind: "failed", message: t("A bid can be at most {price}.", { price: `${MAX_BID.toLocaleString("en-US")} QORT` }) };
   if (state.phase !== "live") return { kind: "closed", state };
   if (args.amount + EPSILON < state.minNext) return { kind: "outbid", state };
   const now = clock();
@@ -62,8 +64,8 @@ export async function placeBid(args: {
     if (isHubTimeout(error)) {
       const there = await resourceExists("DOCUMENT", args.name, built.identifier, { fresh: true }).catch(() => false);
       if (there) return placed();
-      return { kind: "failed", message: "Hub didn't finish placing the bid in time, and it isn't on QDN. Try again." };
+      return { kind: "failed", message: t("Hub didn't finish placing the bid in time, and it isn't on QDN. Try again.") };
     }
-    return { kind: "failed", message: errorMessage(error, "Couldn't place the bid. Try again.") };
+    return { kind: "failed", message: errorMessage(error, t("Couldn't place the bid. Try again.")) };
   }
 }

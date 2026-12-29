@@ -4,10 +4,13 @@
  * order's own numbers, never recomputed (money code lives in src/money).
  */
 import type { Order } from "../state/features/orderSlice";
+import { formatDate } from "../i18n/format";
+import { msg, t, tn } from "../i18n/i18n";
 import { assetIdOf, type ShopCoinSettings } from "../money/coins";
 import { isDigitalOnly, type CartLine } from "../money/order";
 import { isDeliveryLine } from "../delivery/model";
-import { isDiscountLine } from "../discounts/model";
+import { shownDeliveryTitle } from "../pages/Cart/delivery";
+import { discountTitle, isDiscountLine, shownDiscountTitle } from "../discounts/model";
 
 const asText = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 
@@ -79,6 +82,11 @@ export function orderItems(order: Order | null | undefined): OrderItem[] {
     });
 }
 
+/** An item's title on screen. The same as `title`, but for the word used when the order has none. */
+export function shownItemTitle(item: OrderItem): string {
+  return typeof item.product?.title === "string" && item.product.title ? item.title : t("Product");
+}
+
 /** The order's delivery fee line (delivery/model.ts), when it has one: "Delivery to Poland" and what it cost. */
 export function orderDelivery(order: Order | null | undefined): { title: string; total: number | undefined } | null {
   const details = (order?.details ?? {}) as Record<string, any>;
@@ -86,6 +94,14 @@ export function orderDelivery(order: Order | null | undefined): { title: string;
   if (!key) return null;
   const title: unknown = details[key].product?.title;
   return { title: typeof title === "string" && title ? title : "Delivery", total: num(details[key].totalProductPrice) };
+}
+
+/** The delivery fee line's title on screen: the order has it in English, the country included. */
+export function shownOrderDelivery(order: Order, title: string): string {
+  const details = (order.details ?? {}) as Record<string, any>;
+  const line = Object.keys(details).find((k) => k !== "totalPrice" && isDeliveryLine(k, details[k]));
+  const country: unknown = (order.delivery?.shippingAddress as Record<string, unknown> | undefined)?.country;
+  return shownDeliveryTitle({ product: { ...details[line ?? ""]?.product, title } } as CartLine, typeof country === "string" ? country : "");
 }
 
 /**
@@ -112,12 +128,19 @@ export function orderDiscount(
   };
 }
 
+/** The discount line's title on screen: in the app's language when it is the one the app writes, else as the order has it. */
+export function shownOrderDiscount({ title, code, percent = 0, freeDelivery }: { title: string; code?: string; percent?: number; freeDelivery?: boolean }): string {
+  if (title === "Discount") return t("Discount");
+  const discount = { percent, ...(freeDelivery && { freeDelivery }) };
+  return title === discountTitle(discount, code) ? shownDiscountTitle(discount, code) : title;
+}
+
 /** "Mug × 2, Poster", or "Mug × 2 and 3 more". */
 export function itemSummary(items: OrderItem[], max = 2): string {
-  if (items.length === 0) return "No items";
-  const part = items.slice(0, max).map((i) => (i.quantity > 1 ? `${i.title} × ${i.quantity}` : i.title));
+  if (items.length === 0) return t("No items");
+  const part = items.slice(0, max).map((i) => (i.quantity > 1 ? `${shownItemTitle(i)} × ${i.quantity}` : shownItemTitle(i)));
   const rest = items.length - part.length;
-  return rest > 0 ? `${part.join(", ")} and ${rest} more` : part.join(", ");
+  return rest > 0 ? tn(rest, "{items} and {n} more", "{items} and {n} more", { items: part.join(", ") }) : part.join(", ");
 }
 
 export function itemCount(items: OrderItem[]): number {
@@ -138,7 +161,7 @@ export function orderCoin(order: Order | null | undefined): string {
 export function orderCoinSettings(order: Order | null | undefined): ShopCoinSettings | null {
   const assetId = assetIdOf(orderCoin(order)) ?? order?.payment?.assetId ?? null;
   if (assetId === null || assetId === undefined) return null;
-  return { acceptedAssets: [{ id: assetId, name: order?.payment?.assetName || `Asset #${assetId}` }] };
+  return { acceptedAssets: [{ id: assetId, name: order?.payment?.assetName || t("Asset #{id}", { id: assetId }) }] };
 }
 
 /** Every product digital: no delivery address (the original's check). */
@@ -152,18 +175,17 @@ export function isDigitalOrder(order: Order | null | undefined): boolean {
   return isDigitalOnly(lines);
 }
 
-const DATE_TIME = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
-
 export function formatOrderDate(timestamp: number | undefined): string {
   if (!timestamp) return "";
   try {
-    return DATE_TIME.format(new Date(timestamp));
+    return formatDate(new Date(timestamp), { dateStyle: "medium", timeStyle: "short" });
   } catch {
     return "";
   }
 }
 
 export interface AddressLine {
+  /** In English, for addressLabelText and other checks; tr(label) on screen. */
   label: string;
   value: string;
 }
@@ -182,13 +204,13 @@ export function deliveryLines(order: Order | null | undefined): AddressLine[] {
   const a = (delivery.shippingAddress ?? {}) as Record<string, unknown>;
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const lines: AddressLine[] = [
-    { label: "Name", value: text(delivery.customerName) },
-    { label: "Street address", value: text(a.streetAddress) },
-    { label: "City", value: text(a.city) },
-    { label: a.state !== undefined ? "State" : "Region", value: text(a.state ?? a.region) },
-    { label: "Country", value: text(a.country) },
-    { label: "Postcode", value: text(a.zipCode) },
-    { label: "Delivery note", value: text(a.deliveryNote) },
+    { label: msg("Name"), value: text(delivery.customerName) },
+    { label: msg("Street address"), value: text(a.streetAddress) },
+    { label: msg("City"), value: text(a.city) },
+    { label: a.state !== undefined ? msg("State") : msg("Region"), value: text(a.state ?? a.region) },
+    { label: msg("Country"), value: text(a.country) },
+    { label: msg("Postcode"), value: text(a.zipCode) },
+    { label: msg("Delivery note"), value: text(a.deliveryNote) },
   ];
   return lines.filter((l) => l.value);
 }

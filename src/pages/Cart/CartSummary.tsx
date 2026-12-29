@@ -11,9 +11,10 @@ import ShoppingCartCheckoutOutlinedIcon from "@mui/icons-material/ShoppingCartCh
 import { AmountTag } from "../../components/money/PriceTag";
 import { HEADER_OFFSET } from "../../components/layout/Navbar/useHideOnScroll";
 import { amountText } from "../../money/pricing";
-import { itemCount } from "./cartLines";
+import { itemCount, withoutFullStop } from "./cartLines";
 import type { CheckoutGate } from "./ShopCart";
 import type { ShopPricing } from "./useCartPricing";
+import { locale, t, tn } from "../../i18n/i18n";
 
 /** The total per coin of the shops that can be paid now, in the cart's order of coins. */
 export function totalsByCoin(ready: ShopPricing[]): { coin: string; amount: string; shop: ShopPricing["shop"] }[] {
@@ -25,6 +26,12 @@ export function totalsByCoin(ready: ShopPricing[]): { coin: string; amount: stri
     totals.set(p.coin, entry);
   }
   return [...totals].map(([coin, { sum, shop }]) => ({ coin, amount: amountText(sum), shop }));
+}
+
+/** Why a shop can't be checked out, in brackets after its name: English in lower case, other languages as they are written. */
+function whyInBrackets(reason: string): string {
+  const text = withoutFullStop(reason);
+  return locale() === "en" ? text.toLowerCase() : text;
 }
 
 export function CartSummary({
@@ -62,9 +69,9 @@ export function CartSummary({
       }}
     >
       <Typography id={headingId} component="h2" sx={{ fontSize: 17, fontWeight: 700 }}>
-        Summary
+        {t("Summary")}
       </Typography>
-      <Box component="ul" aria-label="Subtotals" sx={{ m: 0, p: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 0.75 }}>
+      <Box component="ul" aria-label={t("Subtotals")} sx={{ m: 0, p: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 0.75 }}>
         {pricing.map((p) => (
           <Box component="li" key={p.view.key} sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 1.5 }}>
             <Typography variant="body2" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -83,16 +90,16 @@ export function CartSummary({
       <Divider />
       <Box sx={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 1.5 }}>
         <Box>
-          <Typography sx={{ fontWeight: 700 }}>Total</Typography>
+          <Typography sx={{ fontWeight: 700 }}>{t("Total")}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {items === 1 ? "1 item" : `${items} items`}
+            {tn(items, "{n} item", "{n} items")}
           </Typography>
         </Box>
         <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 0.25 }}>
           {totals.length === 0 ? (
             <Typography color="text.secondary">—</Typography>
           ) : (
-            totals.map((t) => <AmountTag key={t.coin} value={t.amount} coin={t.coin} shop={t.shop} sx={{ fontSize: 17 }} />)
+            totals.map((total) => <AmountTag key={total.coin} value={total.amount} coin={total.coin} shop={total.shop} sx={{ fontSize: 17 }} />)
           )}
         </Box>
       </Box>
@@ -105,22 +112,22 @@ export function CartSummary({
           disabled={!gate.allowed}
           sx={{ minHeight: 48 }}
         >
-          Check out all {ready.length} shops
+          {tn(ready.length, "Check out all {n} shop", "Check out all {n} shops")}
         </Button>
       ) : ready.length === 1 ? (
         <Button variant="contained" size="large" onClick={() => onCheckout(ready[0])} disabled={!gate.allowed} sx={{ minHeight: 48 }}>
-          {pricing.length > 1 ? `Check out ${ready[0].title}` : "Check out"}
+          {pricing.length > 1 ? t("Check out {shop}", { shop: ready[0].title }) : t("Check out")}
         </Button>
       ) : null}
       {/* Signed out or without a name: the page and each shop's cart say why. */}
       {gate.allowed && ready.length >= 2 ? (
         <Typography variant="body2" color="text.secondary">
-          One review and one address; each shop is paid on its own, in its coin.
+          {t("One review and one address; each shop is paid on its own, in its coin.")}
         </Typography>
       ) : null}
       {gate.allowed && waiting.length > 0 && ready.length > 0 && (
         <Typography variant="body2" color="text.secondary">
-          Not included now: {waiting.map((p) => `${p.title} (${(p.blocked ?? "").replace(/\.$/, "").toLowerCase()})`).join(", ")}.
+          {t("Not included now: {shops}.", { shops: waiting.map((p) => `${p.title} (${whyInBrackets(p.blocked ?? "")})`).join(", ") })}
         </Typography>
       )}
     </Paper>

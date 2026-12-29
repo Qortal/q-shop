@@ -2,28 +2,29 @@ import { Box, Button, Chip, Typography } from "@mui/material";
 import { ResponsiveDialog } from "./mobile/ResponsiveDialog";
 import { APP_VERSION, CHANGELOG } from "../../constants/changelog";
 import { APP_NAME } from "../../constants/plus";
+import { t } from "../../i18n/i18n";
 
 interface Props {
   open: boolean;
   onClose: () => void;
 }
 
-/** Settings → About → What's new: every release, newest first. Full-screen on phones. */
+/** Settings → About → What's new: every release, newest first. Full-screen on phones. The entries are English in every language. */
 export function ChangelogDialog({ open, onClose }: Props) {
   return (
     <ResponsiveDialog
       open={open}
       onClose={onClose}
-      title={`What's new in ${APP_NAME}`}
+      title={t("What's new in {app}", { app: APP_NAME })}
       maxWidth="sm"
       actions={
         <Button variant="contained" onClick={onClose} sx={{ minHeight: 44 }}>
-          Done
+          {t("Done")}
         </Button>
       }
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        You are on {APP_NAME} {APP_VERSION}.
+        {t("You are on {app} {version}.", { app: APP_NAME, version: APP_VERSION })}
       </Typography>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {CHANGELOG.map((release, index) => (
@@ -46,7 +47,7 @@ export function ChangelogDialog({ open, onClose }: Props) {
               <Chip
                 size="small"
                 color={index === 0 ? "primary" : "default"}
-                label={index === 0 ? `Latest · ${release.version}` : release.version}
+                label={index === 0 ? t("Latest · {version}", { version: release.version }) : release.version}
               />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>

@@ -30,7 +30,8 @@ import { isHubDecline, isHubTimeout, errorMessage } from "../qdn/hubErrors";
 import { orderIdentifier, orderMailIdentifier, shortStoreIdOf } from "../qdn/identifiers";
 import { fetchQdnJson, resourceExists, invalidateQdnSearches } from "../qdn/search";
 import { assetInfo, isWholeAmount } from "../qdn/assets";
-import { assetIdOf, coinLabel, isForeignTicker, payoutAddress, type ShopCoinSettings } from "./coins";
+import { assetIdOf, coinLabel, isForeignTicker, payoutAddress, recordedCoinLabel, type ShopCoinSettings } from "./coins";
+import { inEnglish, PhraseError, phrase, t, tn, tp, type Phrase } from "../i18n/i18n";
 import {
   buildOrder,
   buildOrderDetails,
@@ -90,7 +91,7 @@ export async function resolveSeller(sellerName: string): Promise<SellerKeys> {
   const res = await qortalRequest({ action: "GET_NAME_DATA", name: sellerName });
   const address = res?.owner;
   const account = await qortalRequest({ action: "GET_ACCOUNT_DATA", address });
-  if (!account?.publicKey) throw new Error("Cannot find the store owner");
+  if (!account?.publicKey) throw new Error(t("Cannot find the store owner"));
   return { address, publicKey: account.publicKey };
 }
 
@@ -111,13 +112,13 @@ export function paymentRequest(coin: string, amount: string, sellerAddress: stri
   }
   if (isForeignTicker(coin)) {
     const address = payoutAddress(shop, coin);
-    if (!address) throw new Error(`This shop has not set a ${coin} address`);
+    if (!address) throw new Error(t("This shop has not set a {coin} address", { coin }));
     return {
       recipient: address,
       request: { action: "SEND_COIN", coin, destinationAddress: address, amount },
     };
   }
-  throw new Error("Currency not found");
+  throw new Error(t("Currency not found"));
 }
 
 /** The order's `payment` block for what Hub answered. */
@@ -136,7 +137,7 @@ export function paymentRecord(
       transactionSignature: response?.signature ?? null,
       arrrAddressUsed: "",
       assetId,
-      assetName: coinLabel(coin, shop),
+      assetName: recordedCoinLabel(coin, shop),
     };
   }
   if (coin === "QORT") {
@@ -158,7 +159,7 @@ export function paymentRecord(
 }
 
 function publishOrderRequest(pending: PendingOrder, delivery: DeliveryInput) {
-  if (!pending.payment) throw new Error("The payment isn't confirmed yet");
+  if (!pending.payment) throw new PhraseError(phrase("The payment isn't confirmed yet"));
   const order = buildOrder({
     created: pending.created,
     details: pending.details,
@@ -230,9 +231,10 @@ export async function stockProblem(details: OrderDetails, shortStoreId: string):
   for (const line of lines) {
     const left = stockLeft(line.stock, soldSince(line.stock, line.productId, notes));
     const title = (line.product as { title?: unknown } | null)?.title;
-    const name = typeof title === "string" && title.trim() ? title.trim() : "an item";
-    if (left <= 0) return `${name} has just sold out. Remove it from your cart to check out.`;
-    if (line.quantity > left) return `Only ${left} of ${name} ${left === 1 ? "is" : "are"} left now. Lower its quantity to check out.`;
+    const name = typeof title === "string" && title.trim() ? title.trim() : t("an item");
+    if (left <= 0) return t("{item} has just sold out. Remove it from your cart to check out.", { item: name });
+    if (line.quantity > left)
+      return tn(left, "Only {n} of {item} is left now. Lower its quantity to check out.", "Only {n} of {item} are left now. Lower its quantity to check out.", { item: name });
   }
   return null;
 }
@@ -369,16 +371,20 @@ async function recordOrderNow(
     const landed = failed.length > 0 ? sent.filter((s) => !failed.some((f) => f.identifier === s.identifier)).map((s) => s.part) : [];
     const published = [...new Set([...(pending.published ?? []), ...landed])];
     const mailReason = failed.find((f) => sent.some((s) => s.part === "mail" && s.identifier === f.identifier))?.reason;
-    const message =
+    const why: Phrase =
       published.includes("order") && !published.includes("mail")
-        ? `Your order was recorded, but the seller's Q-Mail about it wasn't sent${mailReason ? ` (${mailReason})` : ""}. Finish the order to send it; you won't pay again.`
+        ? mailReason
+          ? phrase("Your order was recorded, but the seller's Q-Mail about it wasn't sent ({reason}). Finish the order to send it; you won't pay again.", { reason: mailReason })
+          : phrase("Your order was recorded, but the seller's Q-Mail about it wasn't sent. Finish the order to send it; you won't pay again.")
         : isHubDecline(error)
-          ? "You declined recording the order. Your payment went through: finish the order to send it to the seller."
+          ? phrase("You declined recording the order. Your payment went through: finish the order to send it to the seller.")
           : isHubTimeout(error)
-            ? "Hub didn't confirm the order in time. It may still arrive; check again before publishing it again."
-            : `The order couldn't be recorded: ${errorMessage(error, "unknown error")}. Your payment went through; try again.`;
-    savePendingOrder({ ...pending, ...(published.length > 0 ? { published } : {}), lastError: message }, delivery);
-    return { kind: "not-recorded", orderUid: pending.orderUid, message };
+            ? phrase("Hub didn't confirm the order in time. It may still arrive; check again before publishing it again.")
+            : phrase("The order couldn't be recorded: {reason}. Your payment went through; try again.", {
+                reason: error instanceof PhraseError ? error.phrase : errorMessage(error, "") || phrase("unknown error"),
+              });
+    savePendingOrder({ ...pending, ...(published.length > 0 ? { published } : {}), lastError: inEnglish(why), lastProblem: why }, delivery);
+    return { kind: "not-recorded", orderUid: pending.orderUid, message: tp(why) };
   }
 }
 
@@ -410,10 +416,10 @@ export async function assetPaymentProblem(coin: string, amount: string, shop: Sh
   const label = coinLabel(coin, shop);
   const info = await assetInfo({ id: assetId }).catch(() => undefined);
   if (info === undefined) return null;
-  if (info === null) return `${label} (asset #${assetId}) isn't on your node, so it can't be paid. Pick another coin.`;
-  if (info.isUnspendable) return `${label} can't be transferred, so it can't be paid. Pick another coin.`;
+  if (info === null) return t("{coin} (asset #{id}) isn't on your node, so it can't be paid. Pick another coin.", { coin: label, id: String(assetId) });
+  if (info.isUnspendable) return t("{coin} can't be transferred, so it can't be paid. Pick another coin.", { coin: label });
   if (info.isDivisible === false && !isWholeAmount(amount)) {
-    return `${label} can only be paid in whole units, and this order comes to ${Number(amount)}. Change the quantities or pick another coin.`;
+    return t("{coin} can only be paid in whole units, and this order comes to {amount}. Change the quantities or pick another coin.", { coin: label, amount: String(Number(amount)) });
   }
   return null;
 }
@@ -430,11 +436,11 @@ export async function startCheckout(args: StartCheckoutArgs): Promise<CheckoutRe
   try {
     ({ details, amount } = priceCheckout(lines, coin, rate));
   } catch (error) {
-    return { kind: "failed", message: errorMessage(error, "Could not find the price") };
+    return { kind: "failed", message: errorMessage(error, t("Could not find the price")) };
   }
-  if (Number(amount) <= 0) return { kind: "failed", message: "You have no items in your cart" };
+  if (Number(amount) <= 0) return { kind: "failed", message: t("You have no items in your cart") };
   const delivery = isDigital ? digitalDelivery(buyer.name) : args.delivery;
-  if (!delivery) return { kind: "failed", message: "Please fill in all the required delivery fields" };
+  if (!delivery) return { kind: "failed", message: t("Please fill in all the required delivery fields") };
 
   let seller: SellerKeys;
   let payment: ReturnType<typeof paymentRequest>;
@@ -443,7 +449,7 @@ export async function startCheckout(args: StartCheckoutArgs): Promise<CheckoutRe
     seller = await resolveSeller(shop.owner);
     payment = paymentRequest(coin, amount, seller.address, shop);
   } catch (error) {
-    return { kind: "failed", message: errorMessage(error, "Cannot find the store owner") };
+    return { kind: "failed", message: errorMessage(error, t("Cannot find the store owner")) };
   }
   const assetProblem = await assetPaymentProblem(coin, amount, shop);
   if (assetProblem) return { kind: "failed", message: assetProblem };
@@ -461,7 +467,7 @@ export async function startCheckout(args: StartCheckoutArgs): Promise<CheckoutRe
     store: { id: shop.id, shortStoreId: shortStoreIdOf(shop.id), title: shop.title, owner: shop.owner },
     seller,
     coin,
-    currencyLabel: coinLabel(coin, shop),
+    currencyLabel: recordedCoinLabel(coin, shop),
     recipient: payment.recipient,
     amount,
     isDigital,
@@ -477,14 +483,15 @@ export async function startCheckout(args: StartCheckoutArgs): Promise<CheckoutRe
     if (isHubDecline(error)) return { kind: "declined" };
     if (isHubTimeout(error)) {
       // Hub may still send it (a late Accept applies): keep a record to check.
+      const unanswered = phrase("Hub didn't answer the payment request in time.");
       savePendingOrder(
-        { ...pending, lastError: "Hub didn't answer the payment request in time." },
+        { ...pending, lastError: inEnglish(unanswered), lastProblem: unanswered },
         delivery
       );
       onPaid?.(pending);
       return { kind: "unconfirmed", orderUid };
     }
-    return { kind: "failed", message: errorMessage(error, "The payment failed") };
+    return { kind: "failed", message: errorMessage(error, t("The payment failed")) };
   }
 
   const paid: PendingOrder = {
@@ -533,7 +540,7 @@ export async function findUnconfirmedPayment(pending: PendingOrder): Promise<Pay
     pending.buyer.address
   )}&confirmationStatus=BOTH&limit=20&reverse=true`;
   const response = await fetch(url, { method: "GET", headers: { "Content-Type": "application/json" } });
-  if (!response.ok) throw new Error(`the node answered ${response.status}`);
+  if (!response.ok) throw new Error(t("the node answered {status}", { status: response.status }));
   const rows: unknown = await response.json().catch(() => []);
   if (!Array.isArray(rows)) return { kind: "none" };
   const used = paymentsUsedByOtherOrders(pending.buyer.name, pending.orderUid);
@@ -570,6 +577,7 @@ export function confirmPendingPayment(
     ...pending,
     state: "paid",
     lastError: undefined,
+    lastProblem: undefined,
     payment: paymentRecord(pending.coin, pending.amount, pending.recipient, response, shop),
   };
   savePendingOrder(next, pendingDelivery(pending.orderUid));

@@ -14,9 +14,13 @@
  * 2026-10-23): `shippingStates`, codes of the delivery form's own state list
  * (constants/states.json: the 50 states, DC and the territories), next to
  * "US" in `shippingCountries`. Without it, every state.
+ *
+ * The words here are English, for what is published. The screen has the same
+ * in the app's language: i18n/shipping.ts, and tr() for the labels.
  */
 import COUNTRY_LIST from "./countries.json";
 import STATE_LIST from "./states.json";
+import { msg } from "../i18n/i18n";
 
 export interface ShippingRegion {
   id: string;
@@ -28,33 +32,33 @@ export interface ShippingRegion {
 export const SHIPPING_REGIONS: readonly ShippingRegion[] = [
   {
     id: "europe",
-    label: "Europe",
+    label: msg("Europe"),
     codes: ["AX", "AL", "AD", "AT", "BY", "BE", "BA", "BG", "HR", "CY", "CZ", "DK", "EE", "FO", "FI", "FR", "DE", "GI", "GR", "GG", "VA", "HU", "IS", "IE", "IM", "IT", "JE", "LV", "LI", "LT", "LU", "MK", "MT", "MD", "MC", "NL", "NO", "PL", "PT", "RO", "RU", "SM", "CS", "SK", "SI", "ES", "SJ", "SE", "CH", "TR", "UA", "GB"],
   },
-  { id: "north-america", label: "North America", codes: ["US", "CA", "MX", "GL", "BM", "PM"] },
+  { id: "north-america", label: msg("North America"), codes: ["US", "CA", "MX", "GL", "BM", "PM"] },
   {
     id: "central-america",
-    label: "Central America and the Caribbean",
+    label: msg("Central America and the Caribbean"),
     codes: ["BZ", "CR", "SV", "GT", "HN", "NI", "PA", "AI", "AG", "AW", "BS", "BB", "VG", "KY", "CU", "DM", "DO", "GD", "GP", "HT", "JM", "MQ", "MS", "AN", "PR", "KN", "LC", "VC", "TT", "TC", "VI"],
   },
-  { id: "south-america", label: "South America", codes: ["AR", "BO", "BR", "CL", "CO", "EC", "FK", "GF", "GY", "PY", "PE", "SR", "UY", "VE"] },
+  { id: "south-america", label: msg("South America"), codes: ["AR", "BO", "BR", "CL", "CO", "EC", "FK", "GF", "GY", "PY", "PE", "SR", "UY", "VE"] },
   {
     id: "asia",
-    label: "Asia",
+    label: msg("Asia"),
     codes: ["AF", "AM", "AZ", "BD", "BT", "IO", "BN", "KH", "CN", "GE", "HK", "IN", "ID", "JP", "KZ", "KP", "KR", "KG", "LA", "MO", "MY", "MV", "MN", "MM", "NP", "PK", "PH", "SG", "LK", "TW", "TJ", "TH", "TL", "TM", "UZ", "VN"],
   },
-  { id: "middle-east", label: "Middle East", codes: ["AE", "BH", "IQ", "IR", "IL", "JO", "KW", "LB", "OM", "PS", "QA", "SA", "SY", "YE"] },
+  { id: "middle-east", label: msg("Middle East"), codes: ["AE", "BH", "IQ", "IR", "IL", "JO", "KW", "LB", "OM", "PS", "QA", "SA", "SY", "YE"] },
   {
     id: "africa",
-    label: "Africa",
+    label: msg("Africa"),
     codes: ["DZ", "AO", "BJ", "BW", "BF", "BI", "CM", "CV", "CF", "TD", "KM", "CG", "CD", "CI", "DJ", "EG", "GQ", "ER", "ET", "GA", "GM", "GH", "GN", "GW", "KE", "LS", "LR", "LY", "MG", "MW", "ML", "MR", "MU", "YT", "MA", "MZ", "NA", "NE", "NG", "RE", "RW", "SH", "ST", "SN", "SC", "SL", "SO", "ZA", "SD", "SZ", "TZ", "TG", "TN", "UG", "EH", "ZM", "ZW"],
   },
   {
     id: "oceania",
-    label: "Oceania",
+    label: msg("Oceania"),
     codes: ["AS", "AU", "CK", "FJ", "PF", "GU", "KI", "MH", "FM", "NR", "NC", "NZ", "NU", "NF", "MP", "PW", "PG", "PN", "WS", "SB", "TK", "TO", "TV", "VU", "WF", "UM", "CX", "CC"],
   },
-  { id: "remote", label: "Antarctica and remote islands", codes: ["AQ", "BV", "TF", "HM", "GS"] },
+  { id: "remote", label: msg("Antarctica and remote islands"), codes: ["AQ", "BV", "TF", "HM", "GS"] },
 ];
 
 /** The European Union (27), a quick pick. */
@@ -105,7 +109,7 @@ const CODES_BY_NAME: Record<string, string> = Object.fromEntries(
 );
 
 export const ALL_COUNTRY_CODES: readonly string[] = SHIPPING_REGIONS.flatMap((r) => r.codes);
-const INHABITED = SHIPPING_REGIONS.filter((r) => r.id !== "remote").flatMap((r) => r.codes);
+export const INHABITED: readonly string[] = SHIPPING_REGIONS.filter((r) => r.id !== "remote").flatMap((r) => r.codes);
 
 /** A country's name as the app shows it (the plain one where the list's reads badly). */
 export function countryName(code: string): string {
@@ -191,7 +195,7 @@ const STATE_NAMES: Record<string, string> = Object.fromEntries((STATE_LIST as { 
 const STATE_CODES_BY_NAME: Record<string, string> = Object.fromEntries((STATE_LIST as { text: string; value: string }[]).map((st) => [st.text.toLowerCase(), st.value]));
 
 /** Territories in the delivery form's state list; the rest are the 50 states and DC. */
-const TERRITORIES = new Set(["AS", "FM", "GU", "MH", "MP", "PW", "PR", "VI"]);
+export const TERRITORIES: ReadonlySet<string> = new Set(["AS", "FM", "GU", "MH", "MP", "PW", "PR", "VI"]);
 
 export interface StateGroup {
   id: string;
@@ -201,9 +205,9 @@ export interface StateGroup {
 
 /** The delivery form's states, in groups: every code is in exactly one (a test checks). */
 export const US_STATE_GROUPS: readonly StateGroup[] = [
-  { id: "states", label: "States", codes: Object.keys(STATE_NAMES).filter((c) => c !== "DC" && !TERRITORIES.has(c)) },
-  { id: "dc", label: "District of Columbia", codes: ["DC"] },
-  { id: "territories", label: "Territories", codes: Object.keys(STATE_NAMES).filter((c) => TERRITORIES.has(c)) },
+  { id: "states", label: msg("States"), codes: Object.keys(STATE_NAMES).filter((c) => c !== "DC" && !TERRITORIES.has(c)) },
+  { id: "dc", label: msg("District of Columbia"), codes: ["DC"] },
+  { id: "territories", label: msg("Territories"), codes: Object.keys(STATE_NAMES).filter((c) => TERRITORIES.has(c)) },
 ];
 
 export const ALL_STATE_CODES: readonly string[] = US_STATE_GROUPS.flatMap((g) => g.codes);

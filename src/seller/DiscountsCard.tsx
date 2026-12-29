@@ -23,16 +23,18 @@ import { draftKey } from "./deviceDrafts";
 import { usePublishAsk, type PublishAsk } from "./usePendingChanges";
 import { sameContent } from "./sameContent";
 import { DiscountDialog } from "./DiscountDialog";
+import { t, tc } from "../i18n/i18n";
+import { formatDate } from "../i18n/format";
 
 type Load = { key: string; status: "loading" } | { key: string; status: "failed" } | { key: string; status: "ready"; doc: DiscountsDoc | null; published: DiscountDraft[] };
 
 const clock = () => Date.now();
 
-const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const day = (ms: number) => formatDate(ms, { day: "numeric", month: "short" });
 
 function StatusChip({ draft, now }: { draft: DiscountDraft; now: number }) {
   const status = discountStatus(draft, now);
-  const label = status === "active" ? "Running" : status === "paused" ? "Paused" : status === "ended" ? "Ended" : `Starts ${day(draft.starts ?? now)}`;
+  const label = status === "active" ? tc("discount code", "Running") : status === "paused" ? t("Paused") : status === "ended" ? t("Ended") : t("Starts {date}", { date: day(draft.starts ?? now) });
   return <Chip size="small" variant="outlined" label={label} sx={{ fontWeight: 600, ...(status === "active" && { borderColor: "success.main" }) }} />;
 }
 
@@ -102,25 +104,25 @@ export function DiscountsCard({ publishAsk = null }: { publishAsk?: PublishAsk |
     if (outcome.kind === "done" && outcome.doc) {
       setLoad({ key, status: "ready", doc: outcome.doc, published: list });
       discountDrafts.set(dKey, null);
-      dispatch(setNotification({ alertType: "success", msg: "Discount codes published" }));
+      dispatch(setNotification({ alertType: "success", msg: t("Discount codes published") }));
     } else if (outcome.kind === "failed") setError(outcome.message);
   };
   // The page's Publish changes bar asked for it, once the codes are read.
   usePublishAsk(publishAsk, ready && drafts !== null, () => void publish());
 
   if (!store) return null;
-  if (current.status === "loading") return <Skeleton variant="rounded" height={120} aria-label="Loading discount codes" />;
+  if (current.status === "loading") return <Skeleton variant="rounded" height={120} aria-label={t("Loading discount codes")} />;
   if (current.status === "failed") {
     return (
       <Alert
         severity="warning"
         action={
           <Button color="inherit" onClick={() => setRetry((n) => n + 1)} sx={{ minHeight: 44 }}>
-            Try again
+            {t("Try again")}
           </Button>
         }
       >
-        Your discount codes couldn&apos;t be read from your node right now.
+        {t("Your discount codes couldn't be read from your node right now.")}
       </Alert>
     );
   }
@@ -128,15 +130,16 @@ export function DiscountsCard({ publishAsk = null }: { publishAsk?: PublishAsk |
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Typography variant="body2" color="text.secondary">
-        Buyers type a code at checkout for a percentage off, free delivery, or both. A code can be for some products, some days, orders over an amount, or
-        one Qortal name; a discount for one name needs no code at all.
+        {t(
+          "Buyers type a code at checkout for a percentage off, free delivery, or both. A code can be for some products, some days, orders over an amount, or one Qortal name; a discount for one name needs no code at all."
+        )}
       </Typography>
       {list.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
-          No discount codes yet.
+          {t("No discount codes yet.")}
         </Typography>
       ) : (
-        <Box component="ul" aria-label="Discount codes" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+        <Box component="ul" aria-label={t("Discount codes")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
           {list.map((d) => (
             <Box
               component="li"
@@ -155,12 +158,12 @@ export function DiscountsCard({ publishAsk = null }: { publishAsk?: PublishAsk |
               </Box>
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                 <Button color="inherit" onClick={() => change(list.map((x) => (x.id === d.id ? { ...x, ...(x.paused ? { paused: undefined } : { paused: true as const }) } : x)).map(stripUndefined))} disabled={publishing} sx={{ minHeight: 44 }}>
-                  {d.paused ? "Resume" : "Pause"}
+                  {d.paused ? t("Resume") : t("Pause")}
                 </Button>
-                <IconButton aria-label={`Change ${draftLabel(d)}`} onClick={() => setEditing(d)} disabled={publishing} sx={{ width: 44, height: 44 }}>
+                <IconButton aria-label={t("Change {name}", { name: draftLabel(d) })} onClick={() => setEditing(d)} disabled={publishing} sx={{ width: 44, height: 44 }}>
                   <EditOutlinedIcon />
                 </IconButton>
-                <IconButton aria-label={`Delete ${draftLabel(d)}`} onClick={() => change(list.filter((x) => x.id !== d.id))} disabled={publishing} sx={{ width: 44, height: 44 }}>
+                <IconButton aria-label={t("Delete {name}", { name: draftLabel(d) })} onClick={() => change(list.filter((x) => x.id !== d.id))} disabled={publishing} sx={{ width: 44, height: 44 }}>
                   <DeleteOutlineOutlinedIcon />
                 </IconButton>
               </Box>
@@ -170,13 +173,13 @@ export function DiscountsCard({ publishAsk = null }: { publishAsk?: PublishAsk |
       )}
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
         <Button variant="outlined" startIcon={<AddIcon />} onClick={() => setEditing("new")} disabled={publishing || list.length >= MAX_DISCOUNTS} sx={{ minHeight: 44 }}>
-          Add a discount code
+          {t("Add a discount code")}
         </Button>
       </Box>
       {/* Publishing and discarding are the Publish changes button's (seller/PublishBar.tsx). */}
       {publishing && (
         <Typography variant="body2" role="status">
-          Publishing your discount codes: Hub asks you to confirm.
+          {t("Publishing your discount codes: Hub asks you to confirm.")}
         </Typography>
       )}
       {error && (
