@@ -28,10 +28,10 @@ export function totalsByCoin(ready: ShopPricing[]): { coin: string; amount: stri
   return [...totals].map(([coin, { sum, shop }]) => ({ coin, amount: amountText(sum), shop }));
 }
 
-/** Why a shop can't be checked out, in brackets after its name: English in lower case, other languages as they are written. */
-function whyInBrackets(reason: string): string {
+/** Why a shop can't be checked out, in brackets after its name: coins and products keep their own capitals, and other languages theirs. */
+export function inBrackets(reason: string): string {
   const text = withoutFullStop(reason);
-  return locale() === "en" ? text.toLowerCase() : text;
+  return locale() === "en" ? text.replace(/^[A-Z](?=[a-z\s])/, (first) => first.toLowerCase()) : text;
 }
 
 export function CartSummary({
@@ -127,7 +127,7 @@ export function CartSummary({
       ) : null}
       {gate.allowed && waiting.length > 0 && ready.length > 0 && (
         <Typography variant="body2" color="text.secondary">
-          {t("Not included now: {shops}.", { shops: waiting.map((p) => `${p.title} (${whyInBrackets(p.blocked ?? "")})`).join(", ") })}
+          {t("Not included now: {shops}.", { shops: waiting.map((p) => `${p.title} (${inBrackets(p.blocked ?? "")})`).join(", ") })}
         </Typography>
       )}
     </Paper>

@@ -25,7 +25,7 @@ export function ProductDrafts({ onEdit }: { onEdit: (product: Record<string, any
   const productsToSave = useShopDrafts();
   const { dialog, showModal } = useConfirmationModal({
     title: t("Remove from drafts?"),
-    message: t("This product leaves Ready to publish."),
+    message: t("This draft is deleted."),
     confirmLabel: t("Remove"),
     destructive: true,
   });
@@ -34,7 +34,7 @@ export function ProductDrafts({ onEdit }: { onEdit: (product: Record<string, any
 
   const remove = async (id: string, title: string) => {
     const ok = await showModal({
-      message: t('"{title}" leaves Ready to publish. A product already in your shop stays as it is there.', { title }),
+      message: t('The draft of "{title}" is deleted. A product already in your shop stays as it is there.', { title }),
     });
     if (ok) dispatch(removeFromProductsToSave(id));
   };

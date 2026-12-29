@@ -227,7 +227,7 @@ export function PublishProductsDialog({
   onClose,
   order = "index-last",
   verb = "publish",
-  settledNote = t("Your shop shows the changes once its product list is published. Until then your drafts stay in Ready to publish."),
+  settledNote = t("Your shop shows the changes once its product list is published. Until then your drafts stay under Publish changes."),
   what = "products",
 }: PublishProductsDialogProps) {
   const batched = resources.length > RESOURCES_PER_BATCH;

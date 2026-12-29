@@ -206,12 +206,15 @@ async function accountOf(address: string): Promise<{ publicKey: string | null; r
   };
 }
 
-/** The address and public key behind a name, as Hub gives them (GET_NAME_DATA, GET_ACCOUNT_DATA). */
+/**
+ * The address and public key behind the winner's name, as Hub gives them (GET_NAME_DATA, GET_ACCOUNT_DATA).
+ * The error leaves the name out: one with "cancel" in it would read as the seller's own No (qdn/hubErrors.ts).
+ */
 async function accountOfName(name: string): Promise<{ address: string; publicKey: string }> {
   const data = await qortalRequest({ action: "GET_NAME_DATA", name });
   const address = typeof data?.owner === "string" ? data.owner : "";
   const account = address ? await qortalRequest({ action: "GET_ACCOUNT_DATA", address }) : null;
-  if (!address || typeof account?.publicKey !== "string" || !account.publicKey) throw new Error(t("Couldn't find {name}'s account.", { name }));
+  if (!address || typeof account?.publicKey !== "string" || !account.publicKey) throw new Error(t("Couldn't find the winner's account."));
   return { address, publicKey: account.publicKey };
 }
 

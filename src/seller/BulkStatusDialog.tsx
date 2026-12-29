@@ -108,11 +108,11 @@ export function BulkStatusDialog({ rows, onClose, onDrafted }: { rows: SellerRow
         )}
         {unreadable > 0 && (
           <Typography variant="body2" color="text.secondary">
-            {tn(unreadable, "{n} product isn't on your node right now and stay as they are.", "{n} products aren't on your node right now and stay as they are.")}
+            {tn(unreadable, "{n} product isn't on your node right now and stays as it is.", "{n} products aren't on your node right now and stay as they are.")}
           </Typography>
         )}
         <Typography variant="body2" color="text.secondary">
-          {t("They wait in Ready to publish, so you publish them together.")}
+          {t("They wait until you press Publish changes, so you publish them together.")}
         </Typography>
       </Box>
     </ResponsiveDialog>

@@ -147,7 +147,7 @@ export function ShopCheckup({
   const STEPS: Record<CheckupKey, { title: string; text: ReactNode; action?: ReactNode }> = {
     products: {
       title: t("Add your first product"),
-      text: t("A title, a category, a few pictures and a price; it waits in Ready to publish until you publish it."),
+      text: t("A title, a category, a few pictures and a price; it waits until you press Publish changes."),
       action: (
         <Button variant="contained" onClick={() => (onAddProduct ? onAddProduct() : onOpenTab?.("products"))} sx={{ minHeight: 44 }}>
           {t("Add product")}

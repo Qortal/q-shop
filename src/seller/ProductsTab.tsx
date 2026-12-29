@@ -567,7 +567,7 @@ export function ProductsTab({ onAdd, onEdit, ready, loading = false, onDelete }:
       {rows.length === 0 ? (
         <EmptyState
           title={t("No products yet")}
-          description={t("Add your first product. It waits in Ready to publish until you publish it to your shop.")}
+          description={t("Add your first product. It waits until you press Publish changes.")}
           actionLabel={t("Add product")}
           onAction={onAdd}
         />
