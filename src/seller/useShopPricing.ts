@@ -35,7 +35,7 @@ import { CATALOGUE_CONCURRENCY } from "./useCatalogueLoader";
 import { CATALOGUE_BEHIND_TEXT } from "./usePublishProducts";
 
 export const PRICES_DRAFTS_TEXT =
-  "Publish or discard the products in Ready to publish first: publishing them afterwards would put back the prices they have now.";
+  "Publish or discard your changed products first (Publish changes): publishing them afterwards would put back the prices they have now.";
 export const PRICES_UNREADABLE_TEXT =
   "Some of your products couldn't be read from your node, so no prices were published. They may still be on their way from peers: try again in a minute.";
 

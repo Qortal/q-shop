@@ -125,7 +125,7 @@ function GroupDialog({ onAdd, onClose }: { onAdd: (group: QortalGroup, names: st
                 <span>{g.name}</span>
                 <Typography component="span" variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
                   {mine.some((m) => m.id === g.id) ? "Yours" : ""}
-                  {g.memberCount !== undefined ? `${mine.some((m) => m.id === g.id) ? " · " : ""}${g.memberCount} members` : ""}
+                  {g.memberCount !== undefined ? `${mine.some((m) => m.id === g.id) ? " · " : ""}${g.memberCount} ${g.memberCount === 1 ? "member" : "members"}` : ""}
                 </Typography>
               </Box>
             );

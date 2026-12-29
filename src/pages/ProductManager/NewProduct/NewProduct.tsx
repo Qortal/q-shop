@@ -390,8 +390,8 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Typography variant="body2" color="text.secondary">
             {editingPublished
-              ? "Changes wait in Ready to publish until you publish them."
-              : "New products wait in Ready to publish, so you can add several and publish them together."}
+              ? "Changes wait until you press Publish changes."
+              : "New products wait until you press Publish changes, so you can add several and publish them together."}
           </Typography>
           <ProductForm
             values={values}
