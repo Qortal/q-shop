@@ -2,6 +2,8 @@ import { useId } from "react";
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { CoinIcon } from "../../components/money/CoinIcon";
 import { coinLabel, type CoinId, type ShopCoinSettings } from "../../money/coins";
+import { t } from "../../i18n/i18n";
+import { T } from "../../i18n/T";
 
 /**
  * The coins a shop takes, as a row of pill buttons (they wrap on phones).
@@ -26,18 +28,26 @@ export function CoinPicker({
     const only = coins[0] ?? "QORT";
     return (
       <Typography variant="body2" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
-        Pays in
-        <CoinIcon coin={only} size={16} label={coinLabel(only, shop)} />
-        <Box component="span" sx={{ color: "text.primary", fontWeight: 600 }}>
-          {coinLabel(only, shop)}
-        </Box>
+        <T
+          text="Pays in {coin}"
+          vars={{
+            coin: (
+              <>
+                <CoinIcon coin={only} size={16} label={coinLabel(only, shop)} />
+                <Box component="span" sx={{ color: "text.primary", fontWeight: 600 }}>
+                  {coinLabel(only, shop)}
+                </Box>
+              </>
+            ),
+          }}
+        />
       </Typography>
     );
   }
   return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 0.75 }} id={labelId}>
-        Pay with
+        {t("Pay with")}
       </Typography>
       <ToggleButtonGroup
         exclusive

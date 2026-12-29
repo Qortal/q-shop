@@ -1,3 +1,5 @@
+import { msg } from "../i18n/i18n";
+
 /**
  * Product categories (Follow-up 19 and Simon's follow-up: "a set of
  * categories to be selected from, not every user making up their own"). The
@@ -17,28 +19,29 @@
  * (one of these names). Products saved before keep their own text: both apps
  * show it, the Products page lists it under "Other categories", and editing
  * such a product here keeps it until the seller picks one from the list.
+ * On screen the names go through tr(): the English ones are the data.
  */
 export const SHOP_CATEGORIES = [
-  "Baby",
-  "Books, Movies & Music",
-  "Business & Industrial",
-  "Clothing, Shoes & Accessories",
-  "Coins & Bullion",
-  "Collectibles & Art",
-  "Digital Goods & Software",
-  "Electronics & Computers",
-  "Food & Drink",
-  "Gift Cards & Coupons",
-  "Health & Beauty",
-  "Home & Garden",
-  "Jewelry & Watches",
-  "Pet Supplies",
-  "Services",
-  "Sporting Goods",
-  "Tickets & Travel",
-  "Toys & Hobbies",
-  "Vehicles & Parts",
-  "Everything Else",
+  msg("Baby"),
+  msg("Books, Movies & Music"),
+  msg("Business & Industrial"),
+  msg("Clothing, Shoes & Accessories"),
+  msg("Coins & Bullion"),
+  msg("Collectibles & Art"),
+  msg("Digital Goods & Software"),
+  msg("Electronics & Computers"),
+  msg("Food & Drink"),
+  msg("Gift Cards & Coupons"),
+  msg("Health & Beauty"),
+  msg("Home & Garden"),
+  msg("Jewelry & Watches"),
+  msg("Pet Supplies"),
+  msg("Services"),
+  msg("Sporting Goods"),
+  msg("Tickets & Travel"),
+  msg("Toys & Hobbies"),
+  msg("Vehicles & Parts"),
+  msg("Everything Else"),
 ] as const;
 
 export type ShopCategory = (typeof SHOP_CATEGORIES)[number];

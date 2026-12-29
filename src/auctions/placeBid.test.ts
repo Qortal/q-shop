@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetQdnCaches } from "../qdn/search";
+import { makeChain } from "../test/chain";
+import { fetchBids } from "./bids";
 import { placeBid } from "./placeBid";
 import { auctionState, type AuctionTerms } from "./rules";
 
@@ -31,6 +33,18 @@ describe("placing a bid", () => {
     expect(outcome).toEqual({ kind: "placed", bid: { id: "q-store-bid-my-shop-AbCdEf1234-UID123", bidder: "Ann", amount: 12, created: T0 + 120_000 } });
     expect(send).toHaveBeenCalledTimes(1);
     expect(send.mock.calls[0]).toEqual([expect.objectContaining({ identifier: "q-store-bid-my-shop-AbCdEf1234-UID123", description: "bid:12;to:Seller" }), 300_000]);
+  });
+
+  it("has the bids read again after it, wherever they show", async () => {
+    const chain = makeChain(T0);
+    let searches = 0;
+    vi.stubGlobal("fetch", async (url: string) => chain.answer(url) ?? (searches++, { ok: true, status: 200, json: async () => [] }));
+    await fetchBids(PRODUCT, "Seller", terms);
+    await fetchBids(PRODUCT, "Seller", terms);
+    expect(searches).toBe(1);
+    await placeBid(args({ send: async () => ({}) }));
+    await fetchBids(PRODUCT, "Seller", terms);
+    expect(searches).toBe(2);
   });
 
   it("publishes nothing when the latest bids are beyond it, it has closed, or the node can't say", async () => {

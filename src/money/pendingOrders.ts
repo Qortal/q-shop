@@ -15,6 +15,7 @@
  */
 import { PENDING_ORDERS_STORAGE_KEY, USED_PAYMENTS_STORAGE_KEY } from "../constants/plus";
 import type { DeliveryInput, OrderDetails, PaymentRecord } from "./order";
+import type { Phrase } from "../i18n/i18n";
 
 export type PendingState =
   /** Paid; the order isn't on QDN yet. */
@@ -57,8 +58,10 @@ export interface PendingOrder {
    * read again from the seller's catalogues before the order is published.
    */
   imagesStripped?: boolean;
-  /** The last thing that went wrong, in plain words. */
+  /** The last thing that went wrong, in plain English words: every version of the app reads this one. */
   lastError?: string;
+  /** The same, to be shown in the language of then (absent in orders kept by a version without languages). */
+  lastProblem?: Phrase;
 }
 
 /** The two resources an order is recorded as: the order itself and the seller's Q-Mail. */

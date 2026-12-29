@@ -6,6 +6,7 @@
  */
 import { Box, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { itemForValue, itemForVariant, type VariantOption, type VariantSibling } from "./model";
+import { t } from "../i18n/i18n";
 
 const OUT_OF_STOCK = "OUT_OF_STOCK";
 
@@ -31,12 +32,12 @@ export function VariantPicker({
   const current = options.find((o) => o.name === values[0]);
   const struck = (target: VariantSibling | null) => (target?.status === OUT_OF_STOCK ? { textDecoration: "line-through", color: "text.secondary" } : undefined);
   return (
-    <Box component="section" aria-label="Variants" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+    <Box component="section" aria-label={t("Variants")} sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       {options.length > 1 && (
         <Box>
           <Typography id="variant-choice-variant" variant="body2" sx={{ mb: 0.75 }}>
             <Box component="span" sx={{ color: "text.secondary" }}>
-              Variant:
+              {t("Variant:")}
             </Box>{" "}
             <strong>{values[0]}</strong>
           </Typography>
@@ -54,7 +55,7 @@ export function VariantPicker({
               const target = itemForVariant(siblings, values, o.name);
               const out = !!target && siblings.filter((s) => s.values[0] === o.name).every((s) => s.status === OUT_OF_STOCK);
               return (
-                <ToggleButton key={o.name} value={o.name} disabled={!target} aria-label={out ? `${o.name} (out of stock)` : o.name} sx={out ? struck(target) : undefined}>
+                <ToggleButton key={o.name} value={o.name} disabled={!target} aria-label={out ? t("{name} (out of stock)", { name: o.name }) : o.name} sx={out ? struck(target) : undefined}>
                   {o.name}
                 </ToggleButton>
               );
@@ -66,7 +67,7 @@ export function VariantPicker({
         <Box>
           <Typography id="variant-choice-value" variant="body2" sx={{ mb: 0.75 }}>
             <Box component="span" sx={{ color: "text.secondary" }}>
-              {options.length > 1 ? `${current.name}:` : "Choose:"}
+              {options.length > 1 ? `${current.name}:` : t("Choose:")}
             </Box>{" "}
             <strong>{values[1]}</strong>
           </Typography>
@@ -84,7 +85,7 @@ export function VariantPicker({
               const target = itemForValue(siblings, values, v.name);
               const out = target?.status === OUT_OF_STOCK;
               return (
-                <ToggleButton key={v.name} value={v.name} disabled={!target} aria-label={out ? `${v.name} (out of stock)` : v.name} sx={struck(target)}>
+                <ToggleButton key={v.name} value={v.name} disabled={!target} aria-label={out ? t("{name} (out of stock)", { name: v.name }) : v.name} sx={struck(target)}>
                   {v.color && <Box component="span" aria-hidden sx={{ width: 18, height: 18, borderRadius: "50%", bgcolor: v.color, border: 1, borderColor: "divider", flexShrink: 0 }} />}
                   {v.name}
                 </ToggleButton>

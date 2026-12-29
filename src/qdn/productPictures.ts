@@ -29,6 +29,7 @@
 import { picturesIdentifier } from "./identifiers";
 import { base64ToJson, jsonToBase64, type ProductDraft, type PublishResource } from "./payloads";
 import { fetchQdnJson, primeQdnJson } from "./search";
+import { t } from "../i18n/i18n";
 
 /** Pictures kept in the catalogue, as the original allows. */
 export const CATALOGUE_PICTURES = 3;
@@ -118,7 +119,7 @@ export function splitProductPictures(name: string, drafts: Record<string, Produc
   for (const [key, draft] of Object.entries(drafts)) {
     const images = picturesOf(draft);
     const old = morePicturesOf(draft);
-    const title = typeof draft.title === "string" && draft.title.trim() ? draft.title.trim() : "Product";
+    const title = typeof draft.title === "string" && draft.title.trim() ? draft.title.trim() : t("Product");
     if (images.length > CATALOGUE_PICTURES) {
       const extra = images.slice(CATALOGUE_PICTURES, MAX_PRODUCT_PICTURES);
       const sig = picturesSig(extra);
@@ -126,7 +127,7 @@ export function splitProductPictures(name: string, drafts: Record<string, Produc
       out[key] = { ...draft, images: images.slice(0, CATALOGUE_PICTURES), morePictures: { id, count: extra.length, sig } };
       if (old?.sig !== sig) {
         resources.push(picturesResource(name, id, { productId: draft.id, images: extra }));
-        labels[id] = `More pictures · ${title}`;
+        labels[id] = t("More pictures · {title}", { title });
         sent[id] = { draftKey: key, sig };
       }
     } else if (old && old.count > 0) {
@@ -139,7 +140,7 @@ export function splitProductPictures(name: string, drafts: Record<string, Produc
       // Published before: emptied, so the pictures taken off the product are no longer served.
       if (old.sig) {
         resources.push(picturesResource(name, old.id, { productId: draft.id, images: [] }));
-        labels[old.id] = `More pictures · ${title}`;
+        labels[old.id] = t("More pictures · {title}", { title });
         sent[old.id] = { draftKey: key, sig: null };
       }
     } else out[key] = draft;
@@ -169,7 +170,7 @@ export function primePicturesDocs(name: string, resources: PublishResource[]): v
 /** The document doesn't hold the pictures the product says (not reached the node yet, or another copy). */
 export class StalePicturesError extends Error {
   constructor() {
-    super("The node doesn't have this product's pictures as published yet.");
+    super(t("The node doesn't have this product's pictures as published yet."));
     this.name = "StalePicturesError";
   }
 }

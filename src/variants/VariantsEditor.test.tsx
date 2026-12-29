@@ -28,6 +28,16 @@ describe("the variants editor", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...form, options: [{ ...form.options[0], picture: "data:image/webp;base64,ROUND" }] });
   });
 
+  it("splits typed values at the comma of any language", () => {
+    const onChange = vi.fn();
+    renderWithProviders(<VariantsEditor value={form} onChange={onChange} images={[]} unit="QORT" basePrice="10" />);
+    const field = screen.getByRole("textbox", { name: "Round: add values" });
+    fireEvent.change(field, { target: { value: "Blue, 青、绿，أحمر، Red" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    const names = onChange.mock.lastCall![0].options[0].values.map((v: { name: string }) => v.name);
+    expect(names).toEqual(["Pale", "Orange", "Red", "Blue", "青", "绿", "أحمر"]);
+  });
+
   it("moves a value where it is dragged", () => {
     const onChange = vi.fn();
     renderWithProviders(<VariantsEditor value={form} onChange={onChange} images={[]} unit="QORT" basePrice="10" />);

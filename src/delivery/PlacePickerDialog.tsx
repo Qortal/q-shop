@@ -15,9 +15,9 @@ import CheckIcon from "@mui/icons-material/Check";
 import { ResponsiveDialog } from "../components/common/mobile";
 import { ALL_COUNTRY_CODES, ALL_STATE_CODES, US, countryCode, countryName, stateName } from "../constants/shipping";
 import { matchCountries } from "../constants/countrySearch";
-import { cleanPlace, pickedBuyerPlace, setBuyerPlace, type BuyerPlace } from "./buyerPlace";
-
-const byName = (a: string, b: string) => a.localeCompare(b);
+import { cleanPlace, countryLabel, pickedBuyerPlace, setBuyerPlace, type BuyerPlace } from "./buyerPlace";
+import { t } from "../i18n/i18n";
+import { compareText } from "../i18n/format";
 
 /** One row of the list. */
 const ROW = 48;
@@ -42,12 +42,8 @@ function useWindowHeight(): number {
 }
 
 /** The delivery form's list writes a few names oddly ("People'S"): shown as they're spelled, kept as they are. */
-const shownName = (name: string) => name.replace(/'S\b/g, "'s");
-
-/** Countries by any name they go by (constants/countrySearch.ts); states by their own. */
-function narrow(names: string[], query: string, codeOf: (name: string) => string | null): string[] {
-  return matchCountries(names, query, (n) => n, codeOf);
-}
+const shownName = (name: string) => countryLabel(name).replace(/'S\b/g, "'s");
+const sameName = (name: string) => name;
 
 function PlaceList({
   label,
@@ -55,6 +51,7 @@ function PlaceList({
   value,
   onPick,
   codeOf,
+  labelOf,
   rows,
   autoFocus = false,
 }: {
@@ -63,12 +60,15 @@ function PlaceList({
   value: string | null;
   onPick: (name: string) => void;
   codeOf: (name: string) => string | null;
+  /** A name as the list shows it (`names` are the English ones, as they're kept). */
+  labelOf: (name: string) => string;
   /** Whole rows the list shows (wholeRows). */
   rows: number;
   autoFocus?: boolean;
 }) {
   const [query, setQuery] = useState("");
-  const shown = narrow(names, query, codeOf);
+  // Countries by any name they go by (constants/countrySearch.ts); states by their own.
+  const shown = matchCountries(names, query, labelOf, codeOf);
   const list = useRef<HTMLDivElement>(null);
   const options = () => [...(list.current?.querySelectorAll<HTMLElement>("[role=option]") ?? [])];
   // The chosen one in view when the list opens.
@@ -90,7 +90,7 @@ function PlaceList({
         label={label}
         value={query}
         autoFocus={autoFocus}
-        placeholder="Type to find it"
+        placeholder={t("Type to find it")}
         onChange={(e) => {
           setQuery(e.target.value);
           // From the top: a list scrolled to the chosen one cut the narrowed list's first and last rows off (Simon).
@@ -136,7 +136,7 @@ function PlaceList({
       >
         {shown.length === 0 ? (
           <Typography color="text.secondary" sx={{ p: 1.5 }}>
-            Nothing matches &ldquo;{query.trim()}&rdquo;.
+            {t("Nothing matches “{query}”.", { query: query.trim() })}
           </Typography>
         ) : (
           shown.map((name, i) => {
@@ -165,7 +165,7 @@ function PlaceList({
                   "&:hover, &.Mui-focusVisible": { bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.32 : 0.18) },
                 })}
               >
-                {shownName(name)}
+                {labelOf(name)}
                 {chosen && <CheckIcon fontSize="small" color="primary" />}
               </ButtonBase>
             );
@@ -177,8 +177,8 @@ function PlaceList({
 }
 
 export function PlacePickerDialog({ place, onClose, onPicked }: { place: BuyerPlace | null; onClose: () => void; onPicked?: (place: BuyerPlace) => void }) {
-  const countries = useMemo(() => ALL_COUNTRY_CODES.map(countryName).sort(byName), []);
-  const states = useMemo(() => ALL_STATE_CODES.map(stateName).sort(byName), []);
+  const countries = useMemo(() => ALL_COUNTRY_CODES.map(countryName).sort((a, b) => compareText(shownName(a), shownName(b))), []);
+  const states = useMemo(() => ALL_STATE_CODES.map(stateName).sort(compareText), []);
   const [country, setCountry] = useState<string | null>(place?.country ?? null);
   const [state, setState] = useState<string | null>(place?.state || null);
   const inUs = countryCode(country) === US;
@@ -196,7 +196,7 @@ export function PlacePickerDialog({ place, onClose, onPicked }: { place: BuyerPl
     <ResponsiveDialog
       open
       onClose={onClose}
-      title="Deliver to"
+      title={t("Deliver to")}
       maxWidth="sm"
       actions={
         <>
@@ -210,24 +210,24 @@ export function PlacePickerDialog({ place, onClose, onPicked }: { place: BuyerPl
               }}
               sx={{ mr: "auto" }}
             >
-              Forget it
+              {t("Forget it")}
             </Button>
           )}
           <Button color="inherit" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={save} disabled={!country}>
-            Show prices
+            {t("Show prices")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
         <Typography variant="body2" color="text.secondary">
-          Product pages then show what delivery costs there. It stays on this device; checkout asks for your full address.
+          {t("Product pages then show what delivery costs there. It stays on this device; checkout asks for your full address.")}
         </Typography>
         <PlaceList
-          label="Country"
+          label={t("Country")}
           names={countries}
           value={country}
           onPick={(name) => {
@@ -235,15 +235,16 @@ export function PlacePickerDialog({ place, onClose, onPicked }: { place: BuyerPl
             setState(null);
           }}
           codeOf={countryCode}
+          labelOf={shownName}
           rows={countryRows}
           autoFocus
         />
         {inUs && (
-          <PlaceList label="State (optional)" names={states} value={state} onPick={setState} codeOf={() => null} rows={stateRows} />
+          <PlaceList label={t("State (optional)")} names={states} value={state} onPick={setState} codeOf={() => null} labelOf={sameName} rows={stateRows} />
         )}
         {inUs && (
           <Typography variant="body2" color="text.secondary">
-            Some shops price states differently.
+            {t("Some shops price states differently.")}
           </Typography>
         )}
       </Box>

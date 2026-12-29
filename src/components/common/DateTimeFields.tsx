@@ -20,13 +20,15 @@ import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { autocompletePaperProps, dropdownPaperSx } from "./menuStyle";
 import { usePhoneLayout } from "../../hooks/usePhoneLayout";
+import { formatDate } from "../../i18n/format";
+import { t } from "../../i18n/i18n";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** "HH:MM" from what someone typed ("9", "930", "9:30 pm", "17.30", "12am"), or null. */
 export function parseTime(text: string): string | null {
-  const t = text.trim().toLowerCase().replace(/\s+/g, "");
-  const m = /^(\d{1,2})(?:[:.h]?(\d{2}))?(am|pm|a|p)?$/.exec(t);
+  const typed = text.trim().toLowerCase().replace(/\s+/g, "");
+  const m = /^(\d{1,2})(?:[:.h]?(\d{2}))?(am|pm|a|p)?$/.exec(typed);
   if (!m) return null;
   let hours = Number(m[1]);
   const minutes = m[2] ? Number(m[2]) : 0;
@@ -43,7 +45,7 @@ export function parseTime(text: string): string | null {
 export function timeLabel(time: string): string {
   const m = /^(\d{2}):(\d{2})$/.exec(time);
   if (!m) return time;
-  return new Date(2000, 0, 1, Number(m[1]), Number(m[2])).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return formatDate(new Date(2000, 0, 1, Number(m[1]), Number(m[2])), { hour: "numeric", minute: "2-digit" });
 }
 
 function timesEvery(step: number): string[] {
@@ -113,7 +115,7 @@ export function TimeField({
           label={label}
           required={required}
           error={wrong || (required && !value)}
-          helperText={wrong ? "Type a time like 9:30 or 17:30" : helperText}
+          helperText={wrong ? t("Type a time like 9:30 or 17:30") : helperText}
           slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, inputMode: "text" }, inputLabel: { ...params.slotProps.inputLabel, shrink: true } }}
         />
       )}
@@ -134,7 +136,7 @@ function parseDay(text: string): Date | null {
 /** "Tue, Nov 3, 2026", or "Nov 3, 2026" (`short`) where the field is narrow. */
 export function dateLabel(text: string, short = false): string {
   const d = parseDay(text);
-  return d ? d.toLocaleDateString(undefined, { ...(short ? {} : { weekday: "short" }), day: "numeric", month: "short", year: "numeric" }) : "";
+  return d ? formatDate(d, { ...(short ? {} : { weekday: "short" }), day: "numeric", month: "short", year: "numeric" }) : "";
 }
 
 /** Monday first. */
@@ -151,21 +153,21 @@ function Calendar({ value, min, onPick }: { value: string; min?: string; onPick:
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
   const cells: (Date | null)[] = [...Array<null>(lead).fill(null), ...Array.from({ length: days }, (_, i) => new Date(month.getFullYear(), month.getMonth(), i + 1))];
   const shift = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
-  const weekday = (day: number) => new Date(2024, 0, day === 0 ? 7 : day).toLocaleDateString(undefined, { weekday: "narrow" });
+  const weekday = (day: number) => formatDate(new Date(2024, 0, day === 0 ? 7 : day), { weekday: "narrow" });
   return (
     <Box sx={{ p: 1.5, width: 308, maxWidth: "calc(100vw - 32px)" }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
-        <IconButton aria-label="Previous month" onClick={() => shift(-1)} sx={{ width: 44, height: 44 }}>
+        <IconButton aria-label={t("Previous month")} onClick={() => shift(-1)} sx={{ width: 44, height: 44 }}>
           <ChevronLeftIcon />
         </IconButton>
         <Typography aria-live="polite" sx={{ fontWeight: 700 }}>
-          {month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+          {formatDate(month, { month: "long", year: "numeric" })}
         </Typography>
-        <IconButton aria-label="Next month" onClick={() => shift(1)} sx={{ width: 44, height: 44 }}>
+        <IconButton aria-label={t("Next month")} onClick={() => shift(1)} sx={{ width: 44, height: 44 }}>
           <ChevronRightIcon />
         </IconButton>
       </Box>
-      <Box role="group" aria-label={month.toLocaleDateString(undefined, { month: "long", year: "numeric" })} sx={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" }}>
+      <Box role="group" aria-label={formatDate(month, { month: "long", year: "numeric" })} sx={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: "2px" }}>
         {WEEK.map((d) => (
           <Typography key={d} aria-hidden variant="caption" color="text.secondary" sx={{ textAlign: "center", fontWeight: 600, py: 0.5 }}>
             {weekday(d)}
@@ -180,7 +182,7 @@ function Calendar({ value, min, onPick }: { value: string; min?: string; onPick:
           return (
             <ButtonBase
               key={key}
-              aria-label={d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+              aria-label={formatDate(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
               aria-pressed={isChosen}
               disabled={early}
               onClick={() => onPick(key)}
@@ -245,7 +247,7 @@ export function DateField({
         ref={field}
         label={label}
         value={dateLabel(value, short)}
-        placeholder="Choose a date"
+        placeholder={t("Choose a date")}
         required={required}
         disabled={disabled}
         helperText={helperText}
@@ -263,7 +265,7 @@ export function DateField({
           input: {
             endAdornment: (
               <InputAdornment position="end">
-                <IconButton aria-label={`Choose: ${label}`} edge="end" disabled={disabled} onClick={() => setOpen(true)} sx={{ width: 44, height: 44 }}>
+                <IconButton aria-label={t("Choose: {label}", { label })} edge="end" disabled={disabled} onClick={() => setOpen(true)} sx={{ width: 44, height: 44 }}>
                   <CalendarMonthOutlinedIcon fontSize="small" />
                 </IconButton>
               </InputAdornment>
@@ -282,11 +284,11 @@ export function DateField({
         <Calendar value={value} min={min} onPick={pick} />
         <Box sx={{ display: "flex", justifyContent: "space-between", px: 1.5, pb: 1.5 }}>
           <Button onClick={() => pick(dayKey(new Date()))} disabled={!!min && dayKey(new Date()) < min} sx={{ minHeight: 44 }}>
-            Today
+            {t("Today")}
           </Button>
           {clearable && value && (
             <Button color="inherit" onClick={() => pick("")} sx={{ minHeight: 44 }}>
-              Clear
+              {t("Clear")}
             </Button>
           )}
         </Box>
@@ -331,7 +333,7 @@ export function DateTimeField({
         clearable={false}
         helperText={helperText}
       />
-      <TimeField label="Time" value={time} step={step} onChange={(next) => onChange(`${day || dayKey(new Date())}T${next}`)} disabled={disabled} required={required} />
+      <TimeField label={t("Time")} value={time} step={step} onChange={(next) => onChange(`${day || dayKey(new Date())}T${next}`)} disabled={disabled} required={required} />
     </Box>
   );
 }

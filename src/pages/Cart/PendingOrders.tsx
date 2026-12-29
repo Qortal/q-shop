@@ -44,6 +44,9 @@ import { itemCount, shortAddress } from "./cartLines";
 import { useRecordingOrder } from "./usePendingOrders";
 import { isDeliveryLine } from "../../delivery/model";
 import { isDiscountLine } from "../../discounts/model";
+import { msg, t, tn, tp, tr } from "../../i18n/i18n";
+import { formatDate } from "../../i18n/format";
+import { T } from "../../i18n/T";
 
 /**
  * The coin settings a pending order's payment record needs: only an asset's
@@ -63,14 +66,14 @@ type Busy = "searching" | "checking" | "recording" | null;
 type Note = { severity: "info" | "warning" | "error"; text: string } | null;
 
 const BUSY_TEXT: Record<Exclude<Busy, null>, string> = {
-  searching: "Looking for your payment…",
-  checking: "Checking whether the order is already recorded…",
-  recording: "Recording your order: confirm in Hub…",
+  searching: msg("Looking for your payment…"),
+  checking: msg("Checking whether the order is already recorded…"),
+  recording: msg("Recording your order: confirm in Hub…"),
 };
 
-function formatDate(timestamp: number): string {
+function timeOf(timestamp: number): string {
   try {
-    return new Date(timestamp).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    return formatDate(timestamp, { dateStyle: "medium", timeStyle: "short" });
   } catch {
     return new Date(timestamp).toLocaleString();
   }
@@ -101,18 +104,20 @@ function AddressDialog({
     <ResponsiveDialog
       open
       onClose={onCancel}
-      title="Delivery address"
+      title={t("Delivery address")}
       actions={
         <>
-          <Button onClick={onCancel}>Cancel</Button>
+          <Button onClick={onCancel}>{t("Cancel")}</Button>
           <Button variant="contained" onClick={submit}>
-            Record order
+            {t("Record order")}
           </Button>
         </>
       }
     >
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Addresses aren't kept on this device, so enter it once more for {order.store.title || "the shop"}.
+        {order.store.title
+          ? t("Addresses aren't kept on this device, so enter it once more for {shop}.", { shop: order.store.title })
+          : t("Addresses aren't kept on this device, so enter it once more for the shop.")}
       </Typography>
       <LazyDeliveryForm value={delivery} onChange={setDelivery} showErrors={showErrors} idPrefix={prefix} />
     </ResponsiveDialog>
@@ -123,7 +128,7 @@ function ConfirmDialog({
   title,
   children,
   confirmLabel,
-  cancelLabel = "Cancel",
+  cancelLabel = t("Cancel"),
   onCancel,
   onConfirm,
 }: {
@@ -177,7 +182,7 @@ export function PendingOrderCard({
   const settings = pendingShopSettings(order);
   const paid = order.state === "paid";
   const seller = order.store.owner;
-  const shopTitle = order.store.title || "this shop";
+  const shopTitle = order.store.title || t("this shop");
   const lines = orderLines(order.details);
   const items = itemCount(lines.filter(([key, line]) => !isDeliveryLine(key, line) && !isDiscountLine(key, line)).map(([, line]) => line));
   const foreign = isForeignTicker(order.coin);
@@ -213,14 +218,14 @@ export function PendingOrderCard({
       search = await findUnconfirmedPayment(order);
     } catch (error) {
       setBusy(null);
-      setNote({ severity: "error", text: `Couldn't look up your payments: ${errorMessage(error, "the node didn't answer")}. Try again.` });
+      setNote({ severity: "error", text: t("Couldn't look up your payments: {reason}. Try again.", { reason: errorMessage(error, t("the node didn't answer")) }) });
       return;
     }
     setBusy(null);
     if (search.kind === "none") {
       setNote({
         severity: "info",
-        text: "No matching payment yet. If Hub showed it as sent, check again in a minute. Don't pay again.",
+        text: t("No matching payment yet. If Hub showed it as sent, check again in a minute. Don't pay again."),
       });
       return;
     }
@@ -272,46 +277,60 @@ export function PendingOrderCard({
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography id={titleId} component="h3" sx={{ fontWeight: 700, fontSize: 16 }}>
-            {paid ? "Payment sent — the order isn't recorded yet" : "Payment not confirmed"}
+            {paid ? t("Payment sent — the order isn't recorded yet") : t("Payment not confirmed")}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-            {shopTitle} · {items} {items === 1 ? "item" : "items"} · {formatDate(order.created)}
+            {shopTitle} · {tn(items, "{n} item", "{n} items")} · {timeOf(order.created)}
           </Typography>
           <Typography variant="body2" component="div" sx={{ mt: 1, lineHeight: 1.9 }}>
-            {paid ? "You paid" : "Hub didn't confirm your payment of"} {amount} to {seller}
-            {foreign && <> ({order.coin} address {shortAddress(order.recipient)})</>}.
+            {paid ? (
+              foreign ? (
+                <T text="You paid {amount} to {seller} ({coin} address {address})." vars={{ amount, seller, coin: order.coin, address: shortAddress(order.recipient) }} />
+              ) : (
+                <T text="You paid {amount} to {seller}." vars={{ amount, seller }} />
+              )
+            ) : foreign ? (
+              <T
+                text="Hub didn't confirm your payment of {amount} to {seller} ({coin} address {address})."
+                vars={{ amount, seller, coin: order.coin, address: shortAddress(order.recipient) }}
+              />
+            ) : (
+              <T text="Hub didn't confirm your payment of {amount} to {seller}." vars={{ amount, seller }} />
+            )}
           </Typography>
           <Typography variant="body2" sx={{ mt: 1 }}>
             {paid
-              ? "Finish the order to send it to the seller. You won't pay again."
+              ? t("Finish the order to send it to the seller. You won't pay again.")
               : canSearchPayment(order)
-                ? "Check whether it went through before doing anything else."
-                : `Your node can't see ${order.coin} payments. Check your ${order.coin} wallet: if it shows this payment, record the order.`}
+                ? t("Check whether it went through before doing anything else.")
+                : t("Your node can't see {coin} payments. Check your {coin} wallet: if it shows this payment, record the order.", { coin: order.coin })}
           </Typography>
           {busy ? (
             <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1, mt: 1.5 }}>
               <CircularProgress size={18} />
-              <Typography variant="body2">{BUSY_TEXT[busy]}</Typography>
+              <Typography variant="body2">{tr(BUSY_TEXT[busy])}</Typography>
             </Box>
           ) : note ? (
             <Alert severity={note.severity} sx={{ mt: 1.5 }}>
               {note.text}
             </Alert>
-          ) : order.lastError ? (
+          ) : order.lastProblem || order.lastError ? (
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              {order.lastError}
+              {tp(order.lastProblem ?? order.lastError ?? "")}
             </Typography>
           ) : null}
           {choices && !busy && (
             <Box sx={{ mt: 1.5 }}>
               <Alert severity="info">
-                More than one payment of {amount} to {seller} was made after this checkout
-                started. Pick the one that paid for this order; your wallet's history shows the time of each.
+                <T
+                  text="More than one payment of {amount} to {seller} was made after this checkout started. Pick the one that paid for this order; your wallet's history shows the time of each."
+                  vars={{ amount, seller }}
+                />
               </Alert>
               <Stack sx={{ mt: 1, gap: 1, "& .MuiButton-root": { minHeight: 44, justifyContent: "flex-start", textAlign: "left" } }}>
                 {choices.map((candidate) => (
                   <Button key={candidate.signature} variant="outlined" onClick={() => pickCandidate(candidate)}>
-                    Paid {formatDate(candidate.timestamp)} · {shortAddress(candidate.signature)}
+                    {t("Paid {date}", { date: timeOf(candidate.timestamp) })} · {shortAddress(candidate.signature)}
                   </Button>
                 ))}
               </Stack>
@@ -320,22 +339,22 @@ export function PendingOrderCard({
           <Stack direction="row" sx={{ mt: 1.5, flexWrap: "wrap", gap: 1, "& .MuiButton-root": { minHeight: 44 } }}>
             {paid && (
               <Button variant="contained" onClick={() => finish(order)} disabled={busy !== null}>
-                Finish order
+                {t("Finish order")}
               </Button>
             )}
             {!paid && canSearchPayment(order) && (
               <Button variant="contained" onClick={checkAgain} disabled={busy !== null}>
-                Check again
+                {t("Check again")}
               </Button>
             )}
             {!paid && !canSearchPayment(order) && (
               <Button variant="contained" onClick={() => setConfirming("paid")} disabled={busy !== null}>
-                I paid — record the order
+                {t("I paid — record the order")}
               </Button>
             )}
             {!paid && (
               <Button onClick={() => setConfirming("remove")} disabled={busy !== null}>
-                I wasn't charged — remove
+                {t("I wasn't charged — remove")}
               </Button>
             )}
           </Stack>
@@ -356,32 +375,35 @@ export function PendingOrderCard({
       )}
       {confirming === "paid" && (
         <ConfirmDialog
-          title="Record the order?"
-          confirmLabel="Record the order"
+          title={t("Record the order?")}
+          confirmLabel={t("Record the order")}
           onCancel={() => setConfirming(null)}
           onConfirm={confirmPaid}
         >
           <Typography variant="body2" component="div" sx={{ lineHeight: 1.9 }}>
-            Only if your {order.coin} wallet shows a payment of {amount} to {shortAddress(order.recipient)}.
+            <T
+              text="Only if your {coin} wallet shows a payment of {amount} to {address}."
+              vars={{ coin: order.coin, amount, address: shortAddress(order.recipient) }}
+            />
           </Typography>
           <Typography variant="body2" sx={{ mt: 1.5 }}>
-            The order tells {seller} you paid; they check it against their wallet.
+            {t("The order tells {seller} you paid; they check it against their wallet.", { seller })}
           </Typography>
         </ConfirmDialog>
       )}
       {confirming === "remove" && (
         <ConfirmDialog
-          title="Remove this order?"
-          confirmLabel="Remove"
-          cancelLabel="Keep it"
+          title={t("Remove this order?")}
+          confirmLabel={t("Remove")}
+          cancelLabel={t("Keep it")}
           onCancel={() => setConfirming(null)}
           onConfirm={remove}
         >
           <Typography variant="body2" component="div" sx={{ lineHeight: 1.9 }}>
-            Only if your wallet shows no payment of {amount} to {foreign ? shortAddress(order.recipient) : seller}.
+            <T text="Only if your wallet shows no payment of {amount} to {name}." vars={{ amount, name: foreign ? shortAddress(order.recipient) : seller }} />
           </Typography>
           <Typography variant="body2" sx={{ mt: 1.5 }}>
-            If you did pay, {seller} won't hear about this order once it's removed. Its items go back in your cart.
+            {t("If you did pay, {seller} won't hear about this order once it's removed. Its items go back in your cart.", { seller })}
           </Typography>
         </ConfirmDialog>
       )}
@@ -402,10 +424,10 @@ export function PendingOrdersPanel({
   return (
     <Box component="section" aria-labelledby={headingId} sx={{ mb: 3 }}>
       <Typography id={headingId} component="h2" sx={{ fontSize: 18, fontWeight: 700 }}>
-        Orders to finish
+        {t("Orders to finish")}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        These payments went through, or may have. Finish them here: you won't be asked to pay again.
+        {t("These payments went through, or may have. Finish them here: you won't be asked to pay again.")}
       </Typography>
       <Stack sx={{ gap: 1.5 }}>
         {orders.map((order) => (

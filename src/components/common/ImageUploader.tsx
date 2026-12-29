@@ -13,6 +13,7 @@ import { Box, Button, CircularProgress, Typography } from "@mui/material";
 import AddPhotoAlternateOutlinedIcon from "@mui/icons-material/AddPhotoAlternateOutlined";
 import { useDropzone } from "react-dropzone";
 import Compressor from "compressorjs";
+import { t, tn } from "../../i18n/i18n";
 
 export const IMAGE_QUALITY = 0.6;
 export const IMAGE_MAX_WIDTH = 1200;
@@ -79,10 +80,10 @@ const ImageUploader = ({ onPick, label, max = 1, disabled = false, onError, chil
         setBusy(false);
       }
       if (failed > 0) {
-        onError?.(failed === 1 ? "That image couldn't be read. Try another one." : "Some images couldn't be read. Try others.");
+        onError?.(failed === 1 ? t("That image couldn't be read. Try another one.") : t("Some images couldn't be read. Try others."));
       }
       if (acceptedFiles.length > files.length) {
-        onError?.(`Only ${max} more ${max === 1 ? "image fits" : "images fit"}.`);
+        onError?.(tn(max, "Only {n} more image fits.", "Only {n} more images fit."));
       }
     },
     [max, maxWidth, onPick, onError]
@@ -122,10 +123,11 @@ const ImageUploader = ({ onPick, label, max = 1, disabled = false, onError, chil
         startIcon={busy ? <CircularProgress size={18} /> : <AddPhotoAlternateOutlinedIcon />}
         sx={{ minHeight: 44 }}
       >
-        {busy ? "Preparing…" : label}
+        {busy ? t("Preparing…") : label}
       </Button>
       <Typography variant="body2" color="text.secondary">
-        {max > 1 ? `Up to ${max} more. ` : ""}Images are made smaller (WebP, at most {maxWidth} px wide) before they&apos;re published.
+        {max > 1 ? `${tn(max, "Up to {n} more.", "Up to {n} more.")} ` : ""}
+        {t("Images are made smaller (WebP, at most {width} px wide) before they're published.", { width: maxWidth })}
       </Typography>
       {children}
     </Box>

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchListingTimes, fetchNamesForSale, FOR_SALE_PAGE, listingOf, resetNameCaches } from "./market";
-import { auctionDescription, auctionFromRow, buildNameAuctionEnd, buildNameAuctionPublish, buildNameBidPublish, NAME_AUCTION_ID } from "./auctions";
+import { auctionDescription, auctionFromRow, buildNameAuctionEnd, buildNameAuctionPublish, buildNameBidPublish, fetchNameAuctions, NAME_AUCTION_ID } from "./auctions";
 import { buyName, cancelNameSale, isSettled, pendingNames, resetPendingNames, sellName } from "./actions";
 import { marketItems } from "./useNamesMarket";
+import { makeChain } from "../test/chain";
 import { installQortalMock } from "../test/qortalMock";
 import { decodeData64 } from "../test/fixtures/shop";
 
@@ -96,6 +97,50 @@ describe("name auctions", () => {
     expect(auctionFromRow({ ...row, metadata: { title: "deleted", description: "deleted" } })).toBeNull();
     expect(auctionFromRow({ ...row, metadata: { description: "nameauc:AUCxxxx1;s:2000;e:1000;b:5;x:5;o:" + OWNER } })).toBeNull();
     expect(buildNameAuctionEnd("spare")).toMatchObject({ name: "spare", identifier: NAME_AUCTION_ID, title: "deleted", tags: ["deleted"] });
+  });
+
+  it("lists those their seller published, which end after the time asked for, each name once", async () => {
+    const chain = makeChain();
+    const row = (name: string, uid: string, by: string | null, ends = 2000) => ({
+      name,
+      service: "DOCUMENT",
+      identifier: NAME_AUCTION_ID,
+      created: 950,
+      latestSignature: by ? chain.publish(name, uid, 960, { creatorAddress: by }) : `${name}/${uid}`,
+      metadata: { description: auctionDescription(uid, OWNER, { ...terms, end: ends }) },
+    });
+    const rows = [
+      row("spare", "AUCxxxx1", OWNER),
+      // Left behind by an earlier owner of the name, with the address of the one who has it now.
+      row("moved", "AUCxxxx2", "QEarlierOwnerxxxxxxxxxxxxxxxx1"),
+      // The node can't say.
+      row("unsure", "AUCxxxx3", null),
+      row("spare", "AUCxxxx4", OWNER),
+      row("over", "AUCxxxx5", null, 1500),
+    ];
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      return url.startsWith("/arbitrary/resources/search") ? { ok: true, status: 200, json: async () => rows } : chain.answer(url);
+    });
+    const listed = await fetchNameAuctions({ since: 1600 });
+    expect(listed.map((a) => [a.name, a.uid])).toEqual([["spare", "AUCxxxx1"], ["unsure", "AUCxxxx3"]]);
+    expect(asked.some((url) => url.includes("over"))).toBe(false);
+    expect((await fetchNameAuctions()).map((a) => a.name)).toEqual(["spare", "unsure", "over"]);
+  });
+
+  it("doesn't hold up the names for a listing whose transaction the node doesn't answer for", async () => {
+    vi.useFakeTimers();
+    const chain = makeChain();
+    const latestSignature = chain.publish("spare", NAME_AUCTION_ID, 960, { creatorAddress: OWNER });
+    chain.silent.add(latestSignature);
+    const rows = [{ name: "spare", service: "DOCUMENT", identifier: NAME_AUCTION_ID, created: 950, latestSignature, metadata: { description: auctionDescription("AUCxxxx1", OWNER, terms) } }];
+    vi.stubGlobal("fetch", async (url: string) => chain.answer(url) ?? { ok: true, status: 200, json: async () => rows });
+    let listed: string[] | null = null;
+    void fetchNameAuctions().then((auctions) => (listed = auctions.map((a) => a.name)));
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(listed).toEqual(["spare"]);
+    vi.useRealTimers();
   });
 
   it("publishes a bid under the bidder's name, naming the name for auction", () => {

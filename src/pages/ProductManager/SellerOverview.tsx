@@ -17,6 +17,8 @@ import ReplayOutlinedIcon from "@mui/icons-material/ReplayOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import ChevronRightOutlinedIcon from "@mui/icons-material/ChevronRightOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
+import { num } from "../../i18n/format";
+import { t, tn } from "../../i18n/i18n";
 import type { RootState } from "../../state/store";
 import type { Order } from "../../state/features/orderSlice";
 import { EmptyState } from "../../components/common/EmptyState";
@@ -152,11 +154,11 @@ export function SellerOverview({
       <ShopCheckup storeId={storeId} onOpenTab={onOpenTab} onAddProduct={onAddProduct} />
       <Box component="section" aria-labelledby="seller-overview-numbers">
         <Typography id="seller-overview-numbers" component="h2" sx={{ fontSize: 18, fontWeight: 700, mb: 1.5 }}>
-          At a glance
+          {t("At a glance")}
         </Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)", md: "repeat(5, 1fr)" }, gap: 1.5 }}>
           <Tile
-            label="To handle"
+            label={t("To handle")}
             value={countLabel(counts.Received, more)}
             icon={<HourglassEmptyOutlinedIcon />}
             tone="warning"
@@ -164,7 +166,7 @@ export function SellerOverview({
             onClick={openOrders}
           />
           <Tile
-            label="Shipped"
+            label={t("Shipped")}
             value={countLabel(counts.Shipped, more)}
             icon={<LocalShippingOutlinedIcon />}
             tone="primary"
@@ -172,7 +174,7 @@ export function SellerOverview({
             onClick={openOrders}
           />
           <Tile
-            label="Delivered"
+            label={t("Delivered")}
             value={countLabel(counts.Delivered, more)}
             icon={<CheckCircleOutlinedIcon />}
             tone="success"
@@ -180,7 +182,7 @@ export function SellerOverview({
             onClick={openOrders}
           />
           <Tile
-            label="Refunded"
+            label={t("Refunded")}
             value={countLabel(counts.Refunded, more)}
             icon={<ReplayOutlinedIcon />}
             tone="error"
@@ -188,8 +190,8 @@ export function SellerOverview({
             onClick={openOrders}
           />
           <Tile
-            label="Products"
-            value={productCount === null ? "—" : String(productCount)}
+            label={t("Products")}
+            value={productCount === null ? "—" : num(productCount)}
             icon={<Inventory2OutlinedIcon />}
             tone="primary"
             loading={false}
@@ -198,14 +200,16 @@ export function SellerOverview({
         </Box>
         {more && !ordersLoading && main.length > 0 && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Counted over your {main.length} latest orders.
+            {tn(main.length, "Counted over your {n} latest orders.", "Counted over your {n} latest orders.")}
           </Typography>
         )}
         {others.length > 0 && !ordersLoading && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {others.length === 1
-              ? "1 order under your shop's id couldn't be opened or names another seller. It isn't counted."
-              : `${others.length} orders under your shop's id couldn't be opened or name another seller. They aren't counted.`}
+            {tn(
+              others.length,
+              "{n} order under your shop's id couldn't be opened or names another seller. It isn't counted.",
+              "{n} orders under your shop's id couldn't be opened or name another seller. They aren't counted."
+            )}
           </Typography>
         )}
       </Box>
@@ -220,7 +224,7 @@ export function SellerOverview({
           <LowStock storeId={storeId} onEdit={onEditProduct} />
           <Box component="section" aria-labelledby="seller-overview-activity" sx={{ display: "flex", flexDirection: "column" }}>
             <Typography id="seller-overview-activity" component="h2" sx={{ fontSize: 18, fontWeight: 700, mb: 1.5 }}>
-              Recent activity
+              {t("Recent activity")}
             </Typography>
             <RecentActivity items={activity} loading={activityLoading} owner={list.seller} storeId={storeId} onOpenOrder={openOrder} />
           </Box>
@@ -229,19 +233,19 @@ export function SellerOverview({
           <Box component="section" aria-labelledby="seller-overview-latest">
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}>
               <Typography id="seller-overview-latest" component="h2" sx={{ flex: 1, fontSize: 18, fontWeight: 700 }}>
-                Latest orders
+                {t("Latest orders")}
               </Typography>
               {onOpenTab && list.items.length > 0 && (
                 <Button onClick={() => onOpenTab("orders")} endIcon={<ChevronRightOutlinedIcon />} sx={{ minHeight: 44 }}>
-                  All orders
+                  {t("All orders")}
                 </Button>
               )}
             </Box>
             {list.meta.phase === "error" && list.items.length === 0 ? (
               <EmptyState
-                title="Couldn't load your shop's orders"
-                description="The node didn't answer. Try again in a moment."
-                actionLabel="Retry"
+                title={t("Couldn't load your shop's orders")}
+                description={t("The node didn't answer. Try again in a moment.")}
+                actionLabel={t("Retry")}
                 onAction={() => void list.refresh()}
               />
             ) : ordersLoading && list.items.length === 0 ? (
@@ -249,21 +253,25 @@ export function SellerOverview({
             ) : latest.length === 0 && more ? (
               <EmptyState
                 icon={<ReceiptLongOutlinedIcon />}
-                title="No orders found yet"
-                description={`None of the first ${list.meta.offset} results is an order of your shop. Open Orders to look further.`}
-                actionLabel={onOpenTab ? "Open orders" : undefined}
+                title={t("No orders found yet")}
+                description={tn(
+                  list.meta.offset,
+                  "None of the first {n} results is an order of your shop. Open Orders to look further.",
+                  "None of the first {n} results is an order of your shop. Open Orders to look further."
+                )}
+                actionLabel={onOpenTab ? t("Open orders") : undefined}
                 onAction={onOpenTab ? () => onOpenTab("orders") : undefined}
               />
             ) : latest.length === 0 ? (
               <EmptyState
                 icon={<ReceiptLongOutlinedIcon />}
-                title="No orders yet"
-                description="When someone buys from your shop, the order shows here and you get a Q-Mail."
+                title={t("No orders yet")}
+                description={t("When someone buys from your shop, the order shows here and you get a Q-Mail.")}
               />
             ) : (
               <Box
                 component="ul"
-                aria-label="Latest orders"
+                aria-label={t("Latest orders")}
                 sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1.5 }}
               >
                 {latest.map((item) => (

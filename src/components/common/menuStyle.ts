@@ -10,6 +10,7 @@
  */
 import { alpha, type Theme } from "@mui/material/styles";
 import type { SxProps } from "@mui/material";
+import { t } from "../../i18n/i18n";
 
 /** The paper of a menu or a suggestion list. */
 export const dropdownPaperSx: SxProps<Theme> = (theme: Theme) => ({
@@ -38,11 +39,12 @@ export const dropdownPaperSx: SxProps<Theme> = (theme: Theme) => ({
 export const selectMenuProps = {
   anchorOrigin: { vertical: "bottom", horizontal: "left" },
   transformOrigin: { vertical: "top", horizontal: "left" },
-  slotProps: {
+  // Read when the menu is drawn, so its name is in the app's language.
+  get slotProps() {
     // The menu opens at the end of the page, outside its landmarks; its panel is a region of its own
     // (axe region). It can't open inside the page: MUI would then hide the whole page, menu
     // included, from screen readers (aria-hidden on the page's root).
-    paper: { sx: [dropdownPaperSx, { maxHeight: "min(60vh, 420px)" }], role: "region", "aria-label": "Choices" },
+    return { paper: { sx: [dropdownPaperSx, { maxHeight: "min(60vh, 420px)" }], role: "region", "aria-label": t("Choices") } } as const;
   },
 } as const;
 

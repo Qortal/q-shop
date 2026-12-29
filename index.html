@@ -30,6 +30,27 @@
         });
       })();
     </script>
+    <script>
+      // Hub's language (src/i18n/language.ts), from the address or, on a reload after in-app navigation,
+      // remembered. Not Core's _qdnLang: that is "en" for everybody whose address has no ?lang=. In a
+      // browser and on a gateway, one that a link asked for is remembered for that visit only.
+      (function () {
+        var KEY = '%QSP_HOST_LANGUAGE_KEY%';
+        var framed = false;
+        try {
+          framed = window.parent !== window;
+        } catch (e) {
+          framed = true;
+        }
+        var lang = new URLSearchParams(location.search).get('lang');
+        try {
+          var kept = framed ? localStorage : sessionStorage;
+          if (lang) kept.setItem(KEY, lang);
+          else lang = kept.getItem(KEY);
+        } catch (e) {}
+        window._qshopHostLang = lang;
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Shops on Qortal: browse, buy and sell, paying in QORT or other coins." />
     <title>%QSP_APP_NAME%</title>

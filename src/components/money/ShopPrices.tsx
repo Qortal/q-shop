@@ -17,6 +17,8 @@ import { formatPrice, ownPrice, unitPrice, type PricedProduct } from "../../mone
 import { cachedRate, getRate } from "../../money/rates";
 import { dropdownPaperSx } from "../common/menuStyle";
 import { saleOf } from "../../sale/compareAt";
+import { t, tn } from "../../i18n/i18n";
+import { T } from "../../i18n/T";
 
 /** Prices shown side by side; the rest go in the menu. */
 export const INLINE_PRICES = 3;
@@ -75,9 +77,9 @@ export function ShopPrices({ product, shop, preferred }: { product: PricedProduc
     .filter((p) => p.converted)
     .map((p) => {
       const rate = rates[p.coin];
-      if (rate === "failed") return `Your node has no ${p.coin} exchange rate right now.`;
-      if (typeof rate !== "number") return `Getting the ${p.coin} rate from your node…`;
-      return `${p.coin} at the Trade Portal rate: 1 QORT ≈ ${formatPrice(rate)} ${p.coin}.`;
+      if (rate === "failed") return t("Your node has no {coin} exchange rate right now.", { coin: p.coin });
+      if (typeof rate !== "number") return t("Getting the {coin} rate from your node…", { coin: p.coin });
+      return t("{coin} at the Trade Portal rate: 1 QORT ≈ {amount} {coin}.", { coin: p.coin, amount: formatPrice(rate) });
     });
 
   if (!first) return null;
@@ -87,19 +89,26 @@ export function ShopPrices({ product, shop, preferred }: { product: PricedProduc
     <Box sx={{ display: "flex", flexDirection: "column", gap: 0.75 }}>
       {sale && (
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-          <Chip size="small" color="error" label={`${sale.percent}% off`} sx={{ fontWeight: 700 }} />
+          <Chip size="small" color="error" label={t("{percent}% off", { percent: sale.percent })} sx={{ fontWeight: 700 }} />
           <Typography variant="body2" color="text.secondary">
-            Was{" "}
-            <Box component="s" sx={{ fontVariantNumeric: "tabular-nums" }}>
-              {formatPrice(sale.was.value)} {sale.was.currency === "QORT" ? "QORT" : sale.was.currency}
-            </Box>
+            <T
+              text="Was <s>{price}</s>"
+              tags={{
+                s: (x) => (
+                  <Box component="s" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {x}
+                  </Box>
+                ),
+              }}
+              vars={{ price: `${formatPrice(sale.was.value)} ${sale.was.currency}` }}
+            />
           </Typography>
         </Box>
       )}
       <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 2.5, rowGap: 1 }}>
         <AmountTag value={first.value} coin={first.coin} shop={shop} size="large" />
         {inline.length > 0 && (
-          <Box component="ul" aria-label="Also priced in" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 0.5 }}>
+          <Box component="ul" aria-label={t("Also priced in")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2, rowGap: 0.5 }}>
             {inline.map((p) => (
               <Box component="li" key={p.coin}>
                 <AmountTag value={p.value} coin={p.coin} shop={shop} sx={{ color: "text.secondary" }} />
@@ -117,7 +126,7 @@ export function ShopPrices({ product, shop, preferred }: { product: PricedProduc
               onClick={(event) => setMenu(event.currentTarget)}
               sx={{ minHeight: 44 }}
             >
-              {`${extra.length} more price${extra.length === 1 ? "" : "s"}`}
+              {tn(extra.length, "{n} more price", "{n} more prices")}
             </Button>
             <Popover
               anchorEl={menu}
@@ -127,7 +136,7 @@ export function ShopPrices({ product, shop, preferred }: { product: PricedProduc
               slotProps={{ paper: { sx: dropdownPaperSx } }}
             >
               {/* Only prices to read: a list, not a menu of actions. */}
-              <Box component="ul" aria-label="More prices" sx={{ listStyle: "none", m: 0, py: 1, px: 2, display: "flex", flexDirection: "column", gap: 1 }}>
+              <Box component="ul" aria-label={t("More prices")} sx={{ listStyle: "none", m: 0, py: 1, px: 2, display: "flex", flexDirection: "column", gap: 1 }}>
                 {extra.map((p) => (
                   <Box component="li" key={p.coin} sx={{ minHeight: 32, display: "flex", alignItems: "center" }}>
                     <AmountTag value={p.value} coin={p.coin} shop={shop} />

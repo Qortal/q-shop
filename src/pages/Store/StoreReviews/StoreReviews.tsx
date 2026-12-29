@@ -19,6 +19,8 @@ import { fetchReviewersWithOrders, REVIEWS_PAGE, REVIEW_SEARCH_CAP, roundToHalf,
 import { useShopReviews } from "../useShopData";
 import { StoreReviewCard } from "./StoreReviewCard";
 import { AddReview } from "./AddReview/AddReview";
+import { t, tn } from "../../../i18n/i18n";
+import { num } from "../../../i18n/format";
 
 export interface StoreReviewsProps {
   storeId: string;
@@ -53,30 +55,30 @@ function Summary({ summary, fallback }: { summary: ReviewSummary; fallback?: num
             value={average === null ? 0 : roundToHalf(average)}
             precision={0.5}
             readOnly
-            aria-label={average === null ? "No ratings yet" : `Average ${average.toFixed(1)} out of 5`}
+            aria-label={average === null ? t("No ratings yet") : t("Average {rating} out of 5", { rating: average.toFixed(1) })}
           />
           <Typography variant="body2" color="text.secondary">
-            {summary.count} review{summary.count === 1 ? "" : "s"}
+            {tn(summary.count, "{n} review", "{n} reviews")}
           </Typography>
         </Box>
       </Box>
-      <Box component="ul" aria-label="How the ratings spread" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
+      <Box component="ul" aria-label={t("How the ratings spread")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
         {[5, 4, 3, 2, 1].map((stars) => {
           const count = summary.distribution[stars - 1];
           return (
             <Box component="li" key={stars} sx={{ display: "grid", gridTemplateColumns: "56px minmax(0, 1fr) 32px", alignItems: "center", gap: 1 }}>
               <Typography variant="body2" color="text.secondary">
-                {stars} star{stars === 1 ? "" : "s"}
+                {tn(stars, "{n} star", "{n} stars")}
               </Typography>
               <LinearProgress
                 variant="determinate"
                 color="inherit"
                 value={(count / most) * 100}
-                aria-label={`${stars} star${stars === 1 ? "" : "s"}: ${count} review${count === 1 ? "" : "s"}`}
+                aria-label={`${tn(stars, "{n} star", "{n} stars")}: ${tn(count, "{n} review", "{n} reviews")}`}
                 sx={{ height: 8, borderRadius: 4, color: "text.secondary" }}
               />
               <Typography variant="body2" color="text.secondary" sx={{ textAlign: "right" }}>
-                {count}
+                {num(count)}
               </Typography>
             </Box>
           );
@@ -157,7 +159,7 @@ export function StoreReviews({ storeId, storeTitle, storeOwner, averageStoreRati
   if (!name) {
     writeArea = (
       <Typography variant="body2" color="text.secondary">
-        Sign in to review this shop.
+        {t("Sign in to review this shop.")}
       </Typography>
     );
   } else if (!isOwner) {
@@ -167,11 +169,11 @@ export function StoreReviews({ storeId, storeTitle, storeOwner, averageStoreRati
       writeArea = (
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
           <Button variant="contained" startIcon={<RateReviewOutlinedIcon />} onClick={() => setWriting(true)} sx={{ minHeight: 44 }}>
-            {mine ? "Write a new review" : "Write a review"}
+            {mine ? t("Write a new review") : t("Write a review")}
           </Button>
           {mine && (
             <Typography variant="body2" color="text.secondary">
-              Your latest review replaces your earlier one.
+              {t("Your latest review replaces your earlier one.")}
             </Typography>
           )}
         </Box>
@@ -180,27 +182,27 @@ export function StoreReviews({ storeId, storeTitle, storeOwner, averageStoreRati
       writeArea = (
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
           <Typography variant="body2" color="text.secondary" sx={{ flex: "1 1 220px" }}>
-            Once your order arrives, mark it delivered (or received) in My orders, then review the shop.
+            {t("Once your order arrives, mark it delivered (or received) in My orders, then review the shop.")}
           </Typography>
           <Button component={RouterLink} to="/my-orders" variant="outlined" color="inherit" sx={{ minHeight: 44 }}>
-            My orders
+            {t("My orders")}
           </Button>
         </Box>
       );
     } else if (canReview === "no") {
       writeArea = (
         <Typography variant="body2" color="text.secondary">
-          Only buyers who received an order from this shop can review it.
+          {t("Only buyers who received an order from this shop can review it.")}
         </Typography>
       );
     } else {
       writeArea = (
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
           <Typography variant="body2" color="text.secondary">
-            Couldn't check your orders with this shop.
+            {t("Couldn't check your orders with this shop.")}
           </Typography>
           <Button variant="outlined" color="inherit" onClick={() => setRightNonce((n) => n + 1)} sx={{ minHeight: 44 }}>
-            Retry
+            {t("Retry")}
           </Button>
         </Box>
       );
@@ -222,15 +224,15 @@ export function StoreReviews({ storeId, storeTitle, storeOwner, averageStoreRati
     );
   } else if (status === "error") {
     list = (
-      <EmptyState title="Couldn't load the reviews" description="Your node didn't answer the search." actionLabel="Retry" onAction={reload} />
+      <EmptyState title={t("Couldn't load the reviews")} description={t("Your node didn't answer the search.")} actionLabel={t("Retry")} onAction={reload} />
     );
   } else if (reviews.length === 0) {
     list = (
       <EmptyState
         icon={<RateReviewOutlinedIcon />}
-        title="No reviews yet"
-        description={canReview === "yes" && !isOwner ? "Be the first to review this shop." : undefined}
-        actionLabel={canReview === "yes" && !isOwner ? "Write a review" : undefined}
+        title={t("No reviews yet")}
+        description={canReview === "yes" && !isOwner ? t("Be the first to review this shop.") : undefined}
+        actionLabel={canReview === "yes" && !isOwner ? t("Write a review") : undefined}
         onAction={canReview === "yes" && !isOwner ? () => setWriting(true) : undefined}
       />
     );
@@ -246,13 +248,13 @@ export function StoreReviews({ storeId, storeTitle, storeOwner, averageStoreRati
         {shown.length < reviews.length && (
           <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
             <Button variant="outlined" color="inherit" onClick={() => setPages((p) => p + 1)} sx={{ minHeight: 44, minWidth: 160 }}>
-              Show more reviews
+              {t("Show more reviews")}
             </Button>
           </Box>
         )}
         {capped && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-            Showing reviews from the latest {REVIEW_SEARCH_CAP} published.
+            {t("Showing reviews from the latest {count} published.", { count: num(REVIEW_SEARCH_CAP) })}
           </Typography>
         )}
       </>
@@ -264,9 +266,9 @@ export function StoreReviews({ storeId, storeTitle, storeOwner, averageStoreRati
       {onClose && (
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <Typography component="h2" sx={{ flex: 1, fontWeight: 700, fontSize: 18, overflowWrap: "anywhere" }}>
-            Reviews{storeTitle ? ` · ${storeTitle}` : ""}
+            {storeTitle ? `${t("Reviews")} · ${storeTitle}` : t("Reviews")}
           </Typography>
-          <IconButton aria-label="Close reviews" onClick={onClose} sx={{ width: 44, height: 44 }}>
+          <IconButton aria-label={t("Close reviews")} onClick={onClose} sx={{ width: 44, height: 44 }}>
             <CloseIcon />
           </IconButton>
         </Box>
@@ -277,11 +279,11 @@ export function StoreReviews({ storeId, storeTitle, storeOwner, averageStoreRati
         <Summary summary={summary} fallback={averageStoreRating} />
       )}
       {writeArea}
-      <Box component="section" aria-label="Reviews" sx={{ position: "relative", borderTop: 1, borderColor: "divider" }}>
+      <Box component="section" aria-label={t("Reviews")} sx={{ position: "relative", borderTop: 1, borderColor: "divider" }}>
         {/* The reviews' titles are h3: without the header above (the seller's Reviews tab), a heading of the list's own comes first. */}
         {!onClose && (
           <Typography component="h2" sx={visuallyHiddenSx}>
-            Reviews
+            {t("Reviews")}
           </Typography>
         )}
         {list}

@@ -17,6 +17,8 @@ export interface StoredSettings {
   showBalance?: boolean;
   /** Ask "Have something to sell?" on the Shops page (utils/sellBannerSetting.ts); absent: asked. This device only. */
   showSellBanner?: boolean;
+  /** The app's language (i18n/languages.ts); absent: as in Hub. This device only. */
+  language?: string;
   /** Where the buyer gets things delivered, for prices before checkout (delivery/buyerPlace.ts); this device only, not synced. */
   deliverTo?: { country?: unknown; state?: unknown };
 }

@@ -33,11 +33,14 @@ import { isCatalogueBehind, noteSentCatalogue, sentCatalogue } from "./sentCatal
 import { LIST_BUSY_TEXT, LIST_CHANGED_TEXT, releaseListWrite, takeListWrite, useListWriteOwner } from "./listWrite";
 import { CATALOGUE_CONCURRENCY } from "./useCatalogueLoader";
 import { CATALOGUE_BEHIND_TEXT } from "./usePublishProducts";
+import { msg, t, tn, tr } from "../i18n/i18n";
 
-export const PRICES_DRAFTS_TEXT =
-  "Publish or discard the products in Ready to publish first: publishing them afterwards would put back the prices they have now.";
-export const PRICES_UNREADABLE_TEXT =
-  "Some of your products couldn't be read from your node, so no prices were published. They may still be on their way from peers: try again in a minute.";
+export const PRICES_DRAFTS_TEXT = msg(
+  "Publish or discard your changed products first (Publish changes): publishing them afterwards would put back the prices they have now."
+);
+export const PRICES_UNREADABLE_TEXT = msg(
+  "Some of your products couldn't be read from your node, so no prices were published. They may still be on their way from peers: try again in a minute."
+);
 
 export interface PricesJob {
   resources: PublishResource[];
@@ -75,19 +78,19 @@ export function useShopPricing() {
       setError(null);
       setNotice(null);
       if (!name) {
-        setError("Sign in with your Qortal name to publish prices.");
+        setError(t("Sign in with your Qortal name to publish prices."));
         return false;
       }
       if (!storeId || !dataContainer?.products || dataContainer.storeId !== storeId) {
-        setError("Your shop's product list isn't loaded yet. Try again in a moment.");
+        setError(t("Your shop's product list isn't loaded yet. Try again in a moment."));
         return false;
       }
       if (Object.keys(draftsOfShop(allDrafts, storeId)).length > 0) {
-        setError(PRICES_DRAFTS_TEXT);
+        setError(tr(PRICES_DRAFTS_TEXT));
         return false;
       }
       if (!takeListWrite(lock)) {
-        setError(LIST_BUSY_TEXT);
+        setError(tr(LIST_BUSY_TEXT));
         return false;
       }
       let handedOver = false;
@@ -97,10 +100,10 @@ export function useShopPricing() {
         const onQdn = await indexOnQdn(name, storeId, seen);
         if (onQdn.kind === "newer") {
           await showNewerIndex(seen, onQdn.merged, storeId, name);
-          setNotice(INDEX_CHANGED_TEXT);
+          setNotice(tr(INDEX_CHANGED_TEXT));
           return false;
         }
-        if (onQdn.kind === "unknown") throw new PrepareError(INDEX_UNREADABLE_TEXT);
+        if (onQdn.kind === "unknown") throw new PrepareError(tr(INDEX_UNREADABLE_TEXT));
         const nodeBehind = onQdn.kind === "behind";
         // The catalogues whose products change, read fresh (by the seller's name).
         const ids = [
@@ -121,11 +124,11 @@ export function useShopPricing() {
           }
           const body = res as { error?: unknown; products?: unknown } | null;
           if (!body || typeof body !== "object" || body.error || !body.products || typeof body.products !== "object") {
-            throw new PrepareError(PRICES_UNREADABLE_TEXT);
+            throw new PrepareError(tr(PRICES_UNREADABLE_TEXT));
           }
           if (isCatalogueBehind(name, catalogueId, body)) {
             const mine = nodeBehind ? sentCatalogue(name, catalogueId) : null;
-            if (!mine) throw new PrepareError(CATALOGUE_BEHIND_TEXT);
+            if (!mine) throw new PrepareError(tr(CATALOGUE_BEHIND_TEXT));
             catalogues[catalogueId] = mine as unknown as CatalogueDoc;
             return;
           }
@@ -143,10 +146,10 @@ export function useShopPricing() {
         const labels: Record<string, string> = {};
         built.catalogues.forEach((cat, i) => {
           const n = built.changedProducts.filter((id) => built.dataContainer.products[id]?.catalogueId === cat.id).length;
-          labels[cat.id] = `Catalogue ${i + 1} · ${n === 1 ? "1 price" : `${n} prices`}`;
+          labels[cat.id] = `${t("Catalogue {number}", { number: i + 1 })} · ${tn(n, "{n} price", "{n} prices")}`;
         });
-        labels[built.resources.at(-1)!.identifier] = args.pricing ? "Product list (prices and rates)" : "Product list";
-        if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(LIST_CHANGED_TEXT);
+        labels[built.resources.at(-1)!.identifier] = args.pricing ? t("Product list (prices and rates)") : t("Product list");
+        if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(tr(LIST_CHANGED_TEXT));
         setJob({
           resources: built.resources,
           labels,
@@ -160,7 +163,7 @@ export function useShopPricing() {
         handedOver = true;
         return true;
       } catch (e) {
-        setError(e instanceof PrepareError ? e.message : errorMessage(e, "Couldn't prepare the publish. Try again."));
+        setError(e instanceof PrepareError ? e.message : errorMessage(e, t("Couldn't prepare the publish. Try again.")));
         return false;
       } finally {
         setPreparing(false);
@@ -195,7 +198,7 @@ export function useShopPricing() {
   const done = useCallback(() => {
     if (!job) return;
     apply(job, new Set(job.resources.map((r) => r.identifier)));
-    dispatch(setNotification({ msg: "Prices published", alertType: "success" }));
+    dispatch(setNotification({ msg: t("Prices published"), alertType: "success" }));
     setJob(null);
     releaseListWrite(lock);
   }, [job, apply, dispatch, lock]);
@@ -204,7 +207,7 @@ export function useShopPricing() {
     (sent: string[]) => {
       if (job && sent.length > 0) {
         apply(job, new Set(sent));
-        dispatch(setNotification({ msg: "Not everything was published. Publish the prices again to finish.", alertType: "info" }));
+        dispatch(setNotification({ msg: t("Not everything was published. Publish the prices again to finish."), alertType: "info" }));
       }
       setJob(null);
       releaseListWrite(lock);

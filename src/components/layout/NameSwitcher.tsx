@@ -19,6 +19,8 @@ import ClearIcon from "@mui/icons-material/Clear";
 import SearchIcon from "@mui/icons-material/Search";
 import { PHONE_MEDIA } from "../../hooks/usePhoneLayout";
 import { NameAvatar } from "../common/NameAvatar";
+import { compareText } from "../../i18n/format";
+import { t, tn } from "../../i18n/i18n";
 
 /** From this many names on, the switcher gets a search field and lists names A to Z. */
 export const NAME_SEARCH_THRESHOLD = 15;
@@ -111,12 +113,12 @@ export function orderNames(names: string[], activeName: string | null, query: st
     if (unique.length <= NAME_SEARCH_THRESHOLD) return unique;
     const rest = unique
       .filter((n) => n !== activeName)
-      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+      .sort(compareText);
     return activeName && unique.includes(activeName) ? [activeName, ...rest] : rest;
   }
   const matches = unique.filter((n) => fold(n).includes(q));
   const starts = (n: string) => (fold(n).startsWith(q) ? 0 : 1);
-  return matches.sort((a, b) => starts(a) - starts(b) || a.localeCompare(b, undefined, { sensitivity: "base" }));
+  return matches.sort((a, b) => starts(a) - starts(b) || compareText(a, b));
 }
 
 export interface NameSwitcherProps {
@@ -168,10 +170,8 @@ export function NameSwitcher({
     !searchable || !trimmed
       ? ""
       : shown.length === 0
-        ? `No name matches “${trimmed}”.`
-        : shown.length === 1
-          ? "1 name matches."
-          : `${shown.length} names match.`;
+        ? t("No name matches “{name}”.", { name: trimmed })
+        : tn(shown.length, "{n} name matches.", "{n} names match.");
 
   // Up to the threshold the list keeps the account's order, so the active name
   // can sit below the fold: scroll it into view (the list only, not the page).
@@ -228,11 +228,11 @@ export function NameSwitcher({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onSearchKey}
-            placeholder={`Find one of your ${new Set(names.filter(Boolean)).size} names`}
+            placeholder={tn(new Set(names.filter(Boolean)).size, "Find your {n} name", "Find one of your {n} names")}
             autoComplete="off"
             slotProps={{
               htmlInput: {
-                "aria-label": "Find one of your names",
+                "aria-label": t("Find one of your names"),
                 "aria-controls": listId,
                 autoCapitalize: "none",
                 spellCheck: false,
@@ -246,7 +246,7 @@ export function NameSwitcher({
                 endAdornment: query ? (
                   <InputAdornment position="end">
                     <IconButton
-                      aria-label="Clear the search"
+                      aria-label={t("Clear the search")}
                       edge="end"
                       size="small"
                       onClick={() => {
@@ -279,13 +279,13 @@ export function NameSwitcher({
       )}
       {searchable && trimmed && shown.length === 0 && (
         <Typography aria-hidden variant="body2" color="text.secondary" sx={{ px: 2, py: 1.5 }}>
-          No name matches “{trimmed}”.
+          {t("No name matches “{name}”.", { name: trimmed })}
         </Typography>
       )}
       <MenuList
         ref={listRef}
         id={listId}
-        aria-label="Your names"
+        aria-label={t("Your names")}
         disablePadding
         autoFocusItem={false}
         onKeyDownCapture={onListKey}

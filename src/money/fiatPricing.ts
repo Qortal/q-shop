@@ -23,6 +23,7 @@
 import { jsonToBase64, type CatalogueDoc, type DataContainerDoc, type PublishResource } from "../qdn/payloads";
 import { dataContainerIdentifier } from "../qdn/identifiers";
 import { type FiatPricing, type FiatRates } from "./fiatRates";
+import { t } from "../i18n/i18n";
 
 // The shop's pricing and its rates, kept light for the header (money/fiatRates.ts).
 export { RATE_DECIMALS, fiatPricingOf, isValidTicker, rateToText, type FiatPricing, type FiatRates } from "./fiatRates";
@@ -130,9 +131,9 @@ export function coinPriceFromFiat(value: number, rate: number): number {
 
 /** A typed price or rate in the currency: up to `decimals` decimals, above 0; NaN otherwise. */
 export function parseFiat(text: string, decimals = 2): number {
-  const t = text.trim().replace(/,/g, ".");
-  if (!t || !new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`).test(t) || t === ".") return NaN;
-  const n = Number(t);
+  const typed = text.trim().replace(/,/g, ".");
+  if (!typed || !new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`).test(typed) || typed === ".") return NaN;
+  const n = Number(typed);
   return n > 0 ? n : NaN;
 }
 
@@ -263,7 +264,7 @@ export function priceChanges(
 export class MissingPriceCatalogueError extends Error {
   readonly catalogueId: string;
   constructor(catalogueId: string) {
-    super(`The catalogue ${catalogueId} isn't loaded`);
+    super(t("The catalogue {id} isn't loaded", { id: catalogueId }));
     this.name = "MissingPriceCatalogueError";
     this.catalogueId = catalogueId;
   }

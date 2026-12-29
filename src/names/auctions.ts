@@ -11,14 +11,15 @@
  *   `title: "Name auction"`, `description: "nameauc:<uid>;s:<start>;e:<end>;
  *   b:<startingBid>;r:<reserve>?;n:<buyNow>?;x:<extendMinutes>;o:<owner>"`,
  *   so one search lists every auction with its terms (nothing fetched). A
- *   listing counts only while its `owner` still owns the name: once the
- *   name changes hands it is over. The seller ends one with no bids by
- *   publishing over it (a tombstone titled "deleted", as Q-Shop+ deletes).
+ *   listing counts only when its `owner` published it, and while they still
+ *   own the name: once it changes hands it is over. The seller ends one with
+ *   no bids by publishing over it (a tombstone titled "deleted", as Q-Shop+
+ *   deletes).
  * - Bids are the bidders' documents: `q-store-namebid-<uid>-<bid uid6>`,
  *   JSON `{v: 1, name, auction: uid, amount, coin: "QORT", created}`,
  *   metadata `title: "Bid"`, `description: "bid:<amount>;to:<name>"`, read
  *   like product bids (who and when are Core's, an edited bid doesn't count,
- *   the winner is checked against the chain).
+ *   nor one that no block had in time).
  * - At the end the seller signs a sale of the name at the winning bid
  *   (SELL_NAME) without sending it, and it goes to the winner privately
  *   (names/handover.ts); the winner sends it and buys the name (BUY_NAME).
@@ -27,13 +28,16 @@
  *   winning bid either way. Listing it publicly at the winning bid, as
  *   before, stays as the other way.
  *
- * New data, additive only: the original Names app and Q-Shop never read it.
+ * New data, additive only: Q-Shop 1 never reads it. The Names app runs the
+ * same auctions, so what is stored and who wins must stay the same in both.
  */
 import { DELETED_TITLE, isDeletedRow } from "../qdn/deleted";
 import { jsonToBase64 } from "../qdn/payloads";
+import { fetchPublishTx } from "../qdn/publishes";
 import { searchQdnAll, type QdnResourceSummary } from "../qdn/search";
-import { bidDescription, bidsWithPrefix } from "../auctions/bids";
-import { amountString, roundQort, type AuctionTerms, type Bid } from "../auctions/rules";
+import { bidDescription, readBids, type BidsRead } from "../auctions/bids";
+import { amountString, roundQort, type AuctionTerms } from "../auctions/rules";
+import { within } from "../utils/within";
 
 export const NAME_AUCTION_ID = "q-store-nameauction";
 export const NAME_BID_BASE = "q-store-namebid";
@@ -48,6 +52,9 @@ export interface NameAuction {
   /** Core's time for the listing. */
   created: number;
 }
+
+/** The names for sale don't wait longer for who published a listing. */
+const SELLER_WAIT_MS = 5_000;
 
 const UID = /^[A-Za-z0-9]{6,16}$/;
 const ADDRESS = /^Q[1-9A-HJ-NP-Za-km-z]{20,40}$/;
@@ -106,16 +113,37 @@ export function auctionFromRow(row: QdnResourceSummary): NameAuction | null {
   };
 }
 
-/** Every name auction listed (at most 500 listings), each once. */
-export async function fetchNameAuctions(options: { fresh?: boolean } = {}): Promise<NameAuction[]> {
+/**
+ * Whether its seller published it: an earlier owner of the name can have left
+ * one behind, with the address of the one they sold it to.
+ */
+async function isBySeller(row: QdnResourceSummary, auction: NameAuction): Promise<boolean> {
+  if (!row.latestSignature) return true;
+  const tx = await within(
+    fetchPublishTx(row.latestSignature).catch(() => null),
+    SELLER_WAIT_MS,
+    null
+  );
+  // Listed when the node can't say.
+  return !tx || tx.creatorAddress === auction.owner;
+}
+
+/** Every name auction listed (at most 500 listings) that ends after `since`, each name once. */
+export async function fetchNameAuctions(options: { fresh?: boolean; since?: number } = {}): Promise<NameAuction[]> {
+  const { since = 0 } = options;
   const { rows } = await searchQdnAll(
     { service: "DOCUMENT", identifier: NAME_AUCTION_ID, prefix: true, includemetadata: true, reverse: true },
     { pageSize: 100, maxPages: 5, fresh: options.fresh }
   );
+  const listed = await Promise.all(
+    rows.map(async (row) => {
+      const auction = auctionFromRow(row);
+      return auction && auction.terms.end >= since && (await isBySeller(row, auction)) ? auction : null;
+    })
+  );
   const seen = new Set<string>();
   const out: NameAuction[] = [];
-  for (const row of rows) {
-    const auction = auctionFromRow(row);
+  for (const auction of listed) {
     if (auction && !seen.has(auction.name)) {
       seen.add(auction.name);
       out.push(auction);
@@ -176,11 +204,12 @@ export function buildNameBidPublish(args: { bidder: string; auction: NameAuction
   };
 }
 
-/** Every bid on the auction (at most 1,000 rows), for its name only. */
-export async function fetchNameBids(auction: Pick<NameAuction, "uid" | "name">, options: { fresh?: boolean } = {}): Promise<{ bids: Bid[]; complete: boolean }> {
-  const { rows, complete } = await searchQdnAll(
-    { service: "DOCUMENT", identifier: nameBidPrefix(auction.uid), prefix: true, includemetadata: true, reverse: false },
-    { pageSize: 100, maxPages: 10, fresh: options.fresh }
-  );
-  return { bids: bidsWithPrefix(rows, nameBidPrefix(auction.uid), auction.name), complete };
+/** Every bid on the auction, for its name only: one published under the name itself is the seller's. */
+export function fetchNameBids(auction: Pick<NameAuction, "uid" | "name" | "terms">, options: { fresh?: boolean } = {}): Promise<BidsRead> {
+  return readBids(nameBidPrefix(auction.uid), auction.name, auction.terms, options);
+}
+
+/** Two names can be listed with the same uid: anyone can copy one. */
+export function auctionKey(auction: Pick<NameAuction, "uid" | "name">): string {
+  return `nameauc:${auction.uid}:${auction.name}`;
 }

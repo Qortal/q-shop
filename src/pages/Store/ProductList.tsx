@@ -17,8 +17,11 @@ import { PHONE_MEDIA } from "../../hooks/usePhoneLayout";
 import { setProductView } from "../../utils/productView";
 import { primarySoft } from "../../hub-theme";
 import { ProductCardSkeleton, type ProductCardLayout } from "./ProductCard/ProductCard";
+import { msg, t, tc, tn, tr } from "../../i18n/i18n";
+import { num } from "../../i18n/format";
 
-export const FETCHING_NOTE = "Fetching from peers…";
+/** Shown with tr(). */
+export const FETCHING_NOTE = msg("Fetching from peers…");
 
 /** The value, once it has stopped changing for `ms`. */
 export function useDebounced<T>(value: T, ms: number): T {
@@ -66,7 +69,7 @@ export function SaleToggle({ count, on, onChange, exact = true }: { count: numbe
   return (
     <Chip
       icon={on ? <CheckIcon /> : <LocalOfferOutlinedIcon />}
-      label={exact ? `On sale (${count})` : "On sale"}
+      label={exact ? `${t("On sale")} (${num(count)})` : t("On sale")}
       onClick={() => onChange(!on)}
       variant={on ? "filled" : "outlined"}
       aria-pressed={on}
@@ -97,7 +100,7 @@ export function AuctionsToggle({
   return (
     <Chip
       icon={on ? <CheckIcon /> : <GavelOutlinedIcon />}
-      label={exact ? `Auctions (${count})` : "Auctions"}
+      label={exact ? `${t("Auctions")} (${num(count)})` : t("Auctions")}
       onClick={() => onChange(!on)}
       variant={on ? "filled" : "outlined"}
       aria-pressed={on}
@@ -130,28 +133,28 @@ export function PriceRangeFields({
   onChange: (range: { min: string; max: string }) => void;
   titled?: boolean;
 }) {
-  const field = (label: "Min" | "Max", value: string, set: (text: string) => void) => (
+  const field = (label: string, spoken: string, value: string, set: (text: string) => void) => (
     <TextField
       size="small"
       label={label}
       value={value}
       onChange={(event) => set(cleanPrice(event.target.value))}
       sx={{ width: 96, "& .MuiInputBase-root": { minHeight: 44 } }}
-      slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off", "aria-label": `${label} price in QORT` } }}
+      slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off", "aria-label": spoken } }}
     />
   );
   return (
-    <Box role="group" aria-label="Price in QORT" sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+    <Box role="group" aria-label={t("Price in QORT")} sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
       {titled && (
         <Typography variant="body2" color="text.secondary" aria-hidden>
-          Price
+          {t("Price")}
         </Typography>
       )}
-      {field("Min", min, (text) => onChange({ min: text, max }))}
+      {field(t("Min"), t("Min price in QORT"), min, (text) => onChange({ min: text, max }))}
       <Typography color="text.secondary" aria-hidden>
         –
       </Typography>
-      {field("Max", max, (text) => onChange({ min, max: text }))}
+      {field(t("Max"), t("Max price in QORT"), max, (text) => onChange({ min, max: text }))}
       <Typography variant="body2" color="text.secondary" aria-hidden>
         QORT
       </Typography>
@@ -172,10 +175,10 @@ export function CategoryChips({
 }) {
   if (categories.length === 0) return null;
   return (
-    <Box role="group" aria-label="Categories" sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-      <FilterChip label="All" on={selected.length === 0} onClick={onClear} />
+    <Box role="group" aria-label={t("Categories")} sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+      <FilterChip label={tc("categories", "All")} on={selected.length === 0} onClick={onClear} />
       {categories.map((category) => (
-        <FilterChip key={category} label={category} category={category} on={selected.includes(category)} onClick={() => onToggle(category)} />
+        <FilterChip key={category} label={tr(category)} category={category} on={selected.includes(category)} onClick={() => onToggle(category)} />
       ))}
     </Box>
   );
@@ -268,7 +271,7 @@ export function SectionDivider({
       </Typography>
       {collapse && (
         <Typography variant="body2" color="text.secondary" sx={{ flexShrink: 0 }}>
-          {collapse.count === 1 ? "1 product" : `${collapse.count} products`}
+          {tn(collapse.count, "{n} product", "{n} products")}
         </Typography>
       )}
       {/* With the seller's count and buttons, phones give the title the line's room. */}
@@ -287,7 +290,7 @@ export function ProductViewToggle({ layout }: { layout: ProductCardLayout }) {
       size="small"
       value={layout === "tile" ? "grid" : "list"}
       onChange={(_event, next: "grid" | "list" | null) => next && setProductView(next)}
-      aria-label="Show products as"
+      aria-label={t("Show products as")}
       sx={(theme) => ({
         "& .MuiToggleButton-root": { minHeight: 44, minWidth: 44, px: 1.25 },
         // The chosen one stands out in every theme, not by a faint background alone.
@@ -299,10 +302,10 @@ export function ProductViewToggle({ layout }: { layout: ProductCardLayout }) {
       })}
     >
       {/* ToggleButtonGroup clones its direct children, so no Tooltip wrappers: a title does the job. */}
-      <ToggleButton value="grid" aria-label="Grid" title="Grid">
+      <ToggleButton value="grid" aria-label={t("Grid")} title={t("Grid")}>
         <GridViewOutlinedIcon fontSize="small" />
       </ToggleButton>
-      <ToggleButton value="list" aria-label="List" title="List">
+      <ToggleButton value="list" aria-label={tc("noun", "List")} title={tc("noun", "List")}>
         <ViewAgendaOutlinedIcon fontSize="small" />
       </ToggleButton>
     </ToggleButtonGroup>

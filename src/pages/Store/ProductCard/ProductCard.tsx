@@ -24,6 +24,8 @@ import { useLoadedPictures } from "../../../components/common/useLoadedPictures"
 import { ProductImage } from "../../../components/common/ProductImage";
 import { scheduledPhase, timeLeft, type AuctionPhase } from "../../../auctions/rules";
 import type { AuctionRow } from "../../../auctions/catalog";
+import { t, tc, tn } from "../../../i18n/i18n";
+import { T } from "../../../i18n/T";
 
 /** The picture a list shows: the main image, else the first. */
 export function mainImageOf(product: Product | undefined): string | undefined {
@@ -37,9 +39,9 @@ export type ProductCardLayout = "tile" | "row";
 /** An auction's line on a card: "Ends in 2d 4h", by its times. */
 export function auctionCardText(times: AuctionRow, now: number): { phase: AuctionPhase; text: string } {
   const phase = scheduledPhase(times, now);
-  if (phase === "upcoming") return { phase, text: `Starts in ${timeLeft(times.start - now)}` };
-  if (phase === "live") return { phase, text: `Ends in ${timeLeft(times.end - now)}` };
-  return { phase, text: "Auction ended" };
+  if (phase === "upcoming") return { phase, text: t("Starts in {time}", { time: timeLeft(times.start - now) }) };
+  if (phase === "live") return { phase, text: t("Ends in {time}", { time: timeLeft(times.end - now) }) };
+  return { phase, text: t("Auction ended") };
 }
 
 const cardSx = (layout: ProductCardLayout) =>
@@ -157,17 +159,17 @@ export function ProductCard({
   /** Counted and none left (stock/model.ts): "Sold out" rather than "Out of stock". */
   soldOut?: boolean;
 }) {
-  const title = (bundle ? bundle.title : product.title?.trim()) || "Untitled product";
+  const title = (bundle ? bundle.title : product.title?.trim()) || t("Untitled product");
   const image = mainImageOf(product);
   const path = productPath(owner, storeId, productId, catalogueId);
   const available = status === AVAILABLE;
-  const outLabel = soldOut ? "Sold out" : "Out of stock";
+  const outLabel = soldOut ? t("Sold out") : t("Out of stock");
   const sale = saleOf(product as Parameters<typeof saleOf>[0]);
-  const label = isOwnProduct ? "Your product" : status === OUT_OF_STOCK ? outLabel : status === RETIRED ? "Retired" : "Add to cart";
+  const label = isOwnProduct ? t("Your product") : status === OUT_OF_STOCK ? outLabel : status === RETIRED ? t("Retired") : t("Add to cart");
   const pictures = useLoadedPictures();
   // An auction is stored out of stock, for the original app: its card says where the auction stands instead.
   const auctionLine = auction && status !== RETIRED ? auctionCardText(auction, now) : null;
-  const shopLabel = shopName !== undefined ? ` (${shopName.trim() || owner})` : "";
+  const spokenTitle = shopName !== undefined ? `${title} (${shopName.trim() || owner})` : title;
   const buttonSx = {
     mt: layout === "row" && !stacked ? 0 : "auto",
     minHeight: 44,
@@ -220,7 +222,7 @@ export function ProductCard({
                 sx={{ fontSize: 14, mt: -0.5, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
               >
                 <Box component="span" sx={visuallyHiddenSx}>
-                  Shop:
+                  {t("Shop:")}
                 </Box>{" "}
                 {shopName.trim() || owner}
               </Link>
@@ -246,30 +248,37 @@ export function ProductCard({
                 <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
                   {/* Bids are in QORT, whatever coin the shop's prices show in. */}
                   <PriceTag product={product} coin="QORT" rate={null} shop={shop} />
-                  <Chip size="small" icon={<GavelOutlinedIcon />} label="Auction" variant="outlined" sx={{ fontWeight: 600 }} />
+                  <Chip size="small" icon={<GavelOutlinedIcon />} label={t("Auction")} variant="outlined" sx={{ fontWeight: 600 }} />
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: 13, fontVariantNumeric: "tabular-nums" }}>
-                  {auctionLine.phase === "ended" ? auctionLine.text : `Starting bid · ${auctionLine.text}`}
+                  {auctionLine.phase === "ended" ? auctionLine.text : `${t("Starting bid")} · ${auctionLine.text}`}
                 </Typography>
               </Box>
             ) : (
               <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
                 {bundle && bundle.minQort < bundle.maxQort ? (
                   <Box sx={{ display: "inline-flex", alignItems: "baseline", gap: 0.5 }}>
-                    <Typography component="span" variant="body2" color="text.secondary">
-                      From
-                    </Typography>
-                    <AmountTag value={bundle.minQort} coin="QORT" />
+                    <T
+                      text="<soft>From</soft> {price}"
+                      tags={{
+                        soft: (words) => (
+                          <Typography component="span" variant="body2" color="text.secondary">
+                            {words}
+                          </Typography>
+                        ),
+                      }}
+                      vars={{ price: <AmountTag value={bundle.minQort} coin="QORT" /> }}
+                    />
                   </Box>
                 ) : (
                   <PriceTag product={product} coin={coin} rate={rate} shop={shop} />
                 )}
                 {/* On sale (sale/compareAt.ts): what buyers save. */}
-                {!bundle && sale && <Chip size="small" color="error" label={`${sale.percent}% off`} sx={{ fontWeight: 700 }} />}
-                {bundle && <Chip size="small" label={`${bundle.count} options`} variant="outlined" />}
-                {bundle?.soldOut && <Chip size="small" label="Sold out" variant="outlined" />}
+                {!bundle && sale && <Chip size="small" color="error" label={t("{percent}% off", { percent: sale.percent })} sx={{ fontWeight: 700 }} />}
+                {bundle && <Chip size="small" label={tn(bundle.count, "{n} option", "{n} options")} variant="outlined" />}
+                {bundle?.soldOut && <Chip size="small" label={t("Sold out")} variant="outlined" />}
                 {!bundle && status === OUT_OF_STOCK && <Chip size="small" label={outLabel} variant="outlined" />}
-                {!bundle && status === RETIRED && <Chip size="small" label="Retired" variant="outlined" />}
+                {!bundle && status === RETIRED && <Chip size="small" label={t("Retired")} variant="outlined" />}
               </Box>
             )}
           </Box>
@@ -280,15 +289,21 @@ export function ProductCard({
               variant={auctionLine.phase === "live" ? "contained" : "outlined"}
               color={auctionLine.phase === "live" ? "primary" : "inherit"}
               startIcon={auctionLine.phase === "live" && !compact ? <GavelOutlinedIcon /> : undefined}
-              aria-label={`${auctionLine.phase === "live" ? "Bid" : auctionLine.phase === "upcoming" ? "View auction" : "See result"}: ${title}${shopLabel}`}
+              aria-label={
+                auctionLine.phase === "live"
+                  ? t("Bid: {product}", { product: spokenTitle })
+                  : auctionLine.phase === "upcoming"
+                    ? t("View auction: {product}", { product: spokenTitle })
+                    : t("See result: {product}", { product: spokenTitle })
+              }
               sx={buttonSx}
             >
-              {auctionLine.phase === "live" ? "Bid" : auctionLine.phase === "upcoming" ? "View auction" : "See result"}
+              {auctionLine.phase === "live" ? tc("verb", "Bid") : auctionLine.phase === "upcoming" ? t("View auction") : t("See result")}
             </Button>
           ) : bundle && !isOwnProduct ? (
             // A bundle's variant is chosen on its page.
-            <Button component={RouterLink} to={path} variant="contained" aria-label={`Choose options: ${title}${shopLabel}`} sx={buttonSx}>
-              Choose options
+            <Button component={RouterLink} to={path} variant="contained" aria-label={t("Choose options: {product}", { product: spokenTitle })} sx={buttonSx}>
+              {t("Choose options")}
             </Button>
           ) : (
             <Button
@@ -297,10 +312,10 @@ export function ProductCard({
               disabled={!available || isOwnProduct}
               onClick={onAddToCart}
               // Several shops' lists can hold two products of one name: the shop tells them apart.
-              aria-label={available && !isOwnProduct ? `Add to cart: ${title}${shopLabel}` : undefined}
+              aria-label={available && !isOwnProduct ? t("Add to cart: {product}", { product: spokenTitle }) : undefined}
               sx={buttonSx}
             >
-              {auctionLine && isOwnProduct ? "Your auction" : label}
+              {auctionLine && isOwnProduct ? t("Your auction") : label}
             </Button>
           )}
         </Box>

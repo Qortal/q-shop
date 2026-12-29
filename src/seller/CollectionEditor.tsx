@@ -40,6 +40,7 @@ import type { SellerRow } from "./productList";
 import { useCatalogueLoader } from "./useCatalogueLoader";
 import { StatusChip } from "./ProductsTab";
 import { ArrangeDialog } from "./ArrangeDialog";
+import { t, tn } from "../i18n/i18n";
 
 const uid = new ShortUniqueId({ length: 10 });
 
@@ -135,23 +136,23 @@ export function CollectionEditor({
     <ResponsiveDialog
       open
       onClose={requestClose}
-      title={collection ? "Edit collection" : "New collection"}
+      title={collection ? t("Edit collection") : t("New collection")}
       maxWidth="sm"
       dismissible={false}
       actions={
         <>
           <Button color="inherit" onClick={requestClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={submit}>
-            Done
+            {t("Done")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <TextField
-          label="Title"
+          label={t("Title")}
           value={title}
           onChange={(e) => {
             setTitle(e.target.value.slice(0, MAX_COLLECTION_TITLE));
@@ -161,10 +162,10 @@ export function CollectionEditor({
           fullWidth
           inputRef={titleRef}
           error={titleError}
-          helperText={titleError ? "Give the collection a title." : `${title.length}/${MAX_COLLECTION_TITLE}`}
+          helperText={titleError ? t("Give the collection a title.") : `${title.length}/${MAX_COLLECTION_TITLE}`}
         />
         <TextField
-          label="Description"
+          label={t("Description")}
           value={description}
           onChange={(e) => setDescription(e.target.value.slice(0, MAX_COLLECTION_DESCRIPTION))}
           fullWidth
@@ -175,7 +176,7 @@ export function CollectionEditor({
 
         <Box>
           <Typography component="h3" sx={{ fontWeight: 700, mb: 1 }}>
-            Picture
+            {t("Picture")}
           </Typography>
           <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start", flexWrap: "wrap" }}>
             <Box
@@ -193,21 +194,21 @@ export function CollectionEditor({
               }}
             >
               {image ? (
-                <Box component="img" src={image} alt="The collection's picture" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <Box component="img" src={image} alt={t("The collection's picture")} sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
               ) : (
                 <ImageOutlinedIcon aria-hidden />
               )}
             </Box>
             <Box sx={{ flex: "1 1 220px", minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
               <ImageUploader
-                label={image ? "Change picture" : "Add a picture"}
+                label={image ? t("Change picture") : t("Add a picture")}
                 onPick={(img) => setImage(img)}
                 onError={setError}
                 maxWidth={COLLECTION_IMAGE_MAX_WIDTH}
               />
               {image && (
                 <Button color="inherit" onClick={() => setImage(undefined)} sx={{ alignSelf: "flex-start", minHeight: 44 }}>
-                  Remove picture
+                  {t("Remove picture")}
                 </Button>
               )}
             </Box>
@@ -217,26 +218,26 @@ export function CollectionEditor({
         <Box component="section" aria-labelledby="collection-products-heading">
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mb: 1 }}>
             <Typography id="collection-products-heading" component="h3" sx={{ fontWeight: 700 }}>
-              Products
+              {t("Products")}
             </Typography>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, ml: "auto" }}>
               <Typography variant="body2" color="text.secondary" role="status">
-                {picked.length === 1 ? "1 selected" : `${picked.length} selected`}
+                {tn(picked.length, "{n} selected", "{n} selected")}
               </Typography>
               {pickedRows.length > 1 && (
                 <Button variant="outlined" startIcon={<SwapVertIcon />} onClick={() => setArranging(true)} sx={{ minHeight: 44 }}>
-                  Arrange
+                  {t("Arrange")}
                 </Button>
               )}
             </Box>
           </Box>
           {picked.length > 1 && (
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              Buyers see them in the order you picked them. Arrange changes it.
+              {t("Buyers see them in the order you picked them. Arrange changes it.")}
             </Typography>
           )}
           {rows.length === 0 ? (
-            <Typography color="text.secondary">Your shop has no products yet. Add some, then put them in collections.</Typography>
+            <Typography color="text.secondary">{t("Your shop has no products yet. Add some, then put them in collections.")}</Typography>
           ) : (
             <>
               <Box sx={{ display: "flex", gap: 1, alignItems: "center", flexWrap: "wrap", mb: 1 }}>
@@ -248,9 +249,9 @@ export function CollectionEditor({
                     setQuery(e.target.value);
                     setShown(PICKER_PAGE);
                   }}
-                  placeholder="Search your products"
+                  placeholder={t("Search your products")}
                   slotProps={{
-                    htmlInput: { "aria-label": "Search your products" },
+                    htmlInput: { "aria-label": t("Search your products") },
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">
@@ -263,16 +264,16 @@ export function CollectionEditor({
                 />
                 <FormControlLabel
                   control={<Switch checked={onlyPicked} onChange={(e) => setOnlyPicked(e.target.checked)} />}
-                  label="Selected only"
+                  label={t("Selected only")}
                   sx={{ minHeight: 44, mr: 0 }}
                 />
               </Box>
               {matching.length === 0 ? (
                 <Typography color="text.secondary" sx={{ py: 1 }}>
-                  {loadingTitles ? "Loading your products' titles…" : "No products match."}
+                  {loadingTitles ? t("Loading your products' titles…") : t("No products match.")}
                 </Typography>
               ) : (
-                <Box component="ul" aria-label="Products to choose from" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.5 }}>
+                <Box component="ul" aria-label={t("Products to choose from")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.5 }}>
                   {visible.map((row) => {
                     const d = details(row);
                     const name = titleOf(d);
@@ -303,7 +304,7 @@ export function CollectionEditor({
                                 ) : loading ? (
                                   <Skeleton width={140} />
                                 ) : (
-                                  <Typography color="text.secondary">Untitled product</Typography>
+                                  <Typography color="text.secondary">{t("Untitled product")}</Typography>
                                 )}
                                 <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
                                   <StatusChip status={row.status} />
@@ -321,11 +322,11 @@ export function CollectionEditor({
               )}
               {matching.length > shown && (
                 <Button variant="outlined" onClick={() => setShown((n) => n + PICKER_PAGE)} sx={{ mt: 1, minHeight: 44 }}>
-                  Show more ({matching.length - shown} more)
+                  {tn(matching.length - shown, "Show more ({n} more)", "Show more ({n} more)")}
                 </Button>
               )}
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                Retired products stay in a collection but don&apos;t show to buyers.
+                {t("Retired products stay in a collection but don't show to buyers.")}
               </Typography>
             </>
           )}
@@ -335,8 +336,8 @@ export function CollectionEditor({
     </ResponsiveDialog>
     {arranging && (
       <ArrangeDialog
-        title="Arrange this collection"
-        intro="Buyers see the collection's products in this order (the Collections sort), and can still sort by newest or price."
+        title={t("Arrange this collection")}
+        intro={t("Buyers see the collection's products in this order (the Collections sort), and can still sort by newest or price.")}
         rows={pickedRows}
         onDone={(order) => {
           const shown = new Set(order);
@@ -349,12 +350,12 @@ export function CollectionEditor({
     <ResponsiveDialog
       open={confirmDiscard}
       onClose={() => setConfirmDiscard(false)}
-      title="Discard changes?"
+      title={t("Discard changes?")}
       maxWidth="xs"
       actions={
         <>
           <Button color="inherit" onClick={() => setConfirmDiscard(false)}>
-            Keep editing
+            {t("Keep editing")}
           </Button>
           <Button
             variant="contained"
@@ -364,12 +365,12 @@ export function CollectionEditor({
               onClose();
             }}
           >
-            Discard
+            {t("Discard")}
           </Button>
         </>
       }
     >
-      <Typography>What you changed in this collection will be lost.</Typography>
+      <Typography>{t("What you changed in this collection will be lost.")}</Typography>
     </ResponsiveDialog>
     </>
   );

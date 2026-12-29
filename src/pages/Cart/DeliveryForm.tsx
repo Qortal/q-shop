@@ -18,25 +18,34 @@ import { deliveryFieldId, missingPickupFields, type DeliveryField } from "./deli
 import { autocompletePaperProps } from "../../components/common/menuStyle";
 import { countryCode } from "../../constants/shipping";
 import { matchCountries } from "../../constants/countrySearch";
+import { countryLabel } from "../../delivery/buyerPlace";
+import { locale, msg, t, tc, tr } from "../../i18n/i18n";
+import { compareText } from "../../i18n/format";
 
 interface PlaceOption {
   text: string;
   value: string;
 }
 
-const loadCountries = () => import("../../constants/countries.json").then((m) => (m.default as PlaceOption[]).map((o) => o.text));
+/** The country names orders carry (English), in the order of the names on screen. */
+const loadCountries = () =>
+  import("../../constants/countries.json").then((m) => {
+    const names = (m.default as PlaceOption[]).map((o) => o.text);
+    return locale() === "en" ? names : names.sort((a, b) => compareText(countryLabel(a), countryLabel(b)));
+  });
 const loadStates = () => import("../../constants/states.json").then((m) => (m.default as PlaceOption[]).map((o) => o.text));
 
 const MESSAGES: Partial<Record<DeliveryField, string>> = {
-  contact: "Say how the seller can reach you",
-  customerName: "Enter the name to deliver to",
-  streetAddress: "Enter the street address",
-  city: "Enter the city",
-  country: "Choose a country",
-  state: "Choose a state",
-  region: "Enter the region",
-  zipCode: "Enter the zip code",
+  contact: msg("Say how the seller can reach you"),
+  customerName: msg("Enter the name to deliver to"),
+  streetAddress: msg("Enter the street address"),
+  city: msg("Enter the city"),
+  country: msg("Choose a country"),
+  state: msg("Choose a state"),
+  region: msg("Enter the region"),
+  zipCode: msg("Enter the zip code"),
 };
+const messageOf = (field: DeliveryField) => tr(MESSAGES[field] ?? "");
 
 function keepInView(event: FocusEvent<HTMLElement>) {
   const el = event.target;
@@ -102,7 +111,7 @@ export function DeliveryForm({
       multiline={extra.multiline}
       minRows={extra.multiline ? 2 : undefined}
       error={missing.has(field)}
-      helperText={missing.has(field) ? MESSAGES[field] : undefined}
+      helperText={missing.has(field) ? messageOf(field) : undefined}
       fullWidth
       slotProps={{ htmlInput: { autoComplete } }}
     />
@@ -119,8 +128,10 @@ export function DeliveryForm({
       loading={!options}
       value={value[field] || null}
       onChange={(_, next) => onChange({ ...value, [field]: next ?? "" })}
+      // The order carries the English name; the list shows the country's in the app's language.
+      getOptionLabel={field === "country" ? countryLabel : undefined}
       // Countries by any name they go by ("USA", "Polska"); states by their own.
-      filterOptions={(names, { inputValue }) => matchCountries(names, inputValue, (n) => n, field === "country" ? countryCode : () => null)}
+      filterOptions={(names, { inputValue }) => matchCountries(names, inputValue, field === "country" ? countryLabel : (n) => n, field === "country" ? countryCode : () => null)}
       autoHighlight
       fullWidth
       slotProps={{ paper: autocompletePaperProps }}
@@ -131,7 +142,7 @@ export function DeliveryForm({
           required
           onFocus={keepInView}
           error={missing.has(field)}
-          helperText={missing.has(field) ? MESSAGES[field] : undefined}
+          helperText={missing.has(field) ? messageOf(field) : undefined}
         />
       )}
     />
@@ -139,35 +150,35 @@ export function DeliveryForm({
 
   return (
     <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-      <Box sx={{ gridColumn: isUS ? "auto" : "1 / -1" }}>{place("country", "Country", countries)}</Box>
-      {isUS && place("state", "State", states)}
+      <Box sx={{ gridColumn: isUS ? "auto" : "1 / -1" }}>{place("country", t("Country"), countries)}</Box>
+      {isUS && place("state", tc("place", "State"), states)}
       {pickupSlot && <Box sx={{ gridColumn: "1 / -1" }}>{pickupSlot}</Box>}
-      <Box sx={{ gridColumn: "1 / -1" }}>{text("customerName", collect ? "Who collects it" : "Customer name", "name")}</Box>
+      <Box sx={{ gridColumn: "1 / -1" }}>{text("customerName", collect ? t("Who collects it") : t("Customer name"), "name")}</Box>
       {collect ? (
         <Box sx={{ gridColumn: "1 / -1" }}>
           <TextField
             id={deliveryFieldId(idPrefix, "contact")}
-            label="How the seller can reach you"
+            label={t("How the seller can reach you")}
             value={contact}
             onChange={(e) => onContactChange?.(e.target.value)}
             onFocus={keepInView}
             required
             error={missing.has("contact")}
-            helperText={missing.has("contact") ? MESSAGES.contact : "Your Q-Mail name, a phone number or an email, to arrange the pickup."}
+            helperText={missing.has("contact") ? messageOf("contact") : t("Your Q-Mail name, a phone number or an email, to arrange the pickup.")}
             fullWidth
             slotProps={{ htmlInput: { autoComplete: "off", maxLength: 120 } }}
           />
         </Box>
       ) : (
         <>
-          <Box sx={{ gridColumn: "1 / -1" }}>{text("streetAddress", "Street address", "street-address")}</Box>
-          {text("city", "City", "address-level2")}
-          {text("zipCode", "Zip code", "postal-code")}
-          {!isUS && text("region", "Region", "address-level1")}
+          <Box sx={{ gridColumn: "1 / -1" }}>{text("streetAddress", t("Street address"), "street-address")}</Box>
+          {text("city", t("City"), "address-level2")}
+          {text("zipCode", t("Zip code"), "postal-code")}
+          {!isUS && text("region", t("Region"), "address-level1")}
         </>
       )}
       <Box sx={{ gridColumn: "1 / -1" }}>
-        {text("deliveryNote", collect ? "Note for the seller (optional)" : "Delivery note (optional)", "off", { required: false, multiline: true })}
+        {text("deliveryNote", collect ? t("Note for the seller (optional)") : t("Delivery note (optional)"), "off", { required: false, multiline: true })}
       </Box>
     </Box>
   );

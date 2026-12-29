@@ -6,6 +6,7 @@
  * avatar (its name's `qortal_avatar`). In the shop's JSON as
  * `links: [{url, label?}]` (additive; read safely here).
  */
+import { msg } from "../i18n/i18n";
 
 export interface ShopLink {
   url: string;
@@ -46,7 +47,16 @@ function decoded(segment: string): string {
   }
 }
 
-const KINDS: Record<string, string> = { APP: "Q-App", WEBSITE: "Website", VIDEO: "Video", DOCUMENT: "Document", IMAGE: "Picture", AUDIO: "Audio", FILE: "File" };
+/** Shown with tr(). */
+const KINDS: Record<string, string> = {
+  APP: "Q-App",
+  WEBSITE: msg("Website"),
+  VIDEO: msg("Video"),
+  DOCUMENT: msg("Document"),
+  IMAGE: msg("Picture"),
+  AUDIO: msg("Audio"),
+  FILE: msg("File"),
+};
 
 /**
  * Whose it is and what: `qortal://APP/Q-Blog/…` is the Q-App Q-Blog,
@@ -60,5 +70,5 @@ export function shopLinkTarget(url: string): { name: string; kind: string } {
     const service = first.toUpperCase();
     return { name: decoded(second), kind: KINDS[service] ?? service.charAt(0) + service.slice(1).toLowerCase().replace(/_/g, " ") };
   }
-  return { name: decoded(first), kind: "Website" };
+  return { name: decoded(first), kind: KINDS.WEBSITE };
 }

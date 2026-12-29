@@ -9,6 +9,8 @@ import { AmountTag } from "../../components/money/PriceTag";
 import { unitPrice } from "../../money/pricing";
 import type { ShopCoinSettings } from "../../money/coins";
 import type { DeliveryChoice } from "../../delivery/checkoutDelivery";
+import { shownOptionName } from "../../delivery/model";
+import { t, tc } from "../../i18n/i18n";
 
 export function DeliveryOptionsPicker({
   choices,
@@ -17,7 +19,7 @@ export function DeliveryOptionsPicker({
   coin,
   rate,
   shop,
-  label = "Delivery",
+  label = t("Delivery"),
 }: {
   choices: DeliveryChoice[];
   value: string;
@@ -53,7 +55,7 @@ export function DeliveryOptionsPicker({
                 <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 1.5, flexWrap: "wrap" }}>
                   <Box sx={{ minWidth: 0 }}>
                     <Typography component="span" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-                      {choice.name}
+                      {shownOptionName(choice.name)}
                     </Typography>
                     {choice.note && (
                       <Typography component="span" variant="body2" color="text.secondary" sx={{ display: "block", overflowWrap: "anywhere" }}>
@@ -61,7 +63,7 @@ export function DeliveryOptionsPicker({
                       </Typography>
                     )}
                   </Box>
-                  {choice.line && fee ? <AmountTag value={fee} coin={coin} shop={shop} size="small" /> : <Typography variant="body2">Free</Typography>}
+                  {choice.line && fee ? <AmountTag value={fee} coin={coin} shop={shop} size="small" /> : <Typography variant="body2">{tc("price", "Free")}</Typography>}
                 </Box>
               }
             />

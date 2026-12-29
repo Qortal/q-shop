@@ -16,6 +16,7 @@ import { productPath } from "../qdn/links";
 import { loadNewProducts, type NewProduct } from "./newProducts";
 import { useLoadedPictures } from "../components/common/useLoadedPictures";
 import { ProductImage } from "../components/common/ProductImage";
+import { t } from "../i18n/i18n";
 
 const TILE_WIDTH = { phone: 156, wide: 184 } as const;
 
@@ -87,7 +88,7 @@ export function ProductTile({ item }: { item: NewProduct }) {
                 color: "text.primary",
               }}
             >
-              {auction ? "Auction" : "Out of stock"}
+              {auction ? t("Auction") : t("Out of stock")}
             </Box>
           )}
         </Box>
@@ -112,7 +113,7 @@ export function ProductTile({ item }: { item: NewProduct }) {
             {/* Medium: the coin name beside a small price would be under 13 px. */}
             <PriceTag product={product} coin="QORT" rate={null} />
             <Typography variant="body2" color="text.secondary" noWrap>
-              {auction ? `Auction · ${item.owner}` : outOfStock ? `Out of stock · ${item.owner}` : item.owner}
+              {auction ? `${t("Auction")} · ${item.owner}` : outOfStock ? `${t("Out of stock")} · ${item.owner}` : item.owner}
             </Typography>
           </Box>
         </Box>
@@ -150,7 +151,7 @@ export function NewProductsStrip({ isListedShop }: { isListedShop: (owner: strin
     <Box component="section" ref={ref} aria-labelledby={headingId} sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
         <Typography id={headingId} component="h2" sx={{ fontSize: 18, fontWeight: 700 }}>
-          New products
+          {t("New products")}
         </Typography>
         <Link
           component={RouterLink}
@@ -158,11 +159,11 @@ export function NewProductsStrip({ isListedShop }: { isListedShop: (owner: strin
           underline="hover"
           sx={{ fontSize: 14, fontWeight: 600, minHeight: 44, display: "inline-flex", alignItems: "center", px: 0.5 }}
         >
-          See all products
+          {t("See all products")}
         </Link>
       </Box>
       {!settled ? (
-        <Box role="status" aria-busy="true" aria-label="Loading new products" sx={{ display: "flex", gap: 1.5, overflow: "hidden" }}>
+        <Box role="status" aria-busy="true" aria-label={t("Loading new products")} sx={{ display: "flex", gap: 1.5, overflow: "hidden" }}>
           {Array.from({ length: 4 }, (_, i) => (
             <Box key={i} sx={{ flex: `0 0 ${TILE_WIDTH.phone}px` }}>
               <Skeleton variant="rounded" sx={{ width: "100%", height: TILE_WIDTH.phone }} />
@@ -174,10 +175,10 @@ export function NewProductsStrip({ isListedShop }: { isListedShop: (owner: strin
       ) : result.items === null ? (
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
           <Typography variant="body2" color="text.secondary">
-            Couldn't load new products.
+            {t("Couldn't load new products.")}
           </Typography>
           <Button variant="outlined" onClick={() => setRun((n) => n + 1)} sx={{ minHeight: 44 }}>
-            Retry
+            {t("Retry")}
           </Button>
         </Box>
       ) : (

@@ -53,6 +53,8 @@ import { loadActivity, type ActivityIndex } from "./activity";
 import { loadShopIndex, type ShopEntry } from "./shopIndex";
 import type { FavoriteCounts } from "../favorites/model";
 import { variantGroupsOf, type VariantGroup } from "../variants/model";
+import { tr } from "../i18n/i18n";
+import { compareText } from "../i18n/format";
 
 /** Product indexes asked for at a time while paging newest first. */
 export const INDEX_BATCH = 8;
@@ -251,7 +253,7 @@ export function categoryOptions(rows: AllProductRow[]): CategoryOption[] {
     (a, b) =>
       Number(b.listed) - Number(a.listed) ||
       b.count - a.count ||
-      a.label.localeCompare(b.label, undefined, { sensitivity: "base" }) ||
+      compareText(tr(a.label), tr(b.label)) ||
       (a.key < b.key ? -1 : 1)
   );
 }
@@ -273,11 +275,11 @@ export function searchCatalogueKeys(rows: AllProductRow[], cap = SEARCH_CATALOGU
   return { keys, capped: seen.size > keys.length };
 }
 
-/** Every word is in the product's title, description or category, or its shop's title or owner. */
+/** Every word is in the product's title, description or category (its stored name or the one on screen), or its shop's title or owner. */
 export function matchesAllSearch(row: AllProductRow, product: Product | undefined, terms: string[]): boolean {
   if (!product) return false;
   const text = (value: unknown) => (typeof value === "string" ? value : "");
-  const haystack = [text(product.title), text(product.description), text(product.category), row.shopTitle, row.owner]
+  const haystack = [text(product.title), text(product.description), text(product.category), tr(text(product.category)), row.shopTitle, row.owner]
     .join("\n")
     .toLowerCase();
   return terms.every((term) => haystack.includes(term));

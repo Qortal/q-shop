@@ -20,6 +20,8 @@ import { formatPrice } from "../money/pricing";
 import { buildNameAuctionPublish, NAME_AUCTION_ID } from "./auctions";
 import { sellName } from "./actions";
 import { DateTimeField, dayKey } from "../components/common/DateTimeFields";
+import { num } from "../i18n/format";
+import { msg, t, tc, tn, tr } from "../i18n/i18n";
 
 const auctionUid = new ShortUniqueId({ length: 8 });
 /** Up to this many names are radio buttons; more are a list to search (an account had 92: Simon, from Hub). */
@@ -27,9 +29,9 @@ const RADIO_NAMES = 5;
 export type NameSaleStatus = "free" | "forSale" | "auction" | "pending";
 
 const STATUS_TEXT: Record<Exclude<NameSaleStatus, "free">, string> = {
-  forSale: "already for sale",
-  auction: "in an auction",
-  pending: "waiting for the next block",
+  forSale: msg("already for sale"),
+  auction: msg("in an auction"),
+  pending: msg("waiting for the next block"),
 };
 
 export function SellNameDialog({
@@ -69,7 +71,7 @@ export function SellNameDialog({
     if (problem) problemRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }, [problem]);
   const onlyName = picked === primary && names.length === 1;
-  const whyNot = (name: string) => (blockedPrimary(name) ? "your primary name: sell your other names first" : statusOf(name) !== "free" ? STATUS_TEXT[statusOf(name) as Exclude<NameSaleStatus, "free">] : null);
+  const whyNot = (name: string) => (blockedPrimary(name) ? t("your primary name: sell your other names first") : statusOf(name) !== "free" ? tr(STATUS_TEXT[statusOf(name) as Exclude<NameSaleStatus, "free">]) : null);
 
   const submit = async () => {
     if (busy || !picked) return;
@@ -77,14 +79,14 @@ export function SellNameDialog({
     if (how === "price") {
       const price = parseAmount(priceText);
       if (!(price > 0)) {
-        setPriceProblem("Type the price in QORT.");
+        setPriceProblem(t("Type the price in QORT."));
         priceRef.current?.focus();
         return;
       }
       setBusy(true);
       const result = await sellName(picked, price);
       setBusy(false);
-      if (result.kind === "sent") onSent(`Sent. ${picked} is for sale at ${formatPrice(price)} QORT once the next block confirms it.`);
+      if (result.kind === "sent") onSent(t("Sent. {name} is for sale at {price} once the next block confirms it.", { name: picked, price: `${formatPrice(price)} QORT` }));
       else if (result.kind === "failed") setProblem(result.message);
       return;
     }
@@ -96,10 +98,10 @@ export function SellNameDialog({
       await qortalRequest(buildNameAuctionPublish({ name: picked, owner: address, uid: auctionUid(), terms: built.terms, now }) as never);
       invalidateQdnSearches((url) => url.includes(NAME_AUCTION_ID));
       setBusy(false);
-      onSent(`Your auction of ${picked} is published: it shows once QDN has it.`);
+      onSent(t("Your auction of {name} is published: it shows once QDN has it.", { name: picked }));
     } catch (error) {
       setBusy(false);
-      if (!isHubDecline(error)) setProblem(errorMessage(error, "Couldn't publish the auction. Try again."));
+      if (!isHubDecline(error)) setProblem(errorMessage(error, t("Couldn't publish the auction. Try again.")));
     }
   };
 
@@ -109,16 +111,16 @@ export function SellNameDialog({
     <ResponsiveDialog
       open
       onClose={onClose}
-      title="Sell a name"
+      title={t("Sell a name")}
       maxWidth="sm"
       busy={busy}
       actions={
         <>
           <Button color="inherit" onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={() => void submit()} disabled={busy || !picked}>
-            {busy ? "Sending…" : how === "price" ? "List it for sale" : "Start the auction"}
+            {busy ? t("Sending…") : how === "price" ? t("List it for sale") : t("Start the auction")}
           </Button>
         </>
       }
@@ -126,7 +128,7 @@ export function SellNameDialog({
       <Stack spacing={2.5}>
         <Box>
           <Typography id="sell-name-which" sx={{ fontWeight: 700, mb: 1 }}>
-            Which name
+            {t("Which name")}
           </Typography>
           {names.length > RADIO_NAMES ? (
             <Autocomplete<string, false, true>
@@ -140,7 +142,7 @@ export function SellNameDialog({
               slotProps={{ paper: autocompletePaperProps }}
               renderOption={(props, name) => {
                 const { key, ...rest } = props as typeof props & { key: string };
-                const why = whyNot(name) ?? (name === primary ? "your primary name" : null);
+                const why = whyNot(name) ?? (name === primary ? t("your primary name") : null);
                 return (
                   <Box component="li" key={key} {...rest} sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
                     <NameAvatar name={name} size={28} />
@@ -158,8 +160,8 @@ export function SellNameDialog({
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label={`Name (${names.length})`}
-                  placeholder="Type to find it"
+                  label={t("Name ({n})", { n: num(names.length) })}
+                  placeholder={t("Type to find it")}
                   slotProps={{ ...params.slotProps, inputLabel: { ...params.slotProps.inputLabel, shrink: true } }}
                 />
               )}
@@ -168,7 +170,7 @@ export function SellNameDialog({
             <RadioGroup value={picked} onChange={(e) => setPicked(e.target.value)} aria-labelledby="sell-name-which">
               {names.map((name) => {
                 const status = statusOf(name);
-                const why = blockedPrimary(name) ? "your primary name: sell your other names first" : status !== "free" ? STATUS_TEXT[status] : null;
+                const why = blockedPrimary(name) ? t("your primary name: sell your other names first") : status !== "free" ? tr(STATUS_TEXT[status]) : null;
                 return (
                   <FormControlLabel
                     key={name}
@@ -182,7 +184,7 @@ export function SellNameDialog({
                           <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{name}</Typography>
                           {(why || name === primary) && (
                             <Typography variant="body2" color="text.secondary">
-                              {why ?? "your primary name"}
+                              {why ?? t("your primary name")}
                             </Typography>
                           )}
                         </Box>
@@ -196,7 +198,7 @@ export function SellNameDialog({
           )}
           {!picked && (
             <Typography variant="body2" color="text.secondary">
-              None of your names can be sold right now.
+              {t("None of your names can be sold right now.")}
             </Typography>
           )}
         </Box>
@@ -205,17 +207,20 @@ export function SellNameDialog({
           <>
             <Box>
               <Typography variant="body2" color="text.secondary">
-                Everything published under {picked} goes to its buyer with it, and you can&apos;t publish as {picked} any more.
+                {t("Everything published under {name} goes to its buyer with it, and you can't publish as {name} any more.", { name: picked })}
               </Typography>
             </Box>
             {onlyName && (
               <Alert severity="warning">
-                {`${picked} is your only name, and your primary one. If you are an admin of a private group, selling it removes your keys for that group: have another admin re-encrypt the latest keys first.`}
+                {t(
+                  "{name} is your only name, and your primary one. If you are an admin of a private group, selling it removes your keys for that group: have another admin re-encrypt the latest keys first.",
+                  { name: picked }
+                )}
               </Alert>
             )}
             <Box>
               <Typography id="sell-name-how" sx={{ fontWeight: 700, mb: 1 }}>
-                How
+                {tc("to sell", "How")}
               </Typography>
               <ToggleButtonGroup
                 exclusive
@@ -224,13 +229,13 @@ export function SellNameDialog({
                 aria-labelledby="sell-name-how"
                 sx={{ "& .MuiToggleButton-root": { minHeight: 44, px: 2.5, textTransform: "none" } }}
               >
-                <ToggleButton value="price">At a price</ToggleButton>
-                <ToggleButton value="auction">Auction</ToggleButton>
+                <ToggleButton value="price">{t("At a price")}</ToggleButton>
+                <ToggleButton value="auction">{t("Auction")}</ToggleButton>
               </ToggleButtonGroup>
             </Box>
             {how === "price" ? (
               <TextField
-                label="Price"
+                label={t("Price")}
                 value={priceText}
                 inputRef={priceRef}
                 autoFocus={!!initial}
@@ -239,52 +244,52 @@ export function SellNameDialog({
                   setPriceProblem(null);
                 }}
                 error={!!priceProblem}
-                helperText={priceProblem ?? "Listed on chain, as the Names app lists names: anyone can buy it at this price until you take it off sale. Hub shows the fee."}
+                helperText={priceProblem ?? t("Listed on chain, as the Names app lists names: anyone can buy it at this price until you take it off sale. Hub shows the fee.")}
                 slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off" }, input: { endAdornment: <InputAdornment position="end">QORT</InputAdornment> } }}
                 fullWidth
               />
             ) : (
               <Stack spacing={2}>
                 <TextField
-                  label="Starting bid"
+                  label={t("Starting bid")}
                   value={auction.startingBid}
                   onChange={(e) => setField("startingBid")(sanitizeAmountInput(e.target.value))}
                   slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off" }, input: { endAdornment: <InputAdornment position="end">QORT</InputAdornment> } }}
                   fullWidth
                 />
-                <DateTimeField label="Ends" value={auction.end} onChange={(end) => setField("end")(end)} min={dayKey(new Date())} helperText="Bidding opens when it's published." required />
+                <DateTimeField label={tc("date", "Ends")} value={auction.end} onChange={(end) => setField("end")(end)} min={dayKey(new Date())} helperText={t("Bidding opens when it's published.")} required />
                 <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
                   <TextField
-                    label="Reserve (optional)"
+                    label={t("Reserve (optional)")}
                     value={auction.reserve}
                     onChange={(e) => setField("reserve")(sanitizeAmountInput(e.target.value))}
-                    helperText="The least you sell for; bidders only see whether it's met."
+                    helperText={t("The least you sell for; bidders only see whether it's met.")}
                     slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off" }, input: { endAdornment: <InputAdornment position="end">QORT</InputAdornment> } }}
                   />
                   <TextField
-                    label="Buy now (optional)"
+                    label={t("Buy now (optional)")}
                     value={auction.buyNow}
                     onChange={(e) => setField("buyNow")(sanitizeAmountInput(e.target.value))}
-                    helperText="A bid of this wins at once."
+                    helperText={t("A bid of this wins at once.")}
                     slotProps={{ htmlInput: { inputMode: "decimal", autoComplete: "off" }, input: { endAdornment: <InputAdornment position="end">QORT</InputAdornment> } }}
                   />
                 </Box>
                 <TextField
                   select
-                  label="A late bid adds"
+                  label={t("A late bid adds")}
                   value={auction.extendMinutes}
                   onChange={(e) => setField("extendMinutes")(e.target.value)}
                   slotProps={{ select: { MenuProps: selectMenuProps } }}
-                  helperText="A bid in the last minutes moves the end, so no one wins by bidding at the last second."
+                  helperText={t("A bid in the last minutes moves the end, so no one wins by bidding at the last second.")}
                 >
                   {["0", "2", "5", "10"].map((m) => (
                     <MenuItem key={m} value={m}>
-                      {m === "0" ? "Nothing (off)" : `${m} minutes`}
+                      {m === "0" ? t("Nothing (off)") : tn(Number(m), "{n} minute", "{n} minutes")}
                     </MenuItem>
                   ))}
                 </TextField>
                 <Typography variant="body2" color="text.secondary">
-                  {`The auction is published under ${picked}, so only its owner can run it. When it ends, you sign the sale over to the winner and they buy it here.`}
+                  {t("The auction is published under {name}, so only its owner can run it. When it ends, you sign the sale over to the winner and they buy it here.", { name: picked })}
                 </Typography>
               </Stack>
             )}

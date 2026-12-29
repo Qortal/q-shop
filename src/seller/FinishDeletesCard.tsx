@@ -20,6 +20,7 @@ import { PublishProductsDialog } from "./PublishProductsDialog";
 import { clearPendingCatalogues, usePendingDelete } from "./pendingDeletes";
 import { noteSentCatalogue } from "./sentCatalogues";
 import { DELETE_CATALOGUES_UNREADABLE_TEXT, DELETE_NODE_BEHIND_TEXT, readCataloguesFresh } from "./useDeleteProducts";
+import { t, tn, tr } from "../i18n/i18n";
 
 interface FinishJob {
   resources: PublishResource[];
@@ -49,8 +50,8 @@ export function FinishDeletesCard() {
     setPreparing(true);
     try {
       const fresh = await readCataloguesFresh(name, pending.catalogueIds);
-      if (fresh.behind) return setError(DELETE_NODE_BEHIND_TEXT);
-      if (fresh.failed) return setError(DELETE_CATALOGUES_UNREADABLE_TEXT);
+      if (fresh.behind) return setError(tr(DELETE_NODE_BEHIND_TEXT));
+      if (fresh.failed) return setError(tr(DELETE_CATALOGUES_UNREADABLE_TEXT));
       const built = buildRemoveFromCataloguesPublish({ name, productIds: pending.productIds, catalogues: fresh.read });
       // The products' pictures past the third go empty with them (qdn/productPictures.ts).
       const gone = Object.values(fresh.read).flatMap((cat) =>
@@ -60,19 +61,19 @@ export function FinishDeletesCard() {
       if (built.resources.length === 0) {
         // Already clean (another device, or a late answer from Hub).
         clearPendingCatalogues(name, storeId, pending.catalogueIds);
-        dispatch(setNotification({ msg: "Your catalogues no longer hold those products.", alertType: "success" }));
+        dispatch(setNotification({ msg: t("Your catalogues no longer hold those products."), alertType: "success" }));
         return;
       }
       const labels: Record<string, string> = {};
       built.catalogues.forEach((cat, i) => {
-        labels[cat.id] = `Catalogue ${i + 1}`;
+        labels[cat.id] = t("Catalogue {number}", { number: i + 1 });
       });
       pictures.forEach((r, i) => {
-        labels[r.identifier] = `More pictures ${i + 1}`;
+        labels[r.identifier] = t("More pictures {number}", { number: i + 1 });
       });
       setJob({ ...built, resources: [...built.resources, ...pictures], labels, name, storeId, pendingIds: pending.catalogueIds });
     } catch (e) {
-      setError(errorMessage(e, "Couldn't prepare it. Try again."));
+      setError(errorMessage(e, t("Couldn't prepare it. Try again.")));
     } finally {
       setPreparing(false);
     }
@@ -103,13 +104,15 @@ export function FinishDeletesCard() {
             startIcon={preparing ? <CircularProgress size={16} color="inherit" /> : undefined}
             sx={{ minHeight: 44, whiteSpace: "nowrap" }}
           >
-            Finish deleting
+            {t("Finish deleting")}
           </Button>
         }
       >
-        {n === 1 ? "A product you deleted is" : `${n} products you deleted are`} still in your catalogues, so{" "}
-        {n === 1 ? "it" : "they"} can still be ordered by {n === 1 ? "its link" : "their links"}. Finish deleting takes{" "}
-        {n === 1 ? "it" : "them"} out (Hub asks you to confirm).
+        {tn(
+          n,
+          "A product you deleted is still in your catalogues, so it can still be ordered by its link. Finish deleting takes it out (Hub asks you to confirm).",
+          "{n} products you deleted are still in your catalogues, so they can still be ordered by their links. Finish deleting takes them out (Hub asks you to confirm)."
+        )}
       </Alert>
       <FormError message={error} />
       {job && (
@@ -120,10 +123,10 @@ export function FinishDeletesCard() {
           publicKey={publicKey}
           order="given"
           verb="delete"
-          settledNote="What didn't go through stays here to finish later."
+          settledNote={t("What didn't go through stays here to finish later.")}
           onDone={() => {
             landed(job, new Set(job.resources.map((r) => r.identifier)), true);
-            dispatch(setNotification({ msg: "Delete finished", alertType: "success" }));
+            dispatch(setNotification({ msg: t("Delete finished"), alertType: "success" }));
             setJob(null);
           }}
           onClose={(sent) => {

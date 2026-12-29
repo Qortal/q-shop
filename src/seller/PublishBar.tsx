@@ -19,20 +19,21 @@ import { ResponsiveDialog } from "../components/common/mobile";
 import { useBottomChromeHeight } from "../components/layout/BottomNav/BottomNav";
 import { takeLeaveWithoutAsking, type ChangeArea, type PendingChange } from "./usePendingChanges";
 import { ChangeDetails } from "./ChangeDetails";
+import { msg, t, tr } from "../i18n/i18n";
 
 export const PUBLISH_BAR_SPACE = 84;
 
 function ChangeList({ changes, onPublish, busy }: { changes: PendingChange[]; onPublish: (area: ChangeArea) => void; busy: boolean }) {
   return (
-    <Box component="ul" aria-label="Unpublished changes" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+    <Box component="ul" aria-label={t("Unpublished changes")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
       {changes.map((c) => (
         <Box component="li" key={c.area} sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap", p: 1.5, border: 1, borderColor: "divider", borderRadius: 1.5 }}>
           <Typography sx={{ flex: "1 1 160px", fontWeight: 600 }}>{c.label}</Typography>
           <Button color="inherit" onClick={c.discard} disabled={busy} sx={{ minHeight: 44 }}>
-            Discard
+            {t("Discard")}
           </Button>
           <Button variant="contained" color="warning" onClick={() => onPublish(c.area)} disabled={busy} sx={{ minHeight: 44 }}>
-            Publish
+            {t("Publish")}
           </Button>
         </Box>
       ))}
@@ -55,7 +56,8 @@ const sideButtonSx = {
   "&:hover": { bgcolor: "background.default" },
 } as const;
 
-const AREA_TAB: Record<ChangeArea, string> = { products: "Products", collections: "Collections", delivery: "Delivery", discounts: "Shop Settings" };
+/** The button to the tab where a kind of change is made. */
+const OPEN_TAB: Record<Exclude<ChangeArea, "products">, string> = { collections: msg("Open Collections"), delivery: msg("Open Delivery"), discounts: msg("Open Shop Settings") };
 
 export function PublishBar({
   changes,
@@ -91,7 +93,7 @@ export function PublishBar({
       {changes.length > 0 && (
         <Box
           role="region"
-          aria-label="Unpublished changes"
+          aria-label={t("Unpublished changes")}
           sx={{
             position: "fixed",
             right: { xs: 16, sm: 24 },
@@ -106,10 +108,10 @@ export function PublishBar({
           }}
         >
           <Button onClick={() => setViewOpen(true)} disabled={busy} startIcon={<VisibilityOutlinedIcon />} sx={sideButtonSx}>
-            View changes
+            {t("View changes")}
           </Button>
           <Button onClick={() => setDiscardOpen(true)} disabled={busy} startIcon={<UndoOutlinedIcon />} sx={sideButtonSx}>
-            Discard
+            {t("Discard")}
           </Button>
           <Button
             variant="contained"
@@ -121,7 +123,7 @@ export function PublishBar({
           >
             <Box component="span" sx={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.2 }}>
               <Box component="span" sx={{ fontWeight: 700 }}>
-                Publish changes
+                {t("Publish changes")}
               </Box>
               <Box component="span" sx={{ fontSize: 12, fontWeight: 500, overflowWrap: "anywhere" }}>
                 {summary}
@@ -131,20 +133,20 @@ export function PublishBar({
         </Box>
       )}
       {listOpen && changes.length > 0 && (
-        <ResponsiveDialog open onClose={() => setListOpen(false)} title="Publish changes" maxWidth="xs">
+        <ResponsiveDialog open onClose={() => setListOpen(false)} title={t("Publish changes")} maxWidth="xs">
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, pt: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              Each kind is published on its own; Hub asks you to confirm each.
+              {t("Each kind is published on its own; Hub asks you to confirm each.")}
             </Typography>
             <ChangeList changes={changes} onPublish={publish} busy={busy} />
           </Box>
         </ResponsiveDialog>
       )}
       {viewOpen && changes.length > 0 && (
-        <ResponsiveDialog open onClose={() => setViewOpen(false)} title="Your unpublished changes" maxWidth="md">
+        <ResponsiveDialog open onClose={() => setViewOpen(false)} title={t("Your unpublished changes")} maxWidth="md">
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5, pt: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              Buyers see these once you publish them. They&apos;re kept on this device until then.
+              {t("Buyers see these once you publish them. They're kept on this device until then.")}
             </Typography>
             {changes.map((c) => (
               <Box key={c.area} component="section" aria-label={c.label} sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
@@ -161,11 +163,11 @@ export function PublishBar({
                       }}
                       sx={{ minHeight: 44 }}
                     >
-                      Open {AREA_TAB[c.area]}
+                      {tr(OPEN_TAB[c.area])}
                     </Button>
                   )}
                   <Button color="inherit" onClick={c.discard} disabled={busy} sx={{ minHeight: 44 }}>
-                    Discard
+                    {t("Discard")}
                   </Button>
                   <Button
                     variant="contained"
@@ -177,7 +179,7 @@ export function PublishBar({
                     disabled={busy}
                     sx={{ minHeight: 44 }}
                   >
-                    Publish
+                    {t("Publish")}
                   </Button>
                 </Box>
                 {c.area === "products" ? renderProducts?.(() => setViewOpen(false)) : <ChangeDetails area={c.area} />}
@@ -190,12 +192,12 @@ export function PublishBar({
         <ResponsiveDialog
           open
           onClose={() => setDiscardOpen(false)}
-          title="Discard your changes?"
+          title={t("Discard your changes?")}
           maxWidth="xs"
           actions={
             <>
               <Button color="inherit" onClick={() => setDiscardOpen(false)} sx={{ minHeight: 44 }}>
-                Keep them
+                {t("Keep them")}
               </Button>
               <Button
                 variant="contained"
@@ -206,12 +208,12 @@ export function PublishBar({
                 }}
                 sx={{ minHeight: 44 }}
               >
-                Discard all
+                {t("Discard all")}
               </Button>
             </>
           }
         >
-          <Typography>Everything not published goes: {summary}. What buyers see stays as it is.</Typography>
+          <Typography>{t("Everything not published goes: {changes}. What buyers see stays as it is.", { changes: summary })}</Typography>
         </ResponsiveDialog>
       )}
       {dataRouter && <LeaveGuard changes={changes} summary={summary} onPublish={publishChanges} />}
@@ -231,7 +233,7 @@ function LeaveGuard({ changes, summary, onPublish }: { changes: PendingChange[];
         <ResponsiveDialog
           open
           onClose={() => blocker.reset()}
-          title="Your changes aren't published"
+          title={t("Your changes aren't published")}
           maxWidth="xs"
           actions={
             <>
@@ -243,10 +245,10 @@ function LeaveGuard({ changes, summary, onPublish }: { changes: PendingChange[];
                 }}
                 sx={{ minHeight: 44 }}
               >
-                Discard
+                {t("Discard")}
               </Button>
               <Button color="inherit" onClick={() => blocker.proceed()} sx={{ minHeight: 44 }}>
-                Keep as drafts
+                {t("Keep as drafts")}
               </Button>
               <Button
                 variant="contained"
@@ -257,14 +259,14 @@ function LeaveGuard({ changes, summary, onPublish }: { changes: PendingChange[];
                 }}
                 sx={{ minHeight: 44 }}
               >
-                Publish now
+                {t("Publish now")}
               </Button>
             </>
           }
         >
-          <Typography>Buyers don&apos;t see these until you publish them: {summary}.</Typography>
+          <Typography>{t("Buyers don't see these until you publish them: {changes}.", { changes: summary })}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Kept as drafts, they wait on this device for you, here in Manage Shop.
+            {t("Kept as drafts, they wait on this device for you, here in Manage Shop.")}
           </Typography>
         </ResponsiveDialog>
       )}

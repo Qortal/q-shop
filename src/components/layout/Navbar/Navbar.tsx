@@ -43,6 +43,7 @@ import { BalanceButton } from "./BalanceButton";
 import { useHeaderFit } from "./useHeaderFit";
 import { useHideOnScroll, usePublishHeaderOffset } from "./useHideOnScroll";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
+import { t, tc, tr } from "../../../i18n/i18n";
 
 // Both open now and then: loaded the first time they open, so the name
 // switcher, the sheet and the block list stay out of the first download.
@@ -99,13 +100,13 @@ const NavBar: React.FC = () => {
   return (
     <CustomAppBar ref={headerRef} position="sticky" elevation={0} collapsed={hidden} onFocus={reveal}>
       <HeaderInner ref={innerRef}>
-        <LogoButton type="button" onClick={() => navigate("/")} aria-label={`${APP_NAME} home`}>
+        <LogoButton type="button" onClick={() => navigate("/")} aria-label={t("{app} home", { app: APP_NAME })}>
           <LogoMark size={phone ? 28 : 30} />
           <AppTitle className="qp-app-title">{APP_NAME}</AppTitle>
         </LogoButton>
 
         {!phone && (
-          <DesktopNav aria-label="Main">
+          <DesktopNav aria-label={tc("navigation", "Main")}>
             <NavLinkButton
               type="button"
               active={section === "shops"}
@@ -113,7 +114,7 @@ const NavBar: React.FC = () => {
               onClick={() => navigate("/")}
             >
               <StorefrontOutlinedIcon aria-hidden />
-              Shops
+              {t("Shops")}
             </NavLinkButton>
             <NavLinkButton
               type="button"
@@ -122,7 +123,7 @@ const NavBar: React.FC = () => {
               onClick={() => navigate("/products")}
             >
               <LocalMallOutlinedIcon aria-hidden />
-              Products
+              {t("Products")}
             </NavLinkButton>
             {showNames && (
               <NavLinkButton
@@ -132,7 +133,7 @@ const NavBar: React.FC = () => {
                 onClick={() => navigate("/names")}
               >
                 <BadgeOutlinedIcon aria-hidden />
-                Names
+                {t("Names")}
               </NavLinkButton>
             )}
             <NavLinkButton
@@ -142,7 +143,7 @@ const NavBar: React.FC = () => {
               onClick={() => navigate("/my-orders")}
             >
               <ReceiptLongOutlinedIcon aria-hidden />
-              Orders
+              {t("Orders")}
             </NavLinkButton>
             <NavLinkButton
               type="button"
@@ -151,7 +152,7 @@ const NavBar: React.FC = () => {
               onClick={sell}
             >
               {sellLabel === "Create Shop" ? <AddBusinessOutlinedIcon aria-hidden /> : <SellOutlinedIcon aria-hidden />}
-              {sellLabel}
+              {tr(sellLabel)}
             </NavLinkButton>
           </DesktopNav>
         )}
@@ -160,7 +161,7 @@ const NavBar: React.FC = () => {
         <HeaderActions className="qp-header-actions">
           {phone && <QuickRateButton phone />}
           {!phone && (
-            <Tooltip title="Cart">
+            <Tooltip title={t("Cart")}>
               <IconButton
                 aria-label={cartLabel(items, pending)}
                 aria-current={section === "cart" ? "page" : undefined}
@@ -171,9 +172,9 @@ const NavBar: React.FC = () => {
               </IconButton>
             </Tooltip>
           )}
-          <Tooltip title="Settings">
+          <Tooltip title={t("Settings")}>
             <IconButton
-              aria-label="Settings"
+              aria-label={t("Settings")}
               aria-current={section === "settings" ? "page" : undefined}
               onClick={() => navigate("/settings")}
               sx={{ ...ICON_BUTTON_SX, color: section === "settings" ? "primary.main" : "text.primary" }}
@@ -190,7 +191,7 @@ const NavBar: React.FC = () => {
               onClick={signIn}
               sx={{ minHeight: phone ? 44 : 40, flexShrink: 0, whiteSpace: "nowrap" }}
             >
-              Sign in
+              {t("Sign in")}
             </Button>
           )}
           {/* The account's QORT, left of the name (Simon, 2026-10-25). */}
@@ -198,7 +199,7 @@ const NavBar: React.FC = () => {
           {signedIn && (
             <AvatarContainer
               type="button"
-              aria-label={`Account menu for ${userName}`}
+              aria-label={t("Account menu for {name}", { name: userName })}
               aria-haspopup="true"
               aria-expanded={menuOpen}
               onClick={openMenu}
@@ -210,9 +211,9 @@ const NavBar: React.FC = () => {
           )}
           {signedIn && (
             // The name's favourite shops and products (pages/Favorites), right of the name (Simon, 2026-10-23).
-            <Tooltip title="Favourites">
+            <Tooltip title={t("Favourites")}>
               <IconButton
-                aria-label="Favourites"
+                aria-label={t("Favourites")}
                 aria-current={section === "favorites" ? "page" : undefined}
                 onClick={() => navigate("/favorites")}
                 sx={{ ...ICON_BUTTON_SX, color: section === "favorites" ? "error.main" : "text.primary" }}

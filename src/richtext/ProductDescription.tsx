@@ -24,6 +24,7 @@ import { QortalVideo } from "./QortalVideo";
 import { QortalFile } from "./QortalFile";
 import { filesFromQshare, videoFromQtube } from "./qortalSources";
 import { useOpenQortalLink } from "./QortalText";
+import { t } from "../i18n/i18n";
 
 export { RichText } from "./RichText";
 import { RichText, useRichTextLinks } from "./RichText";
@@ -70,7 +71,7 @@ function PlainLink({ href }: { href: string }) {
   const open = useOpenQortalLink();
   return (
     <Typography component="p">
-      <Link href={href} className="qortal-link" title="Opens in a new tab" onClick={(event) => open(event, href)} sx={{ wordBreak: "break-all" }}>
+      <Link href={href} className="qortal-link" title={t("Opens in a new tab")} onClick={(event) => open(event, href)} sx={{ wordBreak: "break-all" }}>
         {href}
       </Link>
     </Typography>
@@ -170,7 +171,7 @@ export function ProductMedia({ parts }: { parts: DescriptionParts }) {
       {parts.videos.length > 0 && (
         <Box component="section" aria-labelledby={videosId} sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
           <Typography id={videosId} component="h2" sx={{ fontSize: 18, fontWeight: 700 }}>
-            {parts.videos.length === 1 ? "Video" : "Videos"}
+            {parts.videos.length === 1 ? t("Video") : t("Videos")}
           </Typography>
           {parts.videos.map((item, i) => (
             <Media key={i} item={item} />
@@ -180,7 +181,7 @@ export function ProductMedia({ parts }: { parts: DescriptionParts }) {
       {parts.attachments.length > 0 && (
         <Box component="section" aria-labelledby={filesId} sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
           <Typography id={filesId} component="h2" sx={{ fontSize: 18, fontWeight: 700 }}>
-            Attachments
+            {t("Attachments")}
           </Typography>
           {parts.attachments.map((item, i) => (
             <Media key={i} item={item} />
@@ -196,7 +197,7 @@ export function ProductDescription({ parts }: { parts: DescriptionParts }) {
   const copyLink = useRichTextLinks();
 
   if (parts.text.length === 0) {
-    return <Typography color="text.secondary">{parts.videos.length || parts.attachments.length ? "See the videos and attachments." : "No description."}</Typography>;
+    return <Typography color="text.secondary">{parts.videos.length || parts.attachments.length ? t("See the videos and attachments.") : t("No description.")}</Typography>;
   }
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0 }}>

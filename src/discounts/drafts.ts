@@ -5,7 +5,9 @@
  * fingerprinted only when published.
  */
 import { deliveryMoney } from "../delivery/model";
-import { codeHash, discountNames, discountWhat, nameHash, type Discount, type DiscountSecret, type DiscountsDoc } from "./model";
+import { codeHash, discountNames, nameHash, shownDiscountWhat, type Discount, type DiscountSecret, type DiscountsDoc } from "./model";
+import { listed, t, tn } from "../i18n/i18n";
+import { formatDate } from "../i18n/format";
 
 export interface DiscountDraft extends Discount {
   /** The code as typed (in capitals), when known; absent for one set on another device whose list couldn't be read. */
@@ -52,16 +54,16 @@ export async function docFromDrafts(args: { storeId: string; currency: string; d
   return { doc: { v: 1, storeId: args.storeId, currency: args.currency, discounts, updated: args.now }, secret };
 }
 
-const day = (ms: number) => new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+const day = (ms: number) => formatDate(ms, { day: "numeric", month: "short", year: "numeric" });
 
 /** "10% off and free delivery · 3 products · 1 Nov 2026 – 30 Nov 2026 · orders over 50.00 USD · for Ann" */
 export function draftSummary(draft: DiscountDraft, currency: string): string {
-  const parts = [discountWhat(draft)];
-  parts.push(draft.products ? (draft.products.length === 1 ? "1 product" : `${draft.products.length} products`) : "every product");
+  const parts = [shownDiscountWhat(draft)];
+  parts.push(draft.products ? tn(draft.products.length, "{n} product", "{n} products") : t("every product"));
   if (draft.starts !== undefined && draft.ends !== undefined) parts.push(`${day(draft.starts)} – ${day(draft.ends)}`);
-  else if (draft.starts !== undefined) parts.push(`from ${day(draft.starts)}`);
-  else if (draft.ends !== undefined) parts.push(`until ${day(draft.ends)}`);
-  if (draft.minTotal !== undefined) parts.push(`orders over ${deliveryMoney(draft.minTotal, currency)}`);
+  else if (draft.starts !== undefined) parts.push(t("from {date}", { date: day(draft.starts) }));
+  else if (draft.ends !== undefined) parts.push(t("until {date}", { date: day(draft.ends) }));
+  if (draft.minTotal !== undefined) parts.push(t("orders over {amount}", { amount: deliveryMoney(draft.minTotal, currency) }));
   const who = forWhom(draft);
   if (who) parts.push(who);
   return parts.join(" · ");
@@ -72,17 +74,17 @@ function forWhom(draft: DiscountDraft): string | null {
   const names = draftNames(draft);
   const count = names.length || discountNames(draft).length;
   if (count === 0) return null;
-  if (names.length === 1) return `for ${names[0]}`;
-  if (names.length > 1 && names.length <= 3) return `for ${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-  return count === 1 ? "for one Qortal name" : `for ${count} Qortal names`;
+  if (names.length > 0 && names.length <= 3) return t("for {names}", { names: listed(names) });
+  return tn(count, "for one Qortal name", "for {n} Qortal names");
 }
 
 /** What the list calls a discount: its code, or who it's for. */
 export function draftLabel(draft: DiscountDraft): string {
   if (draft.codeText) return draft.codeText;
-  if (draft.code) return "A code set on another device";
-  const who = forWhom(draft) ?? "for one Qortal name";
-  return `${who[0].toUpperCase()}${who.slice(1)}, no code`;
+  if (draft.code) return t("A code set on another device");
+  const names = draftNames(draft);
+  if (names.length > 0 && names.length <= 3) return t("For {names}, no code", { names: listed(names) });
+  return tn(names.length || discountNames(draft).length || 1, "For one Qortal name, no code", "For {n} Qortal names, no code");
 }
 
 // No 0/O or 1/I: easy to read out and type.

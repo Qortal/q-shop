@@ -31,6 +31,8 @@ import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
 import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
+import { num } from "../../../i18n/format";
+import { t, tn, tr } from "../../../i18n/i18n";
 import type { RootState } from "../../../state/store";
 import type { Order, OrderStatusInfo } from "../../../state/features/orderSlice";
 import { setNotification } from "../../../state/features/notificationsSlice";
@@ -48,7 +50,7 @@ import { copyText } from "../../../utils/clipboard";
 import { requestShopDetails, useShopDetails } from "../../../discovery/shopDetails";
 import { shopKey } from "../../../discovery/shopIndex";
 import { PolicyLines } from "../../../shop/PolicyLines";
-import { addressLabelText, deliveryLines, formatOrderDate, isDigitalOrder, orderDelivery, orderDiscount, orderItems, orderTotal, type OrderItem } from "../../../orders/format";
+import { addressLabelText, deliveryLines, formatOrderDate, isDigitalOrder, orderDelivery, orderDiscount, orderItems, orderTotal, shownItemTitle, shownOrderDelivery, shownOrderDiscount, type OrderItem } from "../../../orders/format";
 import { useOrderCoinView } from "../../../orders/useOrderCoin";
 import type { ShopCoinSettings } from "../../../money/coins";
 import { OrderStatusChip } from "../../../orders/components/OrderStatusChip";
@@ -107,7 +109,7 @@ function ItemRow({
         <Box
           component="img"
           src={item.image}
-          alt={item.title}
+          alt={shownItemTitle(item)}
           loading="lazy"
           onError={() => setImageFailed(true)}
           sx={{ width: 56, height: 56, borderRadius: 1.5, objectFit: "cover", flexShrink: 0, bgcolor: "action.hover" }}
@@ -123,10 +125,10 @@ function ItemRow({
             underline="always"
             sx={{ fontWeight: 600, overflowWrap: "anywhere", textUnderlineOffset: "3px" }}
           >
-            {item.title}
+            {shownItemTitle(item)}
           </Link>
         ) : (
-          <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{item.title}</Typography>
+          <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{shownItemTitle(item)}</Typography>
         )}
         <Typography
           variant="body2"
@@ -178,7 +180,7 @@ function CopyAddressButton({ text }: { text: string }) {
       onClick={async () => setCopied(await copyText(text))}
       sx={{ mt: 1, minHeight: 44 }}
     >
-      {copied ? "Address copied" : "Copy address"}
+      {copied ? t("Address copied") : t("Copy address")}
     </Button>
   );
 }
@@ -191,7 +193,7 @@ function TrackingBox({ tracking }: { tracking: Tracking }) {
       <LocalShippingOutlinedIcon aria-hidden sx={{ color: "text.secondary" }} />
       <Box sx={{ flex: "1 1 160px", minWidth: 0 }}>
         <Typography variant="body2" color="text.secondary">
-          {tracking.carrier ? `Tracking with ${tracking.carrier}` : "Tracking number"}
+          {tracking.carrier ? t("Tracking with {carrier}", { carrier: tracking.carrier }) : t("Tracking number")}
         </Typography>
         <Typography sx={{ fontFamily: "monospace", fontSize: 16, overflowWrap: "anywhere" }}>{tracking.number}</Typography>
       </Box>
@@ -200,10 +202,10 @@ function TrackingBox({ tracking }: { tracking: Tracking }) {
         color="inherit"
         startIcon={copied ? <CheckCircleOutlinedIcon /> : <ContentCopyOutlinedIcon />}
         onClick={async () => setCopied(await copyText(tracking.number))}
-        aria-label={copied ? "Tracking number copied" : "Copy the tracking number"}
+        aria-label={copied ? t("Tracking number copied") : t("Copy the tracking number")}
         sx={{ minHeight: 44 }}
       >
-        {copied ? "Copied" : "Copy"}
+        {copied ? t("Copied") : t("Copy")}
       </Button>
     </Box>
   );
@@ -271,10 +273,10 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
   const canMarkDelivered = mine && delivered === null && (sellerStatus === "Shipped" || (digital && sellerStatus === "Received"));
   const markAsDelivered = async () => {
     const result = await markDelivered(store, order);
-    if (result === "sent") dispatch(setNotification({ alertType: "success", msg: "Marked as delivered" }));
+    if (result === "sent") dispatch(setNotification({ alertType: "success", msg: t("Marked as delivered") }));
     else if (result === "timeout") {
-      dispatch(setNotification({ alertType: "info", msg: "Hub didn't answer in time. If you accepted, it shows as delivered after a refresh." }));
-    } else if (result === "failed") dispatch(setNotification({ alertType: "error", msg: "Couldn't mark it delivered. Try again." }));
+      dispatch(setNotification({ alertType: "info", msg: t("Hub didn't answer in time. If you accepted, it shows as delivered after a refresh.") }));
+    } else if (result === "failed") dispatch(setNotification({ alertType: "error", msg: t("Couldn't mark it delivered. Try again.") }));
   };
 
   const update = async () => {
@@ -289,17 +291,17 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
       tracking,
     });
     if (result === "sent") {
-      dispatch(setNotification({ alertType: "success", msg: "Status updated" }));
+      dispatch(setNotification({ alertType: "success", msg: t("Status updated") }));
       if (normalizeStatus(draft.status) === "Shipped") setShippedAsk({ orderId: order.id, tracking, note: draft.note });
     } else if (result === "timeout") {
       dispatch(
         setNotification({
           alertType: "info",
-          msg: "Hub didn't answer in time. If you accepted, the new status shows after a refresh.",
+          msg: t("Hub didn't answer in time. If you accepted, the new status shows after a refresh."),
         })
       );
     } else if (result === "failed")
-      dispatch(setNotification({ alertType: "error", msg: "Couldn't update the status. Try again." }));
+      dispatch(setNotification({ alertType: "error", msg: t("Couldn't update the status. Try again.") }));
   };
 
   // Reads the status document again from the node (the list's read, or the dialog's, failed).
@@ -313,7 +315,8 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
     }
   };
 
-  const title = role === "seller" ? `Order from ${order.user}` : `Order at ${order.storeName || order.sellerName || "a shop"}`;
+  const shopName = order.storeName || order.sellerName;
+  const title = role === "seller" ? t("Order from {name}", { name: order.user }) : shopName ? t("Order at {shop}", { shop: shopName }) : t("Order at a shop");
   const statusUnreadable = role === "seller" && status?.state === "error";
   const canUpdate =
     role === "seller" && !!status && !sending && normalizeStatus(draft.status) !== null && !sameDraft(draft, status);
@@ -328,7 +331,7 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
       actions={
         role === "seller" ? (
           <Button variant="contained" onClick={update} disabled={!canUpdate} sx={{ minHeight: 44 }}>
-            {sending ? "Updating…" : "Update status"}
+            {sending ? t("Updating…") : t("Update status")}
           </Button>
         ) : undefined
       }
@@ -342,7 +345,7 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {formatOrderDate(order.created)}
-              {role === "buyer" && order.sellerName && order.storeName ? ` · by ${order.sellerName}` : ""}
+              {role === "buyer" && order.sellerName && order.storeName ? ` · ${t("by {name}", { name: order.sellerName })}` : ""}
             </Typography>
           </Box>
           <OrderStatusChip status={shown} role={role} size="medium" />
@@ -357,7 +360,7 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
               startIcon={<MailOutlineOutlinedIcon />}
               sx={{ minHeight: 44 }}
             >
-              {role === "seller" ? `Message ${order.user}` : `Message ${order.sellerName}`}
+              {t("Message {name}", { name: other })}
             </Button>
           )}
           {role === "buyer" && order.sellerName && storeId && (
@@ -368,12 +371,12 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
               startIcon={<StorefrontOutlinedIcon />}
               sx={{ minHeight: 44 }}
             >
-              Visit shop
+              {t("Visit shop")}
             </Button>
           )}
         </Box>
 
-        <Section title="Status">
+        <Section title={t("Status")}>
           {delivered && !refunded && (
             <DeliveredNote
               who={mine ? null : order.user}
@@ -381,7 +384,7 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
               sending={!!delivered.sending}
               digital={digital}
               reviewStoreId={mine && storeId && !delivered.sending ? storeId : undefined}
-              shop={order.storeName || order.sellerName || "the shop"}
+              shop={shopName}
               storeTitle={order.storeName || ""}
             />
           )}
@@ -389,13 +392,15 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
           {canMarkDelivered && (
             <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5, p: 1.5, borderRadius: 2, border: 1, borderColor: "divider" }}>
               <Box sx={{ flex: "1 1 220px", minWidth: 0 }}>
-                <Typography sx={{ fontWeight: 700 }}>{digital ? "Got it?" : "Has it arrived?"}</Typography>
+                <Typography sx={{ fontWeight: 700 }}>{digital ? t("Got it?") : t("Has it arrived?")}</Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Let {order.sellerName || "the seller"} know, then review the shop. Hub asks you to confirm a small publish under your name.
+                  {order.sellerName
+                    ? t("Let {name} know, then review the shop. Hub asks you to confirm a small publish under your name.", { name: order.sellerName })
+                    : t("Let the seller know, then review the shop. Hub asks you to confirm a small publish under your name.")}
                 </Typography>
               </Box>
               <Button variant="contained" startIcon={<CheckCircleOutlinedIcon />} onClick={() => void markAsDelivered()} sx={{ minHeight: 44 }}>
-                {digital ? "Mark as received" : "Mark as delivered"}
+                {digital ? t("Mark as received") : t("Mark as delivered")}
               </Button>
             </Box>
           )}
@@ -412,18 +417,17 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
                         aria-disabled={retrying || undefined}
                         sx={{ minHeight: 44, fontWeight: 700 }}
                       >
-                        {retrying ? "Retrying…" : "Retry"}
+                        {retrying ? t("Retrying…") : t("Retry")}
                       </Button>
                     }
                   >
-                    Couldn't read this order's current status. Retry, or choose a status below: updating replaces what
-                    the buyer sees now.
+                    {t("Couldn't read this order's current status. Retry, or choose a status below: updating replaces what the buyer sees now.")}
                   </Alert>
                 )}
                 <StatusEditor draft={draft} onChange={setDraft} disabled={sending} />
               </>
             ) : (
-              <Box role="status" aria-label="Loading the status">
+              <Box role="status" aria-label={t("Loading the status")}>
                 <Skeleton variant="rounded" height={44} />
                 <Skeleton variant="rounded" height={72} sx={{ mt: 2 }} />
               </Box>
@@ -434,7 +438,7 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
               {status.note && (
                 <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: "action.hover" }}>
                   <Typography variant="body2" color="text.secondary">
-                    Note from the seller
+                    {t("Note from the seller")}
                   </Typography>
                   <Typography sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{status.note}</Typography>
                 </Box>
@@ -442,13 +446,13 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
             </Box>
           ) : status?.state === "error" ? (
             <Typography variant="body2" color="text.secondary">
-              The seller's status update couldn't be read.
+              {t("The seller's status update couldn't be read.")}
             </Typography>
           ) : status ? (
             <Typography variant="body2" color="text.secondary">
               {normalizeStatus(status.status) === "Received"
-                ? "The seller hasn't updated this order yet."
-                : "No note from the seller."}
+                ? t("The seller hasn't updated this order yet.")
+                : t("No note from the seller.")}
             </Typography>
           ) : (
             <Skeleton width="60%" />
@@ -457,7 +461,7 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
           {role === "buyer" && storeId && order.sellerName && <OrderShopPolicies owner={order.sellerName} storeId={storeId} digital={digital} />}
         </Section>
 
-        <Section title={`Items (${items.length})`}>
+        <Section title={tn(items.length, "Items ({n})", "Items ({n})")}>
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1.5 }}>
             {items.map((item) => (
               <ItemRow
@@ -474,7 +478,7 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
                 <Box aria-hidden sx={{ width: 56, height: 56, borderRadius: 1.5, flexShrink: 0, bgcolor: "action.hover", display: "grid", placeItems: "center" }}>
                   <LocalShippingOutlinedIcon sx={{ color: "text.secondary" }} />
                 </Box>
-                <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 600, overflowWrap: "anywhere" }}>{deliveryFee.title}</Typography>
+                <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 600, overflowWrap: "anywhere" }}>{shownOrderDelivery(order, deliveryFee.title)}</Typography>
                 <Box sx={{ flexShrink: 0, textAlign: "right" }}>
                   <AmountTag value={deliveryFee.total} coin={coin} shop={coinSettings} size="small" />
                 </Box>
@@ -487,10 +491,10 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
                   <LocalOfferOutlinedIcon sx={{ color: "text.secondary" }} />
                 </Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{discount.title}</Typography>
+                  <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{shownOrderDiscount(discount)}</Typography>
                   {role === "seller" && discountCheck && (
                     <Typography variant="body2" sx={{ color: (theme) => (discountCheck.ok ? theme.palette.text.secondary : statusText(theme, "warning")), fontWeight: discountCheck.ok ? 400 : 600 }}>
-                      {discountCheck.ok ? "Matches one of your codes." : discountCheck.message}
+                      {discountCheck.ok ? t("Matches one of your codes.") : discountCheck.message}
                     </Typography>
                   )}
                 </Box>
@@ -505,19 +509,19 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
           </Box>
           <Divider />
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
-            <Typography sx={{ fontWeight: 700 }}>Total</Typography>
+            <Typography sx={{ fontWeight: 700 }}>{t("Total")}</Typography>
             <AmountTag value={orderTotal(order)} coin={coin} shop={coinSettings} size="large" />
           </Box>
         </Section>
 
-        <Section title="Payment">
+        <Section title={t("Payment")}>
           <PaymentDetails order={order} role={role} coin={coinView} />
         </Section>
 
-        <Section title="Delivery">
+        <Section title={t("Delivery")}>
           {digital ? (
             <Typography variant="body2" color="text.secondary">
-              Digital order: nothing to ship.
+              {t("Digital order: nothing to ship.")}
             </Typography>
           ) : address.length > 0 ? (
             <>
@@ -528,7 +532,7 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
                     sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "140px 1fr" }, gap: { xs: 0, sm: 2 }, py: 0.5 }}
                   >
                     <Typography component="dt" variant="body2" color="text.secondary">
-                      {line.label}
+                      {tr(line.label)}
                     </Typography>
                     <Typography component="dd" sx={{ m: 0, overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>
                       {line.value}
@@ -542,13 +546,13 @@ export function ShowOrder({ open, onClose, order, role }: ShowOrderProps) {
             </>
           ) : (
             <Typography variant="body2" color="text.secondary">
-              No delivery address in this order.
+              {t("No delivery address in this order.")}
             </Typography>
           )}
         </Section>
 
         <Typography variant="caption" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-          Order {order.id}
+          {t("Order {id}", { id: order.id })}
         </Typography>
       </Box>
     </ResponsiveDialog>
@@ -586,7 +590,8 @@ function DeliveredNote({
   sending: boolean;
   /** A digital order is received, not delivered. */
   digital: boolean;
-  shop: string;
+  /** The shop's or the seller's name; unset when the order has neither. */
+  shop: string | undefined;
   /** The shop's own title, for the review dialog. */
   storeTitle?: string;
   /** The shop the buyer can review here; unset for the seller and while sending. */
@@ -598,7 +603,9 @@ function DeliveredNote({
   const [viewing, setViewing] = useState(false);
   const review = reviewStoreId ? mine.review : null;
   const date = at ? formatOrderDate(at) : "";
-  const on = date ? `On ${date}. ` : "";
+  const on = date ? `${t("On {date}.", { date })} ` : "";
+  const published = shop ? t("Your review of {shop} is published.", { shop }) : t("Your review of the shop is published.");
+  const ask = shop ? t("How was {shop}? A review helps other buyers.", { shop }) : t("How was the shop? A review helps other buyers.");
   return (
     <Box
       role="status"
@@ -609,38 +616,38 @@ function DeliveredNote({
         <Typography sx={{ fontWeight: 700 }}>
           {sending
             ? digital
-              ? "Marking it received…"
-              : "Marking it delivered…"
+              ? t("Marking it received…")
+              : t("Marking it delivered…")
             : who
               ? digital
-                ? `${who} says they received it`
-                : `${who} says it arrived`
+                ? t("{name} says they received it", { name: who })
+                : t("{name} says it arrived", { name: who })
               : digital
-                ? "You marked it received"
-                : "You marked it delivered"}
+                ? t("You marked it received")
+                : t("You marked it delivered")}
         </Typography>
         {!sending && (
           <Typography variant="body2" color="text.secondary">
-            {who ? on.trim() : review ? `${on}Your review of ${shop} is published.` : `${on}How was ${shop}? A review helps other buyers.`}
+            {who ? on.trim() : on + (review ? published : ask)}
           </Typography>
         )}
       </Box>
       {reviewStoreId &&
         (review ? (
           <Button variant="outlined" color="inherit" startIcon={<RateReviewOutlinedIcon />} onClick={() => setViewing(true)} sx={{ minHeight: 44 }}>
-            View review
+            {t("View review")}
           </Button>
         ) : mine.status === "loading" ? (
           <Skeleton variant="rounded" width={160} height={44} />
         ) : (
           <Button variant="contained" startIcon={<RateReviewOutlinedIcon />} onClick={() => setWriting(true)} sx={{ minHeight: 44 }}>
-            Write a review
+            {t("Write a review")}
           </Button>
         ))}
       {reviewStoreId && review && viewing && (
         <ReviewDialog
           review={review}
-          title={`Your review of ${shop}`}
+          title={shop ? t("Your review of {shop}", { shop }) : t("Your review of the shop")}
           onClose={() => setViewing(false)}
           onWriteNew={() => {
             setViewing(false);
@@ -666,11 +673,11 @@ export function ReviewDialog({ review, title, onClose, onWriteNew }: { review: S
         <>
           {onWriteNew && (
             <Button color="inherit" onClick={onWriteNew}>
-              Write a new review
+              {t("Write a new review")}
             </Button>
           )}
           <Button variant="contained" onClick={onClose}>
-            Close
+            {t("Close")}
           </Button>
         </>
       }
@@ -678,7 +685,7 @@ export function ReviewDialog({ review, title, onClose, onWriteNew }: { review: S
       <StoreReviewCard review={review} orderedHere />
       {onWriteNew && (
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          A new review replaces this one.
+          {t("A new review replaces this one.")}
         </Typography>
       )}
     </ResponsiveDialog>
@@ -696,18 +703,18 @@ function BuyerReviewNote({ review }: { review: ShopReview }) {
     <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5, p: 1.5, borderRadius: 2, bgcolor: "action.hover" }}>
       <RateReviewOutlinedIcon color="primary" aria-hidden />
       <Box sx={{ flex: "1 1 200px", minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 700, overflowWrap: "anywhere" }}>{review.name} reviewed your shop</Typography>
+        <Typography sx={{ fontWeight: 700, overflowWrap: "anywhere" }}>{t("{name} reviewed your shop", { name: review.name })}</Typography>
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 1 }}>
-          <Rating value={review.rating} precision={0.5} readOnly size="small" aria-label={`${review.rating} out of 5 stars`} />
+          <Rating value={review.rating} precision={0.5} readOnly size="small" aria-label={t("{rating} out of 5 stars", { rating: num(review.rating) })} />
           <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
             {[date, review.title ? `“${review.title}”` : ""].filter(Boolean).join(" · ")}
           </Typography>
         </Box>
       </Box>
       <Button variant="outlined" color="inherit" startIcon={<RateReviewOutlinedIcon />} onClick={() => setViewing(true)} sx={{ minHeight: 44 }}>
-        View review
+        {t("View review")}
       </Button>
-      {viewing && <ReviewDialog review={review} title={`${review.name}'s review`} onClose={() => setViewing(false)} />}
+      {viewing && <ReviewDialog review={review} title={t("{name}'s review", { name: review.name })} onClose={() => setViewing(false)} />}
     </Box>
   );
 }

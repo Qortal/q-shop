@@ -5,7 +5,7 @@
  * start-up when it couldn't read the shop's one; nothing is published here
  * now (https://github.com/SJQortal/Q-Apps-Plus/blob/main/docs/apps/Q-Shop%2B.md → Bugs 2).
  */
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { RootState } from "../state/store";
@@ -18,6 +18,8 @@ import { useUserAccount } from "../hooks/useUserAccount";
 import { useOwnShops } from "../hooks/useOwnShops";
 import { useTrackInAppHistory } from "../hooks/useSafeBack";
 import { useIframe } from "../hooks/useIframe";
+import { useLanguage } from "../i18n/language";
+import { MuiTexts } from "../theme/MuiTexts";
 
 interface Props {
   children: React.ReactNode;
@@ -32,6 +34,7 @@ const GlobalWrapper: React.FC<Props> = ({ children }) => {
   useTrackInAppHistory();
   // Hub's Back button and qortal:// links into an open tab arrive as NAVIGATE_TO_PATH.
   useIframe();
+  const language = useLanguage();
   const cartOpen = useSelector((state: RootState) => state.cart.isOpen);
   // The walkthrough opens once the original's notice is out of the way.
   const [noticeSettled, setNoticeSettled] = useState(false);
@@ -54,14 +57,17 @@ const GlobalWrapper: React.FC<Props> = ({ children }) => {
   }, [cartOpen, pathname, navigate, dispatch]);
 
   return (
-    <>
-      <ShopDialogs />
-      <AppShell authenticate={authenticate} authenticating={authenticating} reloadOwnShops={reloadOwnShops}>
-        {children}
-        <WalkthroughHost ready={noticeSettled} />
-      </AppShell>
-      <ConsentModal onSettled={settleNotice} />
-    </>
+    // Another language makes all of it anew; the account and the shops above stay.
+    <Fragment key={language}>
+      <MuiTexts>
+        <ShopDialogs />
+        <AppShell authenticate={authenticate} authenticating={authenticating} reloadOwnShops={reloadOwnShops}>
+          {children}
+          <WalkthroughHost ready={noticeSettled} />
+        </AppShell>
+        <ConsentModal onSettled={settleNotice} />
+      </MuiTexts>
+    </Fragment>
   );
 };
 

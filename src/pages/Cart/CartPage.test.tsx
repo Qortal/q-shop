@@ -448,6 +448,50 @@ describe("cart page", () => {
     expect(Object.keys(store.getState().cart.carts)).toEqual([]);
   });
 
+  it.each([
+    ["never says nothing was paid when something breaks after the payment", { signature: "PAYSIG" }, true],
+    ["says nothing was paid when Hub refused the payment", null, false],
+  ])("several shops: %s", async (_, paid, breaks) => {
+    const world = makeWorld({ shops: 2 });
+    const node = installMockNode(world);
+    node.q.on("SEND_COIN", async () => {
+      if (!paid) throw { error: "Insufficient balance" };
+      return paid;
+    });
+    const store = newStore();
+    for (const shop of world.shops) {
+      store.dispatch(
+        setProductToCart({ productId: shop.products[1].id, catalogueId: `q-store-catalogue-${shop.shortStoreId}-CAT0000000`, storeId: `q-store-general-${shop.shortStoreId}`, storeOwner: shop.owner, quantity: 1 })
+      );
+    }
+    const dispatch = store.dispatch;
+    let broken = false;
+    store.dispatch = ((action: never) => {
+      if (broken) throw new Error("The cart broke");
+      return dispatch(action);
+    }) as typeof dispatch;
+    renderCart(store);
+    fireEvent.click(await within(await screen.findByRole("region", { name: "Summary" })).findByRole("button", { name: "Check out all 2 shops" }));
+    await press("Continue");
+    await screen.findByText("You make 2 payments, one after another:");
+    broken = breaks;
+    await press("Pay 2 shops");
+
+    const results = await screen.findByRole("dialog", { name: "Your orders" });
+    const first = within(results).getAllByRole("listitem")[0];
+    if (breaks) {
+      expect(first).toHaveTextContent("The cart broke. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart, and in My orders.");
+      expect(first).not.toHaveTextContent(/nothing was paid|stays in your cart/i);
+      expect(within(results).getByRole("button", { name: "View my orders" })).toBeInTheDocument();
+    } else {
+      expect(first).toHaveTextContent("Insufficient balance. Nothing was paid; it stays in your cart.");
+    }
+    // The shops after it aren't paid.
+    expect(within(results).getAllByRole("listitem")[1]).toHaveTextContent("Not paid: it stays in your cart.");
+    expect(node.q.callsFor("SEND_COIN")).toHaveLength(1);
+    broken = false;
+  });
+
   it("takes a discount code at one shop of several, and that shop's payment only (+ app)", async () => {
     const world = makeWorld({ shops: 2 });
     const [first, second] = world.shops;

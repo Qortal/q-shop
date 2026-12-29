@@ -14,6 +14,7 @@ import AccountCircleOutlinedIcon from "@mui/icons-material/AccountCircleOutlined
 import { Page, PageHeader } from "../../components/layout/Page";
 import { EmptyState } from "../../components/common/EmptyState";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
+import { t, tn } from "../../i18n/i18n";
 import type { Order } from "../../state/features/orderSlice";
 import { useBuyerOrders, usePendingOrderCount } from "../../orders/hooks";
 import { useShellActions } from "../../components/layout/shellState";
@@ -36,12 +37,12 @@ export const MyOrders = () => {
   if (!list.name) {
     return (
       <Page width="list">
-        <PageHeader title="My orders" />
+        <PageHeader title={t("My orders")} />
         <EmptyState
           icon={<AccountCircleOutlinedIcon />}
-          title="Sign in to see your orders"
-          description="Your orders are encrypted: only your Qortal name can open them."
-          actionLabel={signingIn ? "Signing in…" : "Sign in"}
+          title={t("Sign in to see your orders")}
+          description={t("Your orders are encrypted: only your Qortal name can open them.")}
+          actionLabel={signingIn ? t("Signing in…") : t("Sign in")}
           onAction={signIn}
         />
       </Page>
@@ -54,19 +55,19 @@ export const MyOrders = () => {
       {(pull > 0 || busy) && (
         <Box
           role="status"
-          aria-label="Refreshing"
+          aria-label={t("Refreshing")}
           sx={{ display: "flex", justifyContent: "center", height: Math.max(pull, busy ? 40 : 0), alignItems: "center" }}
         >
           <CircularProgress size={22} variant={busy ? "indeterminate" : "determinate"} value={Math.min(100, (pull / 72) * 100)} />
         </Box>
       )}
       <PageHeader
-        title="My orders"
-        subtitle="Orders you placed, newest first"
+        title={t("My orders")}
+        subtitle={t("Orders you placed, newest first")}
         actions={
-          <Tooltip title="Refresh">
+          <Tooltip title={t("Refresh")}>
             <span>
-              <IconButton aria-label="Refresh" onClick={() => void list.refresh()} disabled={busy} sx={{ width: 44, height: 44 }}>
+              <IconButton aria-label={t("Refresh")} onClick={() => void list.refresh()} disabled={busy} sx={{ width: 44, height: 44 }}>
                 <RefreshOutlinedIcon />
               </IconButton>
             </span>
@@ -79,13 +80,15 @@ export const MyOrders = () => {
           sx={{ mb: 2, alignItems: "center" }}
           action={
             <Button color="inherit" onClick={() => navigate("/cart")} sx={{ minHeight: 44, fontWeight: 700 }}>
-              Finish
+              {t("Finish")}
             </Button>
           }
         >
-          {pending === 1
-            ? "You paid for an order that isn't recorded yet. Finish it from the cart, without paying again."
-            : `You paid for ${pending} orders that aren't recorded yet. Finish them from the cart, without paying again.`}
+          {tn(
+            pending,
+            "You paid for an order that isn't recorded yet. Finish it from the cart, without paying again.",
+            "You paid for {n} orders that aren't recorded yet. Finish them from the cart, without paying again."
+          )}
         </Alert>
       )}
       <OrderListView
@@ -97,13 +100,13 @@ export const MyOrders = () => {
           setOpenId(order.id);
           setDialogOpen(true);
         }}
-        errorText="Couldn't load your orders"
+        errorText={t("Couldn't load your orders")}
         empty={
           <EmptyState
             icon={<ReceiptLongOutlinedIcon />}
-            title="No orders yet"
-            description="Orders you place in any shop show here, with their status."
-            actionLabel="Browse shops"
+            title={t("No orders yet")}
+            description={t("Orders you place in any shop show here, with their status.")}
+            actionLabel={t("Browse shops")}
             onAction={() => navigate("/")}
           />
         }

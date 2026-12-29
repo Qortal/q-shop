@@ -19,6 +19,9 @@ import type { DeliveryShop } from "../../delivery/ProductDelivery";
 import { placeLabel, useBuyerPlace } from "../../delivery/buyerPlace";
 import { statusText } from "../../theme/statusText";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
+import { shownOptionName } from "../../delivery/model";
+import { t, tn } from "../../i18n/i18n";
+import { T } from "../../i18n/T";
 
 const PlacePickerDialog = lazyWithRetry(() => import("../../delivery/PlacePickerDialog").then((m) => ({ default: m.PlacePickerDialog })));
 
@@ -49,9 +52,9 @@ export function CartDelivery({ owner, storeId, shop, lines }: { owner: string; s
       <>
         {row(
           <>
-            <Typography variant="body2">Delivery is added at checkout.</Typography>
+            <Typography variant="body2">{t("Delivery is added at checkout.")}</Typography>
             <Button size="small" onClick={() => setPicking(true)} aria-haspopup="dialog" sx={{ minHeight: 32, px: 0.75, ml: -0.75 }}>
-              See it for your country
+              {t("See it for your country")}
             </Button>
           </>
         )}
@@ -64,7 +67,7 @@ export function CartDelivery({ owner, storeId, shop, lines }: { owner: string; s
   // Not shipped there: another country is a tap away (Simon, 2026-10-25).
   const otherCountry = (
     <Button size="small" onClick={() => setPicking(true)} aria-haspopup="dialog" sx={{ minHeight: 32, px: 0.75, ml: -0.75 }}>
-      Check another country
+      {t("Check another country")}
     </Button>
   );
   if (estimate.kind === "not-shipped" || estimate.kind === "unavailable") {
@@ -73,7 +76,11 @@ export function CartDelivery({ owner, storeId, shop, lines }: { owner: string; s
         {row(
           <>
             <Typography variant="body2" sx={{ fontWeight: 600 }}>
-              {estimate.kind === "not-shipped" ? `${shop?.title || "This shop"} doesn't ship to ${estimate.place}.` : `Not everything here is delivered to ${estimate.place}.`}
+              {estimate.kind !== "not-shipped"
+                ? t("Not everything here is delivered to {place}.", { place: estimate.place })
+                : shop?.title
+                  ? t("{shop} doesn't ship to {place}.", { shop: shop.title, place: estimate.place })
+                  : t("This shop doesn't ship to {place}.", { place: estimate.place })}
             </Typography>
             {otherCountry}
           </>,
@@ -88,29 +95,38 @@ export function CartDelivery({ owner, storeId, shop, lines }: { owner: string; s
   // The cheapest paid option, and a free one (Local pickup, say), when there is one.
   const paid = estimate.choices.filter((c) => !c.free && c.qort !== undefined).sort((a, b) => (a.qort ?? 0) - (b.qort ?? 0))[0];
   const free = estimate.choices.find((c) => c.free);
+  const amount = paid && <AmountTag value={paid.qort} coin="QORT" size="small" />;
   return (
     <>
       {row(
         <>
-          <Typography variant="body2">{`Delivery to ${where}:`}</Typography>
+          <Typography variant="body2">{t("Delivery to {place}:", { place: where })}</Typography>
           {free && (
             <Typography variant="body2" sx={{ fontWeight: 700, color: (theme) => statusText(theme, "success") }}>
-              {several && free.name ? `free with ${free.name}` : "free"}
+              {several && free.name ? t("free with {option}", { option: shownOptionName(free.name) }) : t("free")}
             </Typography>
           )}
-          {free && paid && <Typography variant="body2">or</Typography>}
           {paid && (
-            <>
-              {several && <Typography variant="body2">from</Typography>}
-              <AmountTag value={paid.qort} coin="QORT" size="small" />
-            </>
+            <Typography variant="body2" component="div" sx={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", columnGap: 0.75 }}>
+              {free ? (
+                several ? (
+                  <T text="or <b>from</b> {amount}" tags={{ b: (x) => <span>{x}</span> }} vars={{ amount }} />
+                ) : (
+                  <T text="or {amount}" vars={{ amount }} />
+                )
+              ) : several ? (
+                <T text="from {amount}" vars={{ amount }} />
+              ) : (
+                amount
+              )}
+            </Typography>
           )}
-          {several && <Typography variant="body2">{`· ${estimate.choices.length} options at checkout`}</Typography>}
+          {several && <Typography variant="body2">{`· ${tn(estimate.choices.length, "{n} option at checkout", "{n} options at checkout")}`}</Typography>}
           {estimate.freeOver && paid && (
-            <Typography variant="body2">{`· free from ${formatPrice(estimate.freeOver.value)} ${estimate.freeOver.currency}`}</Typography>
+            <Typography variant="body2">{`· ${t("free from {amount}", { amount: `${formatPrice(estimate.freeOver.value)} ${estimate.freeOver.currency}` })}`}</Typography>
           )}
-          <Button size="small" onClick={() => setPicking(true)} aria-haspopup="dialog" aria-label={`Change the country (${where})`} sx={{ minHeight: 32, px: 0.75 }}>
-            Change
+          <Button size="small" onClick={() => setPicking(true)} aria-haspopup="dialog" aria-label={t("Change the country ({place})", { place: where })} sx={{ minHeight: 32, px: 0.75 }}>
+            {t("Change")}
           </Button>
         </>
       )}

@@ -2,7 +2,7 @@
  * The version shown in Settings → About and the changelog dialog. Keep it in
  * step with package.json's "version" (a test checks).
  */
-export const APP_VERSION = "2.0.1";
+export const APP_VERSION = "2.0.2";
 
 export interface Release {
   version: string;
@@ -13,6 +13,20 @@ export interface Release {
 
 /** Newest first. */
 export const CHANGELOG: Release[] = [
+  {
+    version: "2.0.2",
+    date: "2026-12-29",
+    title: "An auction's winner is named once every bid is checked",
+    notes: [
+      "A bid counts only if a block had it within ten minutes of the time it claims, and every bid is checked, not only the leading one. So an auction's winner shows about ten minutes after the end, instead of three.",
+      "Until then, the auction says that its last bids are still being checked. When your node can't tell the result, it says that too and keeps trying, and nobody can pay.",
+      "Paying for an auction, signing a name over to its winner, listing it for them and ending an auction read the bids again first, and stop if the result has changed. Paying also checks whether the seller has changed the auction since you opened it.",
+      "Bids that can't be loaded show a warning with Try again. An auction whose bids couldn't be read used to look like one without bids.",
+      "An auction of a name is listed only when the seller it names published it.",
+      "The Names app checks the bids on a name the same way from its version 1.0.1, so both apps name the same winner.",
+      "An auction's result needs Qortal Core 6.1 or later on your node.",
+    ],
+  },
   {
     version: "2.0.1",
     date: "2026-12-19",

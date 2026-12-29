@@ -8,10 +8,11 @@
  */
 import type { CartLine } from "../money/order";
 import { unitPrice } from "../money/pricing";
-import { US, countryCode, placeNotShipped, stateCode } from "../constants/shipping";
+import { US, countryCode, stateCode } from "../constants/shipping";
 import type { ShopDelivery } from "./checkoutDelivery";
 import { deliveryOptionsOf, profileFor, quoteDelivery, zoneFor } from "./model";
-import type { BuyerPlace } from "./buyerPlace";
+import { placeLabel, type BuyerPlace } from "./buyerPlace";
+import { shownPlaceNotShipped } from "../i18n/shipping";
 
 export interface EstimateChoice {
   /** "" for the zones' own prices. */
@@ -29,7 +30,7 @@ export interface EstimateChoice {
 export type DeliveryEstimate =
   /** The shop has no delivery prices: nothing to work out (it may still say where it ships). */
   | { kind: "none" }
-  /** The shop's Ships to leaves the place out. */
+  /** The shop's Ships to leaves the place out (`place` as the screen says it). */
   | { kind: "not-shipped"; place: string }
   /** No delivery zone of the product's covers the place. */
   | { kind: "unavailable"; place: string }
@@ -48,10 +49,10 @@ export function deliveryEstimate(args: {
   if (!doc) return { kind: "none" };
   const { country, state } = args.place;
   const code = countryCode(country);
-  const notShipped = placeNotShipped(args.shop, country, state);
+  const notShipped = shownPlaceNotShipped(args.shop, country, state);
   if (notShipped) return { kind: "not-shipped", place: notShipped };
   const takesArrr = Array.isArray(args.shop.supportedCoins) && args.shop.supportedCoins.includes("ARRR");
-  const place = code === US && state ? `${state}, ${country}` : country;
+  const place = placeLabel({ country, state: code === US ? state : "" });
   const choices: EstimateChoice[] = [];
   const options = doc.options?.length ? deliveryOptionsOf(doc) : [{ id: "", name: "" }];
   for (const option of options) {

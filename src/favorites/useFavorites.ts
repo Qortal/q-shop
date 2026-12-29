@@ -10,6 +10,7 @@ import { setNotification } from "../state/features/notificationsSlice";
 import { useShellActions } from "../components/layout/shellState";
 import { favoritesSnapshot, loadFavorites, setFavorite, subscribeFavorites, type FavoritesSnapshot } from "./myFavorites";
 import type { Favorite } from "./model";
+import { t } from "../i18n/i18n";
 
 const NONE: FavoritesSnapshot = { name: "", status: "idle", list: [], ids: new Set() };
 
@@ -28,13 +29,13 @@ export function useFavorites(enabled = true) {
   const toggle = useCallback(
     async (fav: Favorite) => {
       if (!name) {
-        if (address) dispatch(setNotification({ msg: "Register a Qortal name in Hub to keep favourites.", alertType: "info" }));
+        if (address) dispatch(setNotification({ msg: t("Register a Qortal name in Hub to keep favourites."), alertType: "info" }));
         else signIn();
         return;
       }
       const on = !favoritesSnapshot().ids.has(fav.identifier);
       const result = await setFavorite(name, fav, on);
-      if (result.kind === "done") dispatch(setNotification({ msg: on ? "Added to your favourites" : "Removed from your favourites", alertType: "success" }));
+      if (result.kind === "done") dispatch(setNotification({ msg: on ? t("Added to your favourites") : t("Removed from your favourites"), alertType: "success" }));
       else if (result.kind === "failed") dispatch(setNotification({ msg: result.message, alertType: "error" }));
     },
     [name, address, dispatch, signIn]

@@ -6,6 +6,7 @@
  */
 import type { Catalogue } from "../state/features/globalSlice";
 import { QdnDeletedError, fetchQdnJson, isDeletedBody } from "../qdn/search";
+import { limiter } from "./limiter";
 
 /** Catalogue fetches in flight at once, across every screen. */
 export const CATALOGUE_CONCURRENCY = 5;
@@ -15,22 +16,7 @@ export interface LoadedCatalogue extends Catalogue {
   isValid: true;
 }
 
-let active = 0;
-const waiting: (() => void)[] = [];
-
-/** Runs `task` once fewer than CATALOGUE_CONCURRENCY catalogue fetches are running. */
-async function withSlot<T>(task: () => Promise<T>): Promise<T> {
-  if (active >= CATALOGUE_CONCURRENCY) {
-    await new Promise<void>((resolve) => waiting.push(resolve));
-  }
-  active++;
-  try {
-    return await task();
-  } finally {
-    active--;
-    waiting.shift()?.();
-  }
-}
+const withSlot = limiter(CATALOGUE_CONCURRENCY);
 
 export function isCatalogueJson(json: unknown): json is { products: Record<string, unknown> } {
   return !!json && typeof json === "object" && !Array.isArray(json) && !!(json as { products?: unknown }).products &&

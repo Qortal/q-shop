@@ -11,6 +11,7 @@ import { allCartsItemCount } from "../../state/features/cartSlice";
 import { toggleCreateStoreModal, updateRecentlyVisitedStoreId } from "../../state/features/globalSlice";
 import { setNotification } from "../../state/features/notificationsSlice";
 import { listPendingOrders, subscribePendingOrders } from "../../money/pendingOrders";
+import { msg, t, tn } from "../../i18n/i18n";
 
 export interface ShellActions {
   /** Ask for the account: Hub or GO answers, or Core on a web gateway (AppShell). */
@@ -46,12 +47,17 @@ export function usePendingOrderCount(): number {
   return useSyncExternalStore(subscribePendingOrders, snapshot, () => 0);
 }
 
-/** The cart's accessible name: what the badge and the dot say. */
+/** What the cart's badge and dot say, for screen readers. */
+export function cartFacts(items: number, pending: number): string[] {
+  const facts: string[] = [];
+  if (items) facts.push(tn(items, "{n} item", "{n} items ## cart"));
+  if (pending) facts.push(tn(pending, "{n} paid order to finish", "{n} paid orders to finish"));
+  return facts;
+}
+
+/** The cart's accessible name: with what the badge and the dot say. */
 export function cartLabel(items: number, pending: number): string {
-  const parts = ["Cart"];
-  if (items) parts.push(items === 1 ? "1 item" : `${items} items`);
-  if (pending) parts.push(pending === 1 ? "1 paid order to finish" : `${pending} paid orders to finish`);
-  return parts.join(", ");
+  return [t("Cart"), ...cartFacts(items, pending)].join(", ");
 }
 
 /** The seller's page for one of their shops. */
@@ -92,7 +98,7 @@ export function useSell(): () => void {
   return useCallback(() => {
     if (!name) {
       // Signed in without a name: a shop is published under a Qortal name.
-      if (address) dispatch(setNotification({ msg: "Register a Qortal name in Hub to open a shop.", alertType: "info" }));
+      if (address) dispatch(setNotification({ msg: t("Register a Qortal name in Hub to open a shop."), alertType: "info" }));
       else signIn();
       return;
     }
@@ -107,7 +113,7 @@ export function useSell(): () => void {
       return;
     }
     if (status === "error") reloadOwnShops();
-    dispatch(setNotification({ msg: "Loading your shops… try again in a moment.", alertType: "info" }));
+    dispatch(setNotification({ msg: t("Loading your shops… try again in a moment."), alertType: "info" }));
   }, [name, address, currentStoreId, myStores, status, signIn, reloadOwnShops, navigate, dispatch]);
 }
 
@@ -116,12 +122,13 @@ export function useSell(): () => void {
  * signed-in account that has no shop yet (its name has none, or it has no
  * name to open one under, which Sell then says), Manage Shop otherwise, and
  * while the name's shops are still loading, so the label never flickers.
+ * The English one, which callers compare: they show it with tr().
  */
 export function useSellLabel(): "Manage Shop" | "Create Shop" {
   const signedIn = useSelector((state: RootState) => !!state.auth.user?.address);
   const name = useSelector((state: RootState) => state.auth.user?.name);
   const hasShop = useSelector((state: RootState) => !!state.global.currentStore?.id || state.store.myStores.length > 0);
   const status = useSelector((state: RootState) => state.global.ownShopStatus);
-  if (!signedIn || hasShop) return "Manage Shop";
-  return !name || status === "none" ? "Create Shop" : "Manage Shop";
+  if (!signedIn || hasShop) return msg("Manage Shop");
+  return !name || status === "none" ? msg("Create Shop") : msg("Manage Shop");
 }

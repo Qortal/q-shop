@@ -25,12 +25,12 @@ import {
   SHIPPING_REGIONS,
   US,
   US_STATE_GROUPS,
-  countryName,
-  shippingSummaryWithStates,
   stateName,
-  statesSummary,
   type ShippingRegion,
 } from "../constants/shipping";
+import { locale, t, tn, tr } from "../i18n/i18n";
+import { compareText, shownCountry } from "../i18n/format";
+import { shownShippingSummaryWithStates, shownStatesSummary } from "../i18n/shipping";
 
 const SEARCH_FROM = 20;
 
@@ -64,9 +64,10 @@ function RegionRow({ region, chosen, onSet }: { region: ShippingRegion; chosen: 
   const inside = region.codes.filter((c) => chosen.has(c)).length;
   const all = inside === region.codes.length;
   const shown = useMemo(() => {
-    const all = region.codes.map((code) => ({ code, name: countryName(code) })).sort((a, b) => a.name.localeCompare(b.name));
+    const all = region.codes.map((code) => ({ code, name: shownCountry(code) })).sort((a, b) => compareText(a.name, b.name));
     return matchCountries(all, query, (c) => c.name, (c) => c.code);
   }, [region.codes, query]);
+  const label = tr(region.label);
   return (
     <Box component="li" sx={{ listStyle: "none", borderTop: 1, borderColor: "divider", "&:first-of-type": { borderTop: 0 } }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 52 }}>
@@ -75,15 +76,19 @@ function RegionRow({ region, chosen, onSet }: { region: ShippingRegion; chosen: 
           control={<PartCheckbox checked={all} indeterminate={inside > 0 && !all} onChange={(on) => onSet(region.codes, on)} />}
           label={
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 600 }}>{region.label}</Typography>
+              <Typography sx={{ fontWeight: 600 }}>{label}</Typography>
               <Typography variant="body2" color="text.secondary">
-                {inside === 0 ? `${region.codes.length} countries` : all ? `All ${region.codes.length} countries` : `${inside} of ${region.codes.length} countries`}
+                {inside === 0
+                  ? tn(region.codes.length, "{n} country", "{n} countries")
+                  : all
+                    ? tn(region.codes.length, "All {n} countries", "All {n} countries")
+                    : tn(region.codes.length, "{count} of {n} countries", "{count} of {n} countries", { count: inside })}
               </Typography>
             </Box>
           }
         />
         <IconButton
-          aria-label={`Choose countries in ${region.label}`}
+          aria-label={t("Choose countries in {region}", { region: label })}
           aria-expanded={open}
           aria-controls={`${id}-countries`}
           onClick={() => setOpen((v) => !v)}
@@ -97,12 +102,12 @@ function RegionRow({ region, chosen, onSet }: { region: ShippingRegion; chosen: 
           {region.codes.length >= SEARCH_FROM && (
             <TextField
               size="small"
-              placeholder={`Find a country in ${region.label}`}
+              placeholder={t("Find a country in {region}", { region: label })}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               fullWidth
               slotProps={{
-                htmlInput: { "aria-label": `Find a country in ${region.label}` },
+                htmlInput: { "aria-label": t("Find a country in {region}", { region: label }) },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
@@ -116,7 +121,7 @@ function RegionRow({ region, chosen, onSet }: { region: ShippingRegion; chosen: 
           )}
           <Box
             role="group"
-            aria-label={`Countries in ${region.label}`}
+            aria-label={t("Countries in {region}", { region: label })}
             sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 210px), 1fr))", columnGap: 1 }}
           >
             {shown.map((c) => (
@@ -129,7 +134,7 @@ function RegionRow({ region, chosen, onSet }: { region: ShippingRegion; chosen: 
             ))}
             {shown.length === 0 && (
               <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-                No country matches.
+                {t("No country matches.")}
               </Typography>
             )}
           </Box>
@@ -155,20 +160,21 @@ function UsStates({ states, onChange }: { states: string[] | null; onChange: (st
     onChange(next.size === ALL_STATE_CODES.length ? null : ALL_STATE_CODES.filter((c) => next.has(c)));
   };
   const count = chosen.size;
+  const summary = shownStatesSummary(states);
   return (
     <Box component="section" aria-labelledby={headingId} sx={{ border: 1, borderColor: "divider", borderRadius: 2, p: 1.5, display: "flex", flexDirection: "column", gap: 1 }}>
       <Typography id={headingId} sx={{ fontWeight: 600 }}>
-        Within the United States
+        {t("Within the United States")}
       </Typography>
       <Typography variant="body2" color={count ? "text.primary" : "error"} role="status">
-        {count ? `${statesSummary(states)[0].toUpperCase()}${statesSummary(states).slice(1)} · ${count} of ${ALL_STATE_CODES.length}` : "No state ticked yet"}
+        {count ? `${summary.charAt(0).toLocaleUpperCase(locale())}${summary.slice(1)} · ${t("{count} of {total}", { count, total: ALL_STATE_CODES.length })}` : t("No state ticked yet")}
       </Typography>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button variant="outlined" color="inherit" size="small" onClick={() => onChange(null)} sx={{ minHeight: 44 }}>
-          Every state
+          {t("Every state")}
         </Button>
         <Button variant="outlined" color="inherit" size="small" onClick={() => onChange([...LOWER_48])} sx={{ minHeight: 44 }}>
-          Lower 48 and DC
+          {t("Lower 48 and DC")}
         </Button>
         <Button
           color="inherit"
@@ -179,7 +185,7 @@ function UsStates({ states, onChange }: { states: string[] | null; onChange: (st
           onClick={() => setOpen((v) => !v)}
           sx={{ minHeight: 44 }}
         >
-          Choose states
+          {t("Choose states")}
         </Button>
       </Box>
       <Collapse in={open} unmountOnExit>
@@ -194,11 +200,11 @@ function UsStates({ states, onChange }: { states: string[] | null; onChange: (st
                   control={<PartCheckbox checked={all} indeterminate={inside > 0 && !all} onChange={(on) => set(group.codes, on)} />}
                   label={
                     <Typography sx={{ fontWeight: 600 }}>
-                      {group.label}
+                      {tr(group.label)}
                       {group.codes.length > 1 && (
                         <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
                           {" "}
-                          · {inside} of {group.codes.length}
+                          · {t("{count} of {total}", { count: inside, total: group.codes.length })}
                         </Box>
                       )}
                     </Typography>
@@ -207,11 +213,11 @@ function UsStates({ states, onChange }: { states: string[] | null; onChange: (st
                 {group.codes.length > 1 && (
                   <Box
                     role="group"
-                    aria-label={`${group.label} of the United States`}
+                    aria-label={t("{group} of the United States", { group: tr(group.label) })}
                     sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))", columnGap: 1, pl: { xs: 0, sm: 5.5 } }}
                   >
                     {[...group.codes]
-                      .sort((a, b) => stateName(a).localeCompare(stateName(b)))
+                      .sort((a, b) => compareText(stateName(a), stateName(b)))
                       .map((code) => (
                         <FormControlLabel
                           key={code}
@@ -237,7 +243,7 @@ export function ShipsToPicker({
   states = null,
   onStatesChange,
   typed,
-  title = "Ships to",
+  title = t("Ships to"),
 }: {
   /** The countries it ships to (codes); null while the shop keeps its typed text. */
   value: string[] | null;
@@ -263,7 +269,7 @@ export function ShipsToPicker({
     if (!next.has(US) && states !== null) onStatesChange?.(null);
   };
   const shipsToUs = chosen.has(US);
-  const summary = shippingSummaryWithStates(value ?? [], shipsToUs ? states : null);
+  const summary = shownShippingSummaryWithStates(value ?? [], shipsToUs ? states : null);
   // An older shop's typed text, read as countries when its words say (seller/checkup.ts): one tap to use them.
   const suggestion = value === null && typed ? suggestShippingCountries(typed) : null;
   const inhabited = SHIPPING_REGIONS.filter((r) => r.id !== "remote").flatMap((r) => r.codes);
@@ -275,48 +281,48 @@ export function ShipsToPicker({
       </Typography>
       <Typography variant="body2" color={summary ? "text.primary" : "text.secondary"} role="status">
         {summary
-          ? `${summary} · ${chosen.size === 1 ? "1 country" : `${chosen.size} countries`}`
+          ? `${summary} · ${tn(chosen.size, "{n} country", "{n} countries")}`
           : value === null && typed
-            ? `Now: "${typed}" (typed before). Tick the regions and countries you deliver physical products to, so buyers see it and checkout can tell them.`
-            : "Tick the regions and countries you deliver physical products to."}
+            ? t('Now: "{text}" (typed before). Tick the regions and countries you deliver physical products to, so buyers see it and checkout can tell them.', { text: typed })
+            : t("Tick the regions and countries you deliver physical products to.")}
       </Typography>
       {suggestion && suggestion.codes.length > 0 && (
         <Box>
           <Button variant="contained" size="small" onClick={() => onChange(suggestion.codes)} sx={{ minHeight: 40 }}>
-            {`Use ${shippingSummaryWithStates(suggestion.codes, null)}`}
+            {t("Use {places}", { places: shownShippingSummaryWithStates(suggestion.codes, null) })}
           </Button>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {`From what you typed ("${typed}"). Check it, then add or take out regions and countries below.`}
+            {t('From what you typed ("{text}"). Check it, then add or take out regions and countries below.', { text: typed ?? "" })}
           </Typography>
         </Box>
       )}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button variant="outlined" color="inherit" size="small" onClick={() => set(inhabited, true)} sx={{ minHeight: 40 }}>
-          Worldwide
+          {t("Worldwide")}
         </Button>
         <Button
           variant="outlined"
           color="inherit"
           size="small"
-          aria-label="USA: the United States, every state"
+          aria-label={t("USA: the United States, every state")}
           onClick={() => {
             set([US], true);
             onStatesChange?.(null);
           }}
           sx={{ minHeight: 40 }}
         >
-          USA
+          {t("USA")}
         </Button>
         <Button variant="outlined" color="inherit" size="small" onClick={() => set(EU_COUNTRIES, true)} sx={{ minHeight: 40 }}>
-          European Union
+          {t("European Union")}
         </Button>
         {chosen.size > 0 && (
           <Button color="inherit" size="small" onClick={() => onChange([])} sx={{ minHeight: 40 }}>
-            Clear
+            {t("Clear")}
           </Button>
         )}
       </Box>
-      <Box component="ul" aria-label="Regions" sx={{ m: 0, p: 0, border: 1, borderColor: "divider", borderRadius: 2, px: 1 }}>
+      <Box component="ul" aria-label={t("Regions")} sx={{ m: 0, p: 0, border: 1, borderColor: "divider", borderRadius: 2, px: 1 }}>
         {SHIPPING_REGIONS.map((region) => (
           <RegionRow key={region.id} region={region} chosen={chosen} onSet={set} />
         ))}

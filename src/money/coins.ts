@@ -7,6 +7,7 @@
  * read as without it.
  */
 import { assetPricingOf, type AssetPricing } from "./assetRates";
+import { t } from "../i18n/i18n";
 
 export type ForeignTicker = "ARRR";
 export type CoinTicker = "QORT" | ForeignTicker;
@@ -123,11 +124,18 @@ export function shopCoins(shop: ShopCoinSettings | null | undefined): CoinId[] {
   return coins;
 }
 
-/** A short label for a coin: the ticker, or the asset's name. Always a string. */
+const assetName = (assetId: number, shop?: ShopCoinSettings | null) => shopAssets(shop).find((a) => a.id === assetId)?.name.trim();
+
+/** A short label for a coin on screen: the ticker, or the asset's name. Always a string. */
 export function coinLabel(coin: string, shop?: ShopCoinSettings | null): string {
   const assetId = assetIdOf(coin);
-  if (assetId !== null) {
-    return shopAssets(shop).find((a) => a.id === assetId)?.name.trim() || `Asset #${assetId}`;
-  }
+  if (assetId !== null) return assetName(assetId, shop) || t("Asset #{id}", { id: String(assetId) });
+  return coin;
+}
+
+/** The same label as orders and their mails record it: in English in every language. */
+export function recordedCoinLabel(coin: string, shop?: ShopCoinSettings | null): string {
+  const assetId = assetIdOf(coin);
+  if (assetId !== null) return assetName(assetId, shop) || `Asset #${assetId}`;
   return coin;
 }

@@ -185,7 +185,7 @@ describe("the Delivery tab", () => {
   it("adds delivery options buyers pick from, each priced in the zones that offer it", async () => {
     const { q } = setup();
     const options = await screen.findByRole("region", { name: "Delivery options" });
-    fireEvent.change(within(options).getByLabelText("Note (optional)", { selector: "input[placeholder='5–10 days']" }), { target: { value: "5–10 days" } });
+    fireEvent.change(within(options).getByLabelText("Note (optional)", { selector: "input[placeholder^='5–10 days']" }), { target: { value: "5–10 days" } });
     fireEvent.click(within(options).getByRole("button", { name: "Express" }));
     fireEvent.change(within(options).getAllByLabelText("Note (optional)")[1], { target: { value: "1–3 days" } });
     fireEvent.click(within(options).getByRole("button", { name: "Tracked" }));

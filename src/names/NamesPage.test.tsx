@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within, configure } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within, configure } from "@testing-library/react";
 import { Route, Routes } from "react-router-dom";
 import { renderWithProviders } from "../test/renderWithProviders";
+import { makeChain, type Chain } from "../test/chain";
 import { installVisibleIntersectionObserver } from "../test/mockNode";
 import { installQortalMock, type QortalMock } from "../test/qortalMock";
 import { createAppStore } from "../state/store";
@@ -21,19 +22,28 @@ configure({ asyncUtilTimeout: 5_000 });
 const SELLER = "QSeLLerAddressxxxxxxxxxxxx9f3c2a";
 const ME = "QBuyerAddressxxxxxxxxxxxxxx7b1d0e";
 let q: QortalMock;
+let chain: Chain;
 let auctionRows: unknown[] = [];
+/** The bids' search rows (null: the node doesn't answer). */
+let bidRows: unknown[] | null = [];
+/** How often they were asked for. */
+let bidSearches = 0;
+
+/** The listing of spare's auction, which runs for a day until `end`. */
+const auctionRow = (end: number) => ({
+  name: "spare",
+  service: "DOCUMENT",
+  identifier: NAME_AUCTION_ID,
+  created: Date.now() - 60_000,
+  metadata: { description: auctionDescription("AUCxxxx1", SELLER, { v: 1, start: end - 86_400_000, end, startingBid: 5, extendMinutes: 5 }) },
+});
 
 function stubNode() {
   const now = Date.now();
-  auctionRows = [
-    {
-      name: "spare",
-      service: "DOCUMENT",
-      identifier: NAME_AUCTION_ID,
-      created: now - 60_000,
-      metadata: { description: auctionDescription("AUCxxxx1", SELLER, { v: 1, start: now - 3_600_000, end: now + 86_400_000, startingBid: 5, extendMinutes: 5 }) },
-    },
-  ];
+  chain = makeChain(now);
+  auctionRows = [auctionRow(now + 82_800_000)];
+  bidRows = [];
+  bidSearches = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: string) => {
@@ -58,7 +68,10 @@ function stubNode() {
       }
       if (url.pathname === "/arbitrary/resources/search") {
         if (p.get("identifier") === NAME_AUCTION_ID) return ok(auctionRows);
-        if (p.get("identifier")?.startsWith("q-store-namebid-")) return ok([]);
+        if (p.get("identifier")?.startsWith("q-store-namebid-")) {
+          bidSearches++;
+          return bidRows ? ok(bidRows) : { ok: false, status: 503, json: async () => null, text: async () => "" };
+        }
         const name = p.get("name");
         if (name === "alpha" && !p.get("service")) {
           return ok([
@@ -70,7 +83,7 @@ function stubNode() {
         }
         return ok([]);
       }
-      return { ok: false, status: 404, json: async () => ({}), text: async () => "" };
+      return chain.answer(String(input)) ?? { ok: false, status: 404, json: async () => ({}), text: async () => "" };
     })
   );
 }
@@ -111,6 +124,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -239,6 +253,25 @@ describe("Names", () => {
     expect(bid.identifier).toMatch(/^q-store-namebid-AUCxxxx1-[A-Za-z0-9]{6}$/);
     expect(bid).toMatchObject({ name: "Buyer", description: "bid:6;to:spare" });
     expect(await within(dialog).findByText("Bid placed: 6.00 QORT.")).toBeInTheDocument();
+  });
+
+  it("shows an auction by its terms while the node can't give its bids, and asks again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const ended = Date.now() - 3_600_000;
+    auctionRows = [auctionRow(ended)];
+    bidRows = null;
+    renderNames();
+    const spare = await screen.findByRole("article", { name: "spare" });
+    await waitFor(() => expect(bidSearches).toBe(1));
+    // Not "Bid" on one that is over, nor "Leading bid" of nobody's.
+    expect(within(spare).getByRole("button", { name: "See result: spare" })).toBeInTheDocument();
+    expect(within(spare).getByText("Starting bid · Ended")).toBeInTheDocument();
+    const identifier = "q-store-namebid-AUCxxxx1-abc123";
+    bidRows = [{ name: "Cy", service: "DOCUMENT", identifier, created: ended - 3_600_000, latestSignature: chain.publish("Cy", identifier, ended - 3_540_000), metadata: { title: "Bid", description: "bid:9;to:spare" } }];
+    await act(() => vi.advanceTimersByTimeAsync(31_000));
+    expect(await within(spare).findByText("9.00")).toBeInTheDocument();
+    expect(within(spare).getByText("Leading bid · Ended")).toBeInTheDocument();
+    expect(bidSearches).toBe(2);
   });
 
   it("is hidden when Settings turns names off", async () => {

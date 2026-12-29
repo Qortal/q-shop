@@ -49,6 +49,8 @@ import {
   waitForRoom,
 } from "../qdn/publishBatches";
 import { PUBLISH_TIMEOUT_MS } from "../money/checkout";
+import { msg, t, tn, tr } from "../i18n/i18n";
+import { num } from "../i18n/format";
 
 type RowState = "queued" | "waiting" | "checking" | "done" | "failed" | "missing" | "unknown";
 /** "ready": a publish in batches waits for Start; "room": waiting for the network between batches. */
@@ -58,52 +60,76 @@ type Verb = "publish" | "delete";
 
 const STATE_TEXT: Record<Verb, Record<RowState, string>> = {
   publish: {
-    queued: "Not sent yet",
-    waiting: "Publishing",
-    checking: "Checking QDN",
-    done: "Published",
-    failed: "Failed",
-    missing: "Not on QDN yet",
-    unknown: "Not confirmed",
+    queued: msg("Not sent yet"),
+    waiting: msg("Publishing"),
+    checking: msg("Checking QDN"),
+    done: msg("Published"),
+    failed: msg("Failed"),
+    missing: msg("Not on QDN yet"),
+    unknown: msg("Not confirmed"),
   },
   delete: {
-    queued: "Not sent yet",
-    waiting: "Sending",
-    checking: "Checking QDN",
-    done: "Done",
-    failed: "Failed",
-    missing: "Not on QDN yet",
-    unknown: "Not confirmed",
+    queued: msg("Not sent yet"),
+    waiting: msg("Sending"),
+    checking: msg("Checking QDN"),
+    done: msg("Done"),
+    failed: msg("Failed"),
+    missing: msg("Not on QDN yet"),
+    unknown: msg("Not confirmed"),
   },
 };
 
-/** The words that differ between a publish and a delete. */
+/** The words that differ between a publish and a delete, shown with tr(). */
 const WORDS: Record<
   Verb,
-  { noun: string; doing: string; done: string; start: string; failedParts: string; recheck: string; sends: string; checking: string; listLast: string }
+  {
+    doing: string;
+    notConfirmed: string;
+    failed: string;
+    paused: string;
+    incomplete: string;
+    start: string;
+    failedParts: string;
+    unchecked: string;
+    sends: string;
+    checking: string;
+    listLast: string;
+  }
 > = {
   publish: {
-    noun: "Publish",
-    doing: "Publishing",
-    done: "published",
-    start: "Start publishing",
-    failedParts: "Some parts were not published.",
-    recheck: "check again before you publish again",
-    sends: "Hub asks you to confirm, then publishes.",
-    checking: "Checking QDN for what was published…",
-    listLast: "Your product list goes last, once every product is on QDN.",
+    doing: msg("Publishing"),
+    notConfirmed: msg("Publish not confirmed"),
+    failed: msg("Publish failed"),
+    paused: msg("Publish paused"),
+    incomplete: msg("Publish incomplete"),
+    start: msg("Start publishing"),
+    failedParts: msg("Some parts were not published."),
+    unchecked: msg("Could not check QDN. Hub may still be publishing, so check again before you publish again."),
+    sends: msg("Hub asks you to confirm, then publishes."),
+    checking: msg("Checking QDN for what was published…"),
+    listLast: msg("Your product list goes last, once every product is on QDN."),
   },
   delete: {
-    noun: "Delete",
-    doing: "Deleting",
-    done: "done",
-    start: "Start deleting",
-    failedParts: "Some parts didn't go through.",
-    recheck: "check again before you try again",
-    sends: "Hub asks you to confirm, then sends the delete.",
-    checking: "Checking QDN for what went through…",
-    listLast: "Your product list goes last, once every catalogue is updated.",
+    doing: msg("Deleting"),
+    notConfirmed: msg("Delete not confirmed"),
+    failed: msg("Delete failed"),
+    paused: msg("Delete paused"),
+    incomplete: msg("Delete incomplete"),
+    start: msg("Start deleting"),
+    failedParts: msg("Some parts didn't go through."),
+    unchecked: msg("Could not check QDN. Hub may still be publishing, so check again before you try again."),
+    sends: msg("Hub asks you to confirm, then sends the delete."),
+    checking: msg("Checking QDN for what went through…"),
+    listLast: msg("Your product list goes last, once every catalogue is updated."),
   },
+};
+
+/** What a publish can send, and the title while it does. */
+const PUBLISHING = {
+  products: msg("Publishing products"),
+  collections: msg("Publishing collections"),
+  prices: msg("Publishing prices"),
+  "your shop's order": msg("Publishing your shop's order"),
 };
 
 /** Batches of `perBatch`, in the order given. */
@@ -157,7 +183,7 @@ export async function checkOnQdn(resource: PublishResource): Promise<"done" | "m
 }
 
 function StateIcon({ state, verb }: { state: RowState; verb: Verb }) {
-  const title = STATE_TEXT[verb][state];
+  const title = tr(STATE_TEXT[verb][state]);
   if (state === "done") return <CheckCircleOutlinedIcon sx={{ color: "success.main" }} titleAccess={title} />;
   if (state === "failed") return <ErrorOutlineOutlinedIcon sx={{ color: "error.main" }} titleAccess={title} />;
   if (state === "missing") return <ReportProblemOutlinedIcon sx={{ color: "warning.main" }} titleAccess={title} />;
@@ -188,8 +214,8 @@ export interface PublishProductsDialogProps {
   verb?: Verb;
   /** Under a result that isn't complete: what the shop shows meanwhile. */
   settledNote?: string;
-  /** What a publish sends, for its title ("Publishing products"). */
-  what?: string;
+  /** What a publish sends, for its title ("Publishing products"): the key itself, never translated. */
+  what?: keyof typeof PUBLISHING;
 }
 
 export function PublishProductsDialog({
@@ -201,7 +227,7 @@ export function PublishProductsDialog({
   onClose,
   order = "index-last",
   verb = "publish",
-  settledNote = "Your shop shows the changes once its product list is published. Until then your drafts stay in Ready to publish.",
+  settledNote = t("Your shop shows the changes once its product list is published. Until then your drafts stay under Publish changes."),
   what = "products",
 }: PublishProductsDialogProps) {
   const batched = resources.length > RESOURCES_PER_BATCH;
@@ -336,7 +362,7 @@ export function PublishProductsDialog({
         }
         // Hub's checks before it publishes anything (name, balance, space): nothing of this batch is on QDN.
         mark(notDone(), "failed");
-        setErrorText(errorMessage(error, "Publishing failed"));
+        setErrorText(errorMessage(error, t("Publishing failed")));
         setPhase("settled");
         return "stop";
       }
@@ -443,24 +469,31 @@ export function PublishProductsDialog({
 
   const title =
     phase === "ready"
-      ? `${words.noun} in ${plan.length} batches`
+      ? verb === "delete"
+        ? tn(plan.length, "Delete in {n} batch", "Delete in {n} batches")
+        : tn(plan.length, "Publish in {n} batch", "Publish in {n} batches")
       : phase === "room"
-        ? "Waiting for the network"
+        ? t("Waiting for the network")
         : phase === "publishing"
           ? batched
-            ? `${words.doing} batch ${batch.index + 1} of ${batch.count}`
+            ? verb === "delete"
+              ? t("Deleting batch {number} of {total}", { number: num(batch.index + 1), total: num(batch.count) })
+              : t("Publishing batch {number} of {total}", { number: num(batch.index + 1), total: num(batch.count) })
             : verb === "delete"
-              ? "Deleting"
-              : `Publishing ${what}`
+              ? t("Deleting")
+              : tr(PUBLISHING[what])
           : phase === "checking"
-            ? "Checking QDN"
+            ? t("Checking QDN")
             : unknownCount > 0
-              ? `${words.noun} not confirmed`
+              ? tr(words.notConfirmed)
               : failedCount === total
-                ? `${words.noun} failed`
+                ? tr(words.failed)
                 : queuedCount > 0 && failedCount === 0 && missingCount === 0
-                  ? `${words.noun} paused`
-                  : `${words.noun} incomplete`;
+                  ? tr(words.paused)
+                  : tr(words.incomplete);
+
+  const counts = { done: num(doneCount), total: num(total) };
+  const progress = verb === "delete" ? t("{done} of {total} done.", counts) : t("{done} of {total} published.", counts);
 
   return (
     <ResponsiveDialog
@@ -476,35 +509,35 @@ export function PublishProductsDialog({
         phase === "ready" ? (
           <>
             <Button color="inherit" onClick={close}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="contained" onClick={start}>
-              {words.start}
+              {tr(words.start)}
             </Button>
           </>
         ) : phase === "room" ? (
           <Button color="inherit" onClick={pause}>
-            Pause
+            {t("Pause")}
           </Button>
         ) : settled ? (
           <>
             <Button color="inherit" onClick={close}>
-              Close
+              {t("Close")}
             </Button>
             {uncertain.length > 0 && (
               <Button variant="outlined" onClick={() => void verify(uncertain)}>
-                Check again
+                {t("Check again")}
               </Button>
             )}
             {retryable.length > 0 && (
               <Button variant="contained" onClick={() => void runAll(retryable)}>
-                {failedCount > 0 ? "Retry failed" : missingCount > 0 ? "Retry missing" : "Continue"}
+                {failedCount > 0 ? t("Retry failed") : missingCount > 0 ? t("Retry missing") : t("Continue")}
               </Button>
             )}
           </>
         ) : phase === "publishing" && slow ? (
           <Button color="inherit" onClick={stopWaiting}>
-            Stop waiting
+            {t("Stop waiting")}
           </Button>
         ) : undefined
       }
@@ -513,50 +546,57 @@ export function PublishProductsDialog({
         {phase === "ready" ? (
           <>
             <Typography>
-              {total} publishes in {plan.length} batches of up to {RESOURCES_PER_BATCH}
-              {unitFee ? `, ${formatQort(unitFee * total)} in fees` : ""}.
+              {unitFee
+                ? tn(total, "{n} publish in {batches} batches of up to {max}, {fee} in fees.", "{n} publishes in {batches} batches of up to {max}, {fee} in fees.", {
+                    batches: num(plan.length),
+                    max: RESOURCES_PER_BATCH,
+                    fee: formatQort(unitFee * total),
+                  })
+                : tn(total, "{n} publish in {batches} batches of up to {max}.", "{n} publishes in {batches} batches of up to {max}.", { batches: num(plan.length), max: RESOURCES_PER_BATCH })}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Qortal takes at most {MAX_UNCONFIRMED_PER_ACCOUNT} unconfirmed publishes per account, so each batch waits for
-              the network to confirm the one before; a block comes about once a minute. Hub asks you to confirm each batch.
-              {indexLast ? ` ${words.listLast}` : ""} Keep this tab open until it finishes.
+              {t(
+                "Qortal takes at most {max} unconfirmed publishes per account, so each batch waits for the network to confirm the one before; a block comes about once a minute. Hub asks you to confirm each batch.",
+                { max: MAX_UNCONFIRMED_PER_ACCOUNT }
+              )}
+              {indexLast ? ` ${tr(words.listLast)}` : ""} {t("Keep this tab open until it finishes.")}
             </Typography>
           </>
         ) : phase === "room" ? (
           <Box>
-            <LinearProgress aria-label="Waiting for the network" />
+            <LinearProgress aria-label={t("Waiting for the network")} />
             <Typography sx={{ mt: 1.5 }}>
               {batch.index === 0
-                ? `Your account has publishes waiting for a block. Qortal takes at most ${MAX_UNCONFIRMED_PER_ACCOUNT} per account, so the first batch goes once they are confirmed.`
-                : `Batch ${batch.index} of ${batch.count} is sent. The next goes once the network has confirmed it, about a minute.`}
+                ? t("Your account has publishes waiting for a block. Qortal takes at most {max} per account, so the first batch goes once they are confirmed.", { max: MAX_UNCONFIRMED_PER_ACCOUNT })
+                : t("Batch {number} of {total} is sent. The next goes once the network has confirmed it, about a minute.", { number: num(batch.index), total: num(batch.count) })}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              {unconfirmed !== null ? `${unconfirmed} still unconfirmed. ` : ""}
-              {doneCount} of {total} {words.done}.
+              {unconfirmed !== null ? `${tn(unconfirmed, "{n} still unconfirmed.", "{n} still unconfirmed.")} ` : ""}
+              {progress}
             </Typography>
           </Box>
         ) : phase === "publishing" ? (
           <Box>
-            <LinearProgress aria-label={words.doing} />
+            <LinearProgress aria-label={tr(words.doing)} />
             <Typography sx={{ mt: 1.5 }}>
-              {words.sends} Keep this tab open. {batched ? `${doneCount} of ${total} ${words.done}.` : ""}
+              {tr(words.sends)} {t("Keep this tab open.")} {batched ? progress : ""}
             </Typography>
             {slow && (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                Hub hasn&apos;t answered yet. Stop waiting checks QDN for what has landed; Hub keeps publishing either way.
+                {t("Hub hasn't answered yet. Stop waiting checks QDN for what has landed; Hub keeps publishing either way.")}
               </Typography>
             )}
           </Box>
         ) : phase === "checking" ? (
           <Box>
-            <LinearProgress aria-label="Checking QDN" />
-            <Typography sx={{ mt: 1.5 }}>{words.checking}</Typography>
+            <LinearProgress aria-label={t("Checking QDN")} />
+            <Typography sx={{ mt: 1.5 }}>{tr(words.checking)}</Typography>
           </Box>
         ) : (
           <Box>
-            <LinearProgress variant="determinate" value={total ? (doneCount / total) * 100 : 0} aria-label={verb === "delete" ? "Done" : "Published"} />
+            <LinearProgress variant="determinate" value={total ? (doneCount / total) * 100 : 0} aria-label={verb === "delete" ? t("Done") : t("Published")} />
             <Typography sx={{ mt: 1.5, fontWeight: 600 }}>
-              {doneCount} of {total} {words.done}
+              {verb === "delete" ? t("{done} of {total} done", counts) : t("{done} of {total} published", counts)}
             </Typography>
           </Box>
         )}
@@ -564,23 +604,21 @@ export function PublishProductsDialog({
         {errorText && <Alert severity="error">{errorText}</Alert>}
         {settled && failedCount > 0 && (
           <Alert severity="warning">
-            {words.failedParts} Retry sends only those; if it keeps failing, wait a minute and try again.
+            {tr(words.failedParts)} {t("Retry sends only those; if it keeps failing, wait a minute and try again.")}
           </Alert>
         )}
         {settled && queuedCount > 0 && failedCount === 0 && (
           <Alert severity="info">
-            {queuedCount === 1 ? "1 part hasn't" : `${queuedCount} parts haven't`} been sent yet. Continue sends{" "}
-            {queuedCount === 1 ? "it" : "them"}.
+            {tn(queuedCount, "{n} part hasn't been sent yet. Continue sends it.", "{n} parts haven't been sent yet. Continue sends them.")}
           </Alert>
         )}
         {settled && missingCount > 0 && (
           <Alert severity="warning">
-            Some parts are not on QDN yet. Hub may still be publishing them, so check again before you retry: each retry
-            costs a new fee.
+            {t("Some parts are not on QDN yet. Hub may still be publishing them, so check again before you retry: each retry costs a new fee.")}
           </Alert>
         )}
         {settled && unknownCount > 0 && (
-          <Alert severity="warning">Could not check QDN. Hub may still be publishing, so {words.recheck}.</Alert>
+          <Alert severity="warning">{tr(words.unchecked)}</Alert>
         )}
         {settled && settledNote && (
           <Typography variant="body2" color="text.secondary">
@@ -588,12 +626,12 @@ export function PublishProductsDialog({
           </Typography>
         )}
 
-        <List dense disablePadding aria-label={verb === "delete" ? "What is sent" : "What is published"}>
+        <List dense disablePadding aria-label={verb === "delete" ? t("What is sent") : t("What is published")}>
           {resources.map((r) => {
             const state = stateOf(r.identifier);
             return (
               <ListItem key={r.identifier} divider sx={{ minHeight: 48, px: 0 }}>
-                <ListItemText primary={labels[r.identifier] ?? r.identifier} secondary={STATE_TEXT[verb][state]} />
+                <ListItemText primary={labels[r.identifier] ?? r.identifier} secondary={tr(STATE_TEXT[verb][state])} />
                 <ListItemIcon sx={{ minWidth: 0, ml: 1 }}>
                   <StateIcon state={state} verb={verb} />
                 </ListItemIcon>

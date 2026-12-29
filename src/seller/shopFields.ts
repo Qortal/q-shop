@@ -13,6 +13,7 @@ import { MAX_RETURNS_TEXT, MAX_TERMS_TEXT, policiesForPublish, policiesOf } from
 import { awayForPublish, awayOf, dayToInput } from "../shop/away";
 import { languagesOf } from "../shop/languages";
 import { MAX_SHOP_LINKS, isShopLinkUrl, shopLinksOf } from "../shop/links";
+import { t } from "../i18n/i18n";
 
 export interface ShopFormValues {
   logo: string | null;
@@ -60,8 +61,8 @@ export const MAX_META_DESCRIPTION = 70;
 /** The narrowest a shop card's text is (four cards a row on a wide screen). */
 export const SHOP_CARD_TEXT_WIDTH = 270;
 
-function perTicker<T>(make: (t: ForeignTicker) => T): Record<ForeignTicker, T> {
-  return Object.fromEntries(FOREIGN_TICKERS.map((t) => [t, make(t)])) as Record<ForeignTicker, T>;
+function perTicker<T>(make: (ticker: ForeignTicker) => T): Record<ForeignTicker, T> {
+  return Object.fromEntries(FOREIGN_TICKERS.map((ticker) => [ticker, make(ticker)])) as Record<ForeignTicker, T>;
 }
 
 /** The form's starting values: empty for a new shop, the shop's own for an edit. */
@@ -95,8 +96,8 @@ export function shopFormValues(store?: {
     // A new shop picks countries; an older one keeps its typed text until the seller ticks some.
     shippingCountries: shippingCountriesOf(store) ?? (store ? null : []),
     shippingStates: shippingStatesOf(store),
-    coins: perTicker((t) => supported.includes(t)),
-    addresses: perTicker((t) => (typeof store?.foreignCoins?.[t] === "string" ? store.foreignCoins[t] : "")),
+    coins: perTicker((ticker) => supported.includes(ticker)),
+    addresses: perTicker((ticker) => (typeof store?.foreignCoins?.[ticker] === "string" ? store.foreignCoins[ticker] : "")),
     assets: Array.isArray(store?.acceptedAssets)
       ? shopAssets(store)
       : [],
@@ -114,7 +115,7 @@ export function shopFormValues(store?: {
 
 /** What the payload builders take. */
 export function toStoreFields(values: ShopFormValues): StoreFields {
-  const supportedCoins = ["QORT", ...FOREIGN_TICKERS.filter((t) => values.coins[t])];
+  const supportedCoins = ["QORT", ...FOREIGN_TICKERS.filter((ticker) => values.coins[ticker])];
   const foreignCoins: Record<string, string> = { ARRR: values.addresses.ARRR.trim() };
   return {
     title: values.title.trim(),
@@ -153,20 +154,20 @@ function usStates(values: ShopFormValues): string[] | null {
 
 /** The first problem, in plain words, or null. */
 export function validateShopForm(values: ShopFormValues): string | null {
-  if (!values.logo) return "Add a shop logo";
-  if (!values.title.trim()) return "Add a title";
-  if (!values.description.trim()) return "Add a description";
-  if (values.metaDescription.trim().length > MAX_META_DESCRIPTION) return `Shorten the meta description to ${MAX_META_DESCRIPTION} characters: more doesn't fit under a shop`;
-  if (!values.location.trim()) return "Add a location";
+  if (!values.logo) return t("Add a shop logo");
+  if (!values.title.trim()) return t("Add a title");
+  if (!values.description.trim()) return t("Add a description");
+  if (values.metaDescription.trim().length > MAX_META_DESCRIPTION) return t("Shorten the meta description to {max} characters: more doesn't fit under a shop", { max: MAX_META_DESCRIPTION });
+  if (!values.location.trim()) return t("Add a location");
   if (values.shippingCountries !== null ? values.shippingCountries.length === 0 : !values.shipsTo.trim()) {
-    return "Tick where the shop ships to (Worldwide for anywhere)";
+    return t("Tick where the shop ships to (Worldwide for anywhere)");
   }
-  if (usStates(values)?.length === 0) return "Tick the US states the shop ships to, or untick the United States";
-  if (values.returns.trim().length > MAX_RETURNS_TEXT) return `Shorten what you say about returns to ${MAX_RETURNS_TEXT} characters`;
-  if (values.terms.trim().length > MAX_TERMS_TEXT) return `Shorten your other terms to ${MAX_TERMS_TEXT} characters`;
-  if (values.links.some((l) => l.url.trim() && !isShopLinkUrl(l.url.trim()))) return "Use a qortal:// address for each link (Hub opens only those)";
-  for (const t of FOREIGN_TICKERS) {
-    if (values.coins[t] && !values.addresses[t].trim()) return `Add your ${t} payout address, or switch ${t} off`;
+  if (usStates(values)?.length === 0) return t("Tick the US states the shop ships to, or untick the United States");
+  if (values.returns.trim().length > MAX_RETURNS_TEXT) return t("Shorten what you say about returns to {max} characters", { max: MAX_RETURNS_TEXT });
+  if (values.terms.trim().length > MAX_TERMS_TEXT) return t("Shorten your other terms to {max} characters", { max: MAX_TERMS_TEXT });
+  if (values.links.some((l) => l.url.trim() && !isShopLinkUrl(l.url.trim()))) return t("Use a qortal:// address for each link (Hub opens only those)");
+  for (const coin of FOREIGN_TICKERS) {
+    if (values.coins[coin] && !values.addresses[coin].trim()) return t("Add your {coin} payout address, or switch {coin} off", { coin });
   }
   return null;
 }
@@ -182,7 +183,7 @@ const ADDRESS_PATTERNS: Record<ForeignTicker, RegExp> = {
 export function addressWarning(ticker: ForeignTicker, address: string): string | null {
   const a = address.trim();
   if (!a) return null;
-  if (/^Q[1-9A-HJ-NP-Za-km-z]{32,33}$/.test(a)) return `That's a Qortal address. Buyers paying in ${ticker} need your ${ticker} address.`;
-  if (!ADDRESS_PATTERNS[ticker].test(a)) return `This doesn't look like a ${ticker} address. Check it: buyers pay to it.`;
+  if (/^Q[1-9A-HJ-NP-Za-km-z]{32,33}$/.test(a)) return t("That's a Qortal address. Buyers paying in {coin} need your {coin} address.", { coin: ticker });
+  if (!ADDRESS_PATTERNS[ticker].test(a)) return t("This doesn't look like a {coin} address. Check it: buyers pay to it.", { coin: ticker });
   return null;
 }

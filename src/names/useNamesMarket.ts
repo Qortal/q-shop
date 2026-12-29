@@ -6,9 +6,10 @@
  * so its winner finds it to buy the name; after that, or once the name has
  * changed hands, it is gone.
  *
- * Reads: the listings (pages of 100), the auctions' search, the latest
- * SELL_NAME transactions (for Newest), and one `/names/<name>` per auction
- * (four at a time) to check its seller still owns it.
+ * Reads: the listings (pages of 100), the auctions' search with each one's
+ * transaction (its seller published it), the latest SELL_NAME transactions
+ * (for Newest), and one `/names/<name>` per auction (four at a time) to
+ * check its seller still owns it.
  */
 import { useCallback, useEffect, useState } from "react";
 import { mapWithConcurrency } from "../qdn/search";
@@ -74,16 +75,14 @@ export function useNamesMarket(): NamesMarket {
     (async () => {
       const [forSale, auctions, times] = await Promise.all([
         fetchNamesForSale({ fresh }),
-        fetchNameAuctions({ fresh }).catch(() => [] as NameAuction[]),
+        fetchNameAuctions({ fresh, since: Date.now() - ENDED_AUCTION_SHOWN_MS }).catch(() => [] as NameAuction[]),
         fetchListingTimes().catch(() => new Map<string, number>()),
       ]);
-      const now = Date.now();
-      const recent = auctions.filter((a) => now <= a.terms.end + ENDED_AUCTION_SHOWN_MS);
-      const states = await mapWithConcurrency(recent, 4, (a) => fetchNameState(a.name));
+      const states = await mapWithConcurrency(auctions, 4, (a) => fetchNameState(a.name));
       if (!alive) return;
       setState({
         status: "ready",
-        items: marketItems(forSale.listings, recent.map((auction, i) => ({ auction, state: states[i] ?? null })), times, now),
+        items: marketItems(forSale.listings, auctions.map((auction, i) => ({ auction, state: states[i] ?? null })), times, Date.now()),
         complete: forSale.complete,
       });
     })().catch(() => {

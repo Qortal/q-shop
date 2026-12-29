@@ -10,6 +10,8 @@ import { useSyncExternalStore } from "react";
 import { readStoredSettings, writeStoredSettings } from "../utils/settingsStorage";
 import { SAVED_DELIVERY_EVENT, savedDelivery } from "../pages/Cart/delivery";
 import { US, countryCode, countryName, stateCode, stateName } from "../constants/shipping";
+import { locale } from "../i18n/i18n";
+import { shownCountry } from "../i18n/format";
 
 export interface BuyerPlace {
   country: string;
@@ -71,7 +73,13 @@ function placeFor(key: string, buyerName: string | undefined): BuyerPlace | null
   return cache.place;
 }
 
-/** "Oregon, United States" or "Portugal". */
+/** A country's name for the screen, from its English one (as places and addresses keep it). */
+export function countryLabel(name: string): string {
+  const code = locale() === "en" ? null : countryCode(name);
+  return code ? shownCountry(code) : name;
+}
+
+/** "Oregon, United States" or "Portugal", for the screen. */
 export function placeLabel(place: BuyerPlace): string {
-  return place.state ? `${place.state}, ${place.country}` : place.country;
+  return place.state ? `${place.state}, ${countryLabel(place.country)}` : countryLabel(place.country);
 }

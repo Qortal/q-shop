@@ -46,12 +46,13 @@ import { loadOwnShop } from "../hooks/useOwnShops";
 import { indexKey, isProductIndexDoc, notePublishedIndex } from "./productIndex";
 import { isDraftOfShop } from "./shopDrafts";
 import { LIST_BUSY_TEXT, releaseListWrite, takeListWrite, useListWriteOwner } from "./listWrite";
+import { msg, t, tc, tr } from "../i18n/i18n";
 
 /** Catalogue search pages (of 100) read at most: 10,000 products. */
 export const CATALOGUE_SEARCH_PAGES = 10;
 
 export const DELETE_SHOP_SEARCH_FAILED_TEXT =
-  "Couldn't list your shop's catalogues on your node, so nothing was deleted. Try again in a minute.";
+  msg("Couldn't list your shop's catalogues on your node, so nothing was deleted. Try again in a minute.");
 
 export interface DeleteShopJob {
   resources: PublishResource[];
@@ -84,18 +85,18 @@ export function useDeleteShop() {
     setError(null);
     const name = user?.name;
     if (!name) {
-      setError("Sign in with your Qortal name to delete your shop.");
+      setError(t("Sign in with your Qortal name to delete your shop."));
       return false;
     }
     if (!currentStore?.id) {
-      setError("Your shop isn't loaded yet. Try again in a moment.");
+      setError(t("Your shop isn't loaded yet. Try again in a moment."));
       return false;
     }
     const storeId = currentStore.id;
     // The id's short id, as both apps build catalogue ids from it (never the shop JSON's own field).
     const short = shortStoreIdOf(storeId);
     if (!takeListWrite(lock)) {
-      setError(LIST_BUSY_TEXT);
+      setError(tr(LIST_BUSY_TEXT));
       return false;
     }
     let handedOver = false;
@@ -135,7 +136,7 @@ export function useDeleteShop() {
           { pageSize: 100, maxPages: CATALOGUE_SEARCH_PAGES, fresh: true }
         ));
       } catch {
-        setError(DELETE_SHOP_SEARCH_FAILED_TEXT);
+        setError(tr(DELETE_SHOP_SEARCH_FAILED_TEXT));
         return false;
       }
       const deleted = new Set<string>();
@@ -162,21 +163,21 @@ export function useDeleteShop() {
       }
       const { resources } = buildDeleteShopPublish({ name, storeId, catalogueIds, collectionsId, picturesIds });
       const labels: Record<string, string> = {
-        [storeId]: "Shop",
-        [dataContainerIdentifier(storeId)]: "Product list",
-        ...(collectionsId && { [collectionsId]: "Collections" }),
+        [storeId]: tc("noun", "Shop"),
+        [dataContainerIdentifier(storeId)]: t("Product list"),
+        ...(collectionsId && { [collectionsId]: t("Collections") }),
       };
       catalogueIds.forEach((id, i) => {
-        labels[id] = `Catalogue ${i + 1}`;
+        labels[id] = t("Catalogue {number}", { number: i + 1 });
       });
       picturesIds.forEach((id, i) => {
-        labels[id] = `More pictures ${i + 1}`;
+        labels[id] = t("More pictures {number}", { number: i + 1 });
       });
       setJob({ resources, labels, storeId, name });
       handedOver = true;
       return true;
     } catch (e) {
-      setError(errorMessage(e, "Couldn't prepare the delete. Try again."));
+      setError(errorMessage(e, t("Couldn't prepare the delete. Try again.")));
       return false;
     } finally {
       setPreparing(false);
@@ -225,7 +226,7 @@ export function useDeleteShop() {
   const done = useCallback(() => {
     if (!job) return;
     forgetShop(job);
-    dispatch(setNotification({ msg: "Shop deleted", alertType: "success" }));
+    dispatch(setNotification({ msg: t("Shop deleted"), alertType: "success" }));
     setJob(null);
     releaseListWrite(lock);
   }, [job, forgetShop, dispatch, lock]);
@@ -241,12 +242,12 @@ export function useDeleteShop() {
       if (shopGone) {
         forgetShop(job);
         dispatch(
-          setNotification({ msg: "Shop deleted. Some of its products' details weren't cleared from QDN.", alertType: "info" })
+          setNotification({ msg: t("Shop deleted. Some of its products' details weren't cleared from QDN."), alertType: "info" })
         );
       } else if (sent.length > 0) {
         dispatch(
           setNotification({
-            msg: "Your shop wasn't deleted, but parts of it were. Delete it again to finish.",
+            msg: t("Your shop wasn't deleted, but parts of it were. Delete it again to finish."),
             alertType: "info",
           })
         );

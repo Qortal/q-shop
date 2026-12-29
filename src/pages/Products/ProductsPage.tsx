@@ -100,17 +100,15 @@ import { useHiddenShops } from "../../discovery/hiddenShops";
 import { useFavoriteCounts } from "../../favorites/counts";
 import { shortStoreIdOf } from "../../qdn/identifiers";
 import { bundleRows, type VariantGroup } from "../../variants/model";
+import { num } from "../../i18n/format";
+import { msg, t, tn, tr } from "../../i18n/i18n";
 
 /** The Products page's sorts: the shops' ones, and how many buyers keep each product (favorites/counts.ts). */
 type ListSort = ProductSort | "favorites";
-const FAVORITES_SORT: { value: ListSort; label: string } = { value: "favorites", label: "Most loved" };
+const FAVORITES_SORT: { value: ListSort; label: string } = { value: "favorites", label: msg("Most loved") };
 
 function parseProductSort(value: string | null): ListSort | null {
   return [...PRODUCT_SORTS, AUCTION_SORT, FAVORITES_SORT].some((s) => s.value === value) ? (value as ListSort) : null;
-}
-
-function plural(n: number, one: string, many: string): string {
-  return `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 }
 
 /**
@@ -238,7 +236,7 @@ function CategoryPicker({
           {progress}
         </Typography>
         <Box component="span" sx={visuallyHiddenSx}>
-          Reading every shop&apos;s categories…
+          {t("Reading every shop's categories…")}
         </Box>
       </Box>
     );
@@ -246,14 +244,14 @@ function CategoryPicker({
   if (options.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary">
-        No categories yet.
+        {t("No categories yet.")}
       </Typography>
     );
   }
   const needle = find.trim().toLocaleLowerCase();
   // By name, or by a thing the category holds ("glasses" finds Health & Beauty: utils/categoryMatch.ts).
   const meant = new Set(needle ? searchCategories(needle).filter((hit) => hit.via).map((hit) => categoryKey(hit.category)) : []);
-  const shown = needle ? options.filter((option) => option.label.toLocaleLowerCase().includes(needle) || meant.has(option.key)) : options;
+  const shown = needle ? options.filter((option) => [option.label, tr(option.label)].some((name) => name.toLocaleLowerCase().includes(needle)) || meant.has(option.key)) : options;
   // The sellers' own words from before the list come under their own heading.
   const hasListed = options.some((option) => option.listed);
   const firstOther = shown.findIndex((option) => !option.listed);
@@ -263,16 +261,16 @@ function CategoryPicker({
         <TextField
           type="search"
           size="small"
-          placeholder="Find a category"
+          placeholder={t("Find a category")}
           value={find}
           onChange={(event) => setFind(event.target.value)}
-          slotProps={{ htmlInput: { "aria-label": "Find a category", enterKeyHint: "search" } }}
+          slotProps={{ htmlInput: { "aria-label": t("Find a category"), enterKeyHint: "search" } }}
           sx={{ "& .MuiInputBase-root": { minHeight: 44 } }}
         />
       )}
       <Box
         role="group"
-        aria-label="Categories"
+        aria-label={t("Categories")}
         // Positioned, so the rows' screen-reader text (position: absolute) stays inside this list's scroll
         // instead of stretching the popover into a second one.
         sx={{ position: "relative", maxHeight: { xs: "40vh", sm: 340 }, overflowY: "auto", overscrollBehavior: "contain", display: "flex", flexDirection: "column" }}
@@ -281,7 +279,7 @@ function CategoryPicker({
           <Fragment key={option.key}>
           {i === firstOther && hasListed && (
             <Typography component="h3" variant="subtitle2" color="text.secondary" sx={{ mt: i > 0 ? 1.5 : 0, mb: 0.5 }}>
-              Other categories
+              {t("Other categories")}
             </Typography>
           )}
           <FormControlLabel
@@ -290,13 +288,13 @@ function CategoryPicker({
               <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <CategoryIcon category={option.label} size={24} />
                 <Box component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
-                  {option.label}
+                  {tr(option.label)}
                 </Box>
                 <Box component="span" aria-hidden sx={{ color: "text.secondary", fontVariantNumeric: "tabular-nums", fontSize: 14 }}>
                   {option.count}
                 </Box>
                 <Box component="span" sx={visuallyHiddenSx}>
-                  {`, ${plural(option.count, "product", "products")}`}
+                  {`, ${tn(option.count, "{n} product", "{n} products")}`}
                 </Box>
               </Box>
             }
@@ -306,7 +304,7 @@ function CategoryPicker({
         ))}
         {shown.length === 0 && (
           <Typography variant="body2" color="text.secondary" sx={{ py: 1 }}>
-            No category matches “{find.trim()}”.
+            {t("No category matches “{text}”.", { text: find.trim() })}
           </Typography>
         )}
       </Box>
@@ -479,11 +477,11 @@ export function ProductsPage() {
     const product = productOfRow(row, catalogues);
     dispatch(setProductToCart({ storeId: row.storeId, storeOwner: row.owner, productId: row.productId, catalogueId: row.catalogueId, quantity: 1 }));
     const title = typeof product?.title === "string" ? product.title.trim() : "";
-    setAdded((prev) => ({ at: (prev?.at ?? 0) + 1, title: title || "Product", quantity: 1 }));
+    setAdded((prev) => ({ at: (prev?.at ?? 0) + 1, title: title || t("Product"), quantity: 1 }));
   };
 
-  const readingAll = `Reading every shop's products… ${all.read} of ${all.total} shops`;
-  const categoryProgress = phase !== "ready" || !all.complete ? (phase === "ready" ? readingAll : "Reading the shops…") : null;
+  const readingAll = tn(all.total, "Reading every shop's products… {read} of {n} shops", "Reading every shop's products… {read} of {n} shops", { read: num(all.read) });
+  const categoryProgress = phase !== "ready" || !all.complete ? (phase === "ready" ? readingAll : t("Reading the shops…")) : null;
   const activeFilters = categories.length + (inStockOnly ? 1 : 0) + (auctionsOnly ? 1 : 0) + (saleOnly ? 1 : 0) + (ships ? 1 : 0) + (priced ? 1 : 0);
   const failedCatalogues = Object.values(statuses).filter((s) => s === "failed").length;
   const searchPending = scope ? scope.keys.filter((key) => !catalogues[key] && statuses[key] !== "failed").length : 0;
@@ -493,7 +491,11 @@ export function ProductsPage() {
     const inScope = filtered.filter((row) => keys.has(catalogueKey(row.owner, row.catalogueId)));
     return { total: inScope.length, read: inScope.filter((row) => !!catalogues[catalogueKey(row.owner, row.catalogueId)]).length };
   }, [scope, filtered, catalogues]);
-  const cappedNote = `Only the first ${searchScope.total} products were searched; pick a category to narrow it down.`;
+  const cappedNote = tn(
+    searchScope.total,
+    "Only the first {n} products were searched; pick a category to narrow it down.",
+    "Only the first {n} products were searched; pick a category to narrow it down."
+  );
 
   // While reading, the counter shows but isn't announced at every step: screen readers hear the start and the result.
   let status = "";
@@ -501,21 +503,21 @@ export function ProductsPage() {
   if (phase !== "ready") status = "";
   else if (waitingForAll) {
     status = readingAll;
-    spoken = "Reading every shop's products…";
+    spoken = t("Reading every shop's products…");
   } else if (searching && searchPending > 0) {
-    status = `Searching… ${searchScope.read} of ${searchScope.total} products read`;
-    spoken = "Searching…";
+    status = tn(searchScope.total, "Searching… {read} of {n} products read", "Searching… {read} of {n} products read", { read: num(searchScope.read) });
+    spoken = t("Searching…");
   } else if (ships && shopsToCheck.length > 0) {
-    status = `Checking where ${plural(shopsToCheck.length, "shop ships", "shops ship")}…`;
-    spoken = "Checking where the shops ship…";
-  } else if (searching) status = `${plural(results.length, "result", "results")} for “${terms.join(" ")}”`;
-  else if (all.complete) status = plural(filtered.length, "product", "products");
-  else status = "Newest first";
+    status = tn(shopsToCheck.length, "Checking where {n} shop ships…", "Checking where {n} shops ship…");
+    spoken = t("Checking where the shops ship…");
+  } else if (searching) status = tn(results.length, "{n} result for “{text}”", "{n} results for “{text}”", { text: terms.join(" ") });
+  else if (all.complete) status = tn(filtered.length, "{n} product", "{n} products");
+  else status = t("Newest first");
 
   const stockSwitch = (
     <FormControlLabel
       control={<Switch checked={inStockOnly} onChange={(event) => update({ inStockOnly: event.target.checked })} />}
-      label="In stock only"
+      label={t("In stock only")}
       sx={{ minHeight: 44, mr: 0 }}
     />
   );
@@ -524,7 +526,7 @@ export function ProductsPage() {
     <TextField
       select
       size="small"
-      label="Sort"
+      label={t("Sort")}
       value={sort}
       onChange={(event) => update({ sort: event.target.value as ListSort })}
       slotProps={{ select: { MenuProps: selectMenuProps } }}
@@ -532,7 +534,7 @@ export function ProductsPage() {
     >
       {[...PRODUCT_SORTS, ...(auctions > 0 || sort === "ending" ? [AUCTION_SORT] : []), FAVORITES_SORT].map((option) => (
         <MenuItem key={option.value} value={option.value}>
-          {option.label}
+          {tr(option.label)}
         </MenuItem>
       ))}
     </TextField>
@@ -545,27 +547,27 @@ export function ProductsPage() {
     body = (
       <EmptyState
         icon={<CloudOffOutlinedIcon />}
-        title="Couldn't load the shops"
-        description="Your node didn't answer. Try again in a moment."
-        actionLabel="Retry"
+        title={t("Couldn't load the shops")}
+        description={t("Your node didn't answer. Try again in a moment.")}
+        actionLabel={t("Retry")}
         onAction={() => void all.refresh()}
       />
     );
   } else if (all.total === 0 || (all.complete && all.rows.length === 0)) {
     body = (
-      <EmptyState icon={<LocalMallOutlinedIcon />} title="No products yet" description="No shop has listed anything for sale yet." />
+      <EmptyState icon={<LocalMallOutlinedIcon />} title={t("No products yet")} description={t("No shop has listed anything for sale yet.")} />
     );
   } else if (waitingForAll) {
     body = <ProductGridSkeleton count={phone ? 4 : 8} layout={layout} />;
   } else if (filtered.length === 0) {
-    body = <EmptyState icon={<TuneIcon />} title="No products match these filters" actionLabel="Clear filters" onAction={clearFilters} />;
+    body = <EmptyState icon={<TuneIcon />} title={t("No products match these filters")} actionLabel={t("Clear filters")} onAction={clearFilters} />;
   } else if (searching && results.length === 0 && searchPending === 0) {
     body = (
       <EmptyState
         icon={<SearchOffOutlinedIcon />}
-        title={`No products match “${terms.join(" ")}”`}
+        title={t("No products match “{text}”", { text: terms.join(" ") })}
         description={scope?.capped ? cappedNote : undefined}
-        actionLabel="Show all products"
+        actionLabel={t("Show all products")}
         onAction={() => update({ q: "" })}
       />
     );
@@ -578,11 +580,11 @@ export function ProductsPage() {
         {/* The cards' titles are h3: a heading of their own between them and the page's h1, shown when Recently viewed is above. */}
         {recentShown ? (
           <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700, mt: { xs: 0.5, sm: 1 } }}>
-            All products
+            {t("All products")}
           </Typography>
         ) : (
           <Typography component="h2" sx={visuallyHiddenSx}>
-            Every shop&apos;s products
+            {t("Every shop's products")}
           </Typography>
         )}
         <Box onClickCapture={remember}>
@@ -595,7 +597,7 @@ export function ProductsPage() {
                   {product ? (
                     <LocalBoundary
                       label={`The card of product ${row.productId}`}
-                      fallback={<UnavailableCard text="This product couldn't be shown." />}
+                      fallback={<UnavailableCard text={t("This product couldn't be shown.")} />}
                     >
                       <ProductCard
                         product={product}
@@ -621,7 +623,7 @@ export function ProductsPage() {
                     </LocalBoundary>
                   ) : (
                     <ProductCardSkeleton
-                      note={state === "fetching" ? FETCHING_NOTE : state === "failed" ? "Not available on your node right now" : undefined}
+                      note={state === "fetching" ? tr(FETCHING_NOTE) : state === "failed" ? t("Not available on your node right now") : undefined}
                       layout={layout}
                     />
                   )}
@@ -639,13 +641,13 @@ export function ProductsPage() {
         {hasMore ? (
           <Box ref={sentinel} sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
             <Button variant="outlined" color="inherit" onClick={more} disabled={loadingMore} sx={{ minHeight: 44, minWidth: 160 }}>
-              Show more
+              {t("Show more")}
             </Button>
           </Box>
         ) : (
           !searching && (
             <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", mt: 3 }}>
-              That&apos;s every product.
+              {t("That's every product.")}
             </Typography>
           )
         )}
@@ -658,19 +660,19 @@ export function ProductsPage() {
     <Page>
       {(pull > 0 || refreshing) && <PullIndicator pull={pull} refreshing={refreshing} />}
       <ProductsNamesSwitch current="products" />
-      <PageHeader title="Products" subtitle="What every shop has for sale, in one place." />
+      <PageHeader title={t("Products")} subtitle={t("What every shop has for sale, in one place.")} />
       {showControls && (
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5, mb: 2 }}>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
             <TextField
               type="search"
               size="small"
-              placeholder="Search products"
+              placeholder={t("Search products")}
               value={q}
               onChange={(event) => update({ q: event.target.value })}
               sx={{ flex: "1 1 260px", minWidth: 0, "& .MuiInputBase-root": { minHeight: 44 } }}
               slotProps={{
-                htmlInput: { "aria-label": "Search products", enterKeyHint: "search" },
+                htmlInput: { "aria-label": t("Search products"), enterKeyHint: "search" },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
@@ -679,7 +681,7 @@ export function ProductsPage() {
                   ),
                   endAdornment: q ? (
                     <InputAdornment position="end">
-                      <IconButton aria-label="Clear search" onClick={() => update({ q: "" })} edge="end" sx={{ width: 40, height: 40 }}>
+                      <IconButton aria-label={t("Clear search")} onClick={() => update({ q: "" })} edge="end" sx={{ width: 40, height: 40 }}>
                         <CloseIcon fontSize="small" />
                       </IconButton>
                     </InputAdornment>
@@ -698,7 +700,7 @@ export function ProductsPage() {
                 onClick={() => setFiltersOpen(true)}
                 sx={{ minHeight: 44, flex: "1 1 auto" }}
               >
-                {activeFilters ? `Filters (${activeFilters})` : "Filters"}
+                {activeFilters ? t("Filters ({n})", { n: activeFilters }) : t("Filters")}
               </Button>
             ) : (
               <>
@@ -711,7 +713,7 @@ export function ProductsPage() {
                   aria-expanded={categoryAnchor !== null}
                   sx={{ minHeight: 44 }}
                 >
-                  {categories.length ? `Categories (${categories.length})` : "Categories"}
+                  {categories.length ? t("Categories ({n})", { n: categories.length }) : t("Categories")}
                 </Button>
                 {priceFields}
                 {stockSwitch}
@@ -720,12 +722,12 @@ export function ProductsPage() {
             )}
           </Box>
           {categories.length > 0 && (
-            <Box role="group" aria-label="Chosen categories" sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
+            <Box role="group" aria-label={t("Chosen categories")} sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center" }}>
               {categories.map((key) => (
-                <FilterChip key={key} label={labels.get(key) ?? key} on onClick={() => toggleCategory(key)} />
+                <FilterChip key={key} label={tr(labels.get(key) ?? key)} on onClick={() => toggleCategory(key)} />
               ))}
               <Button color="inherit" onClick={() => update({ categories: [] })} sx={{ minHeight: 36 }}>
-                Clear
+                {t("Clear")}
               </Button>
             </Box>
           )}
@@ -753,21 +755,21 @@ export function ProductsPage() {
             <Box role="status" sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
               <Typography variant="body2" color="text.secondary">
                 {all.failed === 1
-                  ? "One shop's products aren't on your node right now."
-                  : `${all.failed} shops' products aren't on your node right now.`}
+                  ? t("One shop's products aren't on your node right now.")
+                  : tn(all.failed, "{n} shop's products aren't on your node right now.", "{n} shops' products aren't on your node right now.")}
               </Typography>
               <Button variant="outlined" color="inherit" onClick={all.retryFailed} sx={{ minHeight: 44 }}>
-                Retry
+                {t("Retry")}
               </Button>
             </Box>
           )}
           {failedCatalogues > 0 && (
             <Box role="status" sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
               <Typography variant="body2" color="text.secondary">
-                Some products aren&apos;t available on your node right now.
+                {t("Some products aren't available on your node right now.")}
               </Typography>
               <Button variant="outlined" color="inherit" onClick={retryCatalogues} sx={{ minHeight: 44 }}>
-                Retry
+                {t("Retry")}
               </Button>
             </Box>
           )}
@@ -787,16 +789,16 @@ export function ProductsPage() {
           anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
           transformOrigin={{ vertical: "top", horizontal: "left" }}
           slotProps={{
-            paper: { role: "dialog", "aria-label": "Categories", sx: { width: 340, maxWidth: "calc(100vw - 32px)", p: 2, mt: 0.5 } },
+            paper: { role: "dialog", "aria-label": t("Categories"), sx: { width: 340, maxWidth: "calc(100vw - 32px)", p: 2, mt: 0.5 } },
           }}
         >
           <CategoryPicker options={options} selected={categories} onToggle={toggleCategory} progress={categoryProgress} />
           <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, mt: 1.5 }}>
             <Button color="inherit" onClick={() => update({ categories: [] })} disabled={categories.length === 0} sx={{ minHeight: 44 }}>
-              Clear
+              {t("Clear")}
             </Button>
             <Button variant="contained" onClick={() => setCategoryAnchor(null)} sx={{ minHeight: 44 }}>
-              Done
+              {t("Done")}
             </Button>
           </Box>
         </Popover>
@@ -806,14 +808,14 @@ export function ProductsPage() {
         <BottomSheet
           open={filtersOpen}
           onClose={() => setFiltersOpen(false)}
-          title="Filters"
+          title={t("Filters")}
           actions={
             <>
               <Button color="inherit" onClick={clearFilters} disabled={!activeFilters} sx={{ minHeight: 44 }}>
-                Clear
+                {t("Clear")}
               </Button>
               <Button variant="contained" fullWidth onClick={() => setFiltersOpen(false)} sx={{ minHeight: 44 }}>
-                {all.complete ? `Show ${plural(filtered.length, "product", "products")}` : "Show products"}
+                {all.complete ? tn(filtered.length, "Show {n} product", "Show {n} products") : t("Show products")}
               </Button>
             </>
           }
@@ -821,13 +823,13 @@ export function ProductsPage() {
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <Box>
               <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>
-                Categories
+                {t("Categories")}
               </Typography>
               <CategoryPicker options={options} selected={categories} onToggle={toggleCategory} progress={categoryProgress} />
             </Box>
             <Box>
               <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>
-                Price
+                {t("Price")}
               </Typography>
               {priceFields}
             </Box>

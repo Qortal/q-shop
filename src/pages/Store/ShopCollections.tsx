@@ -15,8 +15,9 @@ import CollectionsBookmarkOutlinedIcon from "@mui/icons-material/CollectionsBook
 import type { ShopCollection } from "../../qdn/collections";
 import { collectionLink, collectionPath, storePath } from "../../qdn/links";
 import { CopyLinkButton } from "./CopyLinkButton";
+import { t, tn } from "../../i18n/i18n";
 
-const countText = (n: number) => (n === 1 ? "1 product" : `${n} products`);
+const countText = (n: number) => tn(n, "{n} product", "{n} products");
 
 function Picture({ src, size }: { src?: string; size?: number }) {
   return (
@@ -70,15 +71,15 @@ function Picture({ src, size }: { src?: string; size?: number }) {
     return (
       <Box component="section" aria-labelledby={headingId} sx={{ mt: 3, minWidth: 0 }}>
         <Typography id={headingId} component="h2" sx={{ fontSize: 18, fontWeight: 700, mb: 1.5 }}>
-          Collections
+          {t("Collections")}
         </Typography>
         {state === "unavailable" ? (
           <Box role="status" sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
             <Typography variant="body2" color="text.secondary" sx={{ fontSize: 14 }}>
-              This shop&apos;s collections aren&apos;t available on your node right now.
+              {t("This shop's collections aren't available on your node right now.")}
             </Typography>
             <Button variant="outlined" color="inherit" onClick={onRetry} sx={{ minHeight: 44 }}>
-              Retry
+              {t("Retry")}
             </Button>
           </Box>
         ) : (
@@ -160,7 +161,7 @@ function Picture({ src, size }: { src?: string; size?: number }) {
       )}
       {state === "fetching" && (
         <Typography variant="body2" color="text.secondary" role="status" sx={{ fontSize: 14, mt: 0.5 }}>
-          Fetching from peers…
+          {t("Fetching from peers…")}
         </Typography>
       )}
     </Box>
@@ -209,7 +210,7 @@ export function CollectionHeader({
             {collection.title}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ fontSize: 14 }}>
-            Collection · {countText(count)}
+            {t("Collection")} · {countText(count)}
           </Typography>
         </Box>
       </Box>
@@ -218,9 +219,9 @@ export function CollectionHeader({
       )}
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button component={RouterLink} to={storePath(owner, storeId)} variant="outlined" color="inherit" startIcon={<ArrowBackIcon />} sx={{ minHeight: 44 }}>
-          All products
+          {t("All products")}
         </Button>
-        <CopyLinkButton link={collectionLink(owner, storeId, collection.id)} label="Share collection" />
+        <CopyLinkButton link={collectionLink(owner, storeId, collection.id)} label={t("Share collection")} />
       </Box>
     </Box>
   );

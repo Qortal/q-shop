@@ -11,6 +11,7 @@ import { formatPrice } from "../money/pricing";
 import { selectMenuProps } from "../components/common/menuStyle";
 import { agoText } from "../auctions/format";
 import { useNow } from "../hooks/useNow";
+import { t } from "../i18n/i18n";
 
 type Mode = "own" | "market" | "seller";
 
@@ -21,8 +22,10 @@ function parseQort(text: string): number | null {
 }
 
 function quoteText(quote: AssetQuote, label: string, now: number): string {
-  const where = quote.source === "trade" ? `latest trade${quote.at ? `, ${agoText(quote.at, now)}` : ""}` : "lowest offer, no trades yet";
-  return `1 ${label} ≈ ${formatPrice(quote.qort)} QORT on the trade portal (${where}).`;
+  const vars = { asset: label, qort: formatPrice(quote.qort) };
+  if (quote.source !== "trade") return t("1 {asset} ≈ {qort} QORT on the trade portal (lowest offer, no trades yet).", vars);
+  if (!quote.at) return t("1 {asset} ≈ {qort} QORT on the trade portal (latest trade).", vars);
+  return t("1 {asset} ≈ {qort} QORT on the trade portal (latest trade, {ago}).", { ...vars, ago: agoText(quote.at, now) });
 }
 
 export function AssetPriceSetting({
@@ -76,19 +79,19 @@ export function AssetPriceSetting({
       <TextField
         select
         size="small"
-        label={`Other prices in ${label}`}
+        label={t("Other prices in {asset}", { asset: label })}
         value={shown}
         onChange={(e) => choose(e.target.value as Mode)}
         slotProps={{ select: { MenuProps: selectMenuProps } }}
         helperText={
           shown === "own"
-            ? `Buyers pay in ${label} only for products you give a price in it, without delivery.`
-            : `Products without a price in ${label}, and delivery, convert from QORT, so buyers can pay everything in it.`
+            ? t("Buyers pay in {asset} only for products you give a price in it, without delivery.", { asset: label })
+            : t("Products without a price in {asset}, and delivery, convert from QORT, so buyers can pay everything in it.", { asset: label })
         }
       >
-        <MenuItem value="own">Only the prices I set in {label}</MenuItem>
-        <MenuItem value="market">Convert at the trade portal price</MenuItem>
-        <MenuItem value="seller">Convert at my own rate</MenuItem>
+        <MenuItem value="own">{t("Only the prices I set in {asset}", { asset: label })}</MenuItem>
+        <MenuItem value="market">{t("Convert at the trade portal price")}</MenuItem>
+        <MenuItem value="seller">{t("Convert at my own rate")}</MenuItem>
       </TextField>
       {shown === "seller" && (
         <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, flexWrap: "wrap" }}>
@@ -103,7 +106,7 @@ export function AssetPriceSetting({
               onChange(qort ? { from: "seller", qort } : undefined);
             }}
             error={badTyped}
-            helperText={badTyped ? "A number of QORT above 0" : undefined}
+            helperText={badTyped ? t("A number of QORT above 0") : undefined}
             slotProps={{ input: { endAdornment: <Typography color="text.secondary">QORT</Typography> } }}
             sx={{ flex: "1 1 180px" }}
           />
@@ -115,7 +118,7 @@ export function AssetPriceSetting({
               }}
               sx={{ minHeight: 40 }}
             >
-              Use the trade portal&apos;s {formatPrice(quote.qort)}
+              {t("Use the trade portal's {price}", { price: formatPrice(quote.qort) })}
             </Button>
           )}
         </Box>
@@ -123,14 +126,14 @@ export function AssetPriceSetting({
       {shown !== "own" && (
         <Typography variant="body2" color="text.secondary" role="status">
           {quoteFailed
-            ? "Couldn't read the trade portal from your node."
+            ? t("Couldn't read the trade portal from your node.")
             : quote === undefined
-              ? "Reading the trade portal…"
+              ? t("Reading the trade portal…")
               : quote
                 ? quoteText(quote, label, now)
                 : shown === "market"
-                  ? `${label} has no trades or offers for QORT on the trade portal yet: buyers can't pay converted prices in it until it has. Set your own rate instead.`
-                  : `${label} has no trades or offers for QORT on the trade portal yet.`}
+                  ? t("{asset} has no trades or offers for QORT on the trade portal yet: buyers can't pay converted prices in it until it has. Set your own rate instead.", { asset: label })
+                  : t("{asset} has no trades or offers for QORT on the trade portal yet.", { asset: label })}
         </Typography>
       )}
     </Box>

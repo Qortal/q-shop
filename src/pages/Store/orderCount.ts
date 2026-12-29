@@ -18,6 +18,8 @@
 import { useEffect, useState } from "react";
 import { searchQdn, searchQdnAll } from "../../qdn/search";
 import { shopOrdersPrefix, shortStoreIdOf, shortStoreIdOfOrder, storeIdentifier } from "../../qdn/identifiers";
+import { t, tn } from "../../i18n/i18n";
+import { num } from "../../i18n/format";
 
 export const ORDER_COUNT_PAGE = 100;
 export const ORDER_COUNT_MAX_PAGES = 10;
@@ -70,9 +72,9 @@ export async function fetchOrderCount(
 /** "38 orders", "1 order", "No orders yet", "1,000+ orders". */
 export function orderCountLabel(count: OrderCount): string | null {
   if (count.kind !== "count") return null;
-  if (count.capped) return `${count.count.toLocaleString("en-US")}+ orders`;
-  if (count.count === 0) return "No orders yet";
-  return `${count.count.toLocaleString("en-US")} order${count.count === 1 ? "" : "s"}`;
+  if (count.capped) return t("{count}+ orders", { count: num(count.count) });
+  if (count.count === 0) return t("No orders yet");
+  return tn(count.count, "{n} order", "{n} orders");
 }
 
 /** The shop's order count for its header: null while it loads, or when it can't be read. */

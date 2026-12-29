@@ -18,6 +18,8 @@ import { auctionRowOf, type AuctionRow } from "../../auctions/catalog";
 import { auctionTermsOf } from "../../auctions/rules";
 import { variantRowOf, type VariantRow } from "../../variants/model";
 import { stockOf, type ProductStock } from "../../stock/model";
+import { msg, tr } from "../../i18n/i18n";
+import { compareText } from "../../i18n/format";
 
 /** Products per page on the shop and Products pages (Simon, 2026-10-26: 50 before Show more); catalogues are fetched for these only. */
 export const PRODUCTS_PAGE = 50;
@@ -29,17 +31,17 @@ export type ProductSort = "newest" | "oldest" | "price-asc" | "price-desc" | "en
 export type ShopSort = ProductSort | "featured";
 
 export const PRODUCT_SORTS: { value: ProductSort; label: string }[] = [
-  { value: "newest", label: "Newest" },
-  { value: "oldest", label: "Oldest" },
-  { value: "price-asc", label: "Price: low to high" },
-  { value: "price-desc", label: "Price: high to low" },
+  { value: "newest", label: msg("Newest") },
+  { value: "oldest", label: msg("Oldest") },
+  { value: "price-asc", label: msg("Price: low to high") },
+  { value: "price-desc", label: msg("Price: high to low") },
 ];
 
 /** Auctions still open by when they end, then everything else newest first: offered when a list has open auctions. */
-export const AUCTION_SORT: { value: ProductSort; label: string } = { value: "ending", label: "Ending soonest" };
+export const AUCTION_SORT: { value: ProductSort; label: string } = { value: "ending", label: msg("Ending soonest") };
 
 /** The seller's order, offered first on a shop page that has one. */
-export const FEATURED_SORT: { value: ShopSort; label: string } = { value: "featured", label: "Collections" };
+export const FEATURED_SORT: { value: ShopSort; label: string } = { value: "featured", label: msg("Collections") };
 
 /**
  * The sort a shop page shows: the buyer's pick, else the seller's order when
@@ -143,10 +145,13 @@ export function productRowsFromContainer(container: { products?: unknown } | nul
   return rows.sort((a, b) => b.created - a.created);
 }
 
-/** The shop's categories, A to Z. */
+/** A category's name on screen, for searching and sorting ("" for none; a stored one may be anything). */
+const shownCategory = (category: unknown) => (typeof category === "string" ? tr(category) : "");
+
+/** The shop's categories, A to Z by their names on screen. */
 export function categoriesOf(rows: ProductRow[]): string[] {
   return [...new Set(rows.map((row) => row.category).filter((c): c is string => !!c))].sort((a, b) =>
-    a.localeCompare(b, undefined, { sensitivity: "base" })
+    compareText(shownCategory(a), shownCategory(b))
   );
 }
 
@@ -325,11 +330,11 @@ export function searchTerms(text: string): string[] {
     .filter(Boolean);
 }
 
-/** Every word appears in the product's title, description or category. */
+/** Every word appears in the product's title, description or category (its stored name or the one on screen). */
 export function matchesSearch(product: Pick<Product, "title" | "description" | "category"> | undefined, terms: string[]): boolean {
   if (!product) return false;
   if (terms.length === 0) return true;
-  const haystack = `${product.title ?? ""}\n${product.description ?? ""}\n${product.category ?? ""}`.toLowerCase();
+  const haystack = `${product.title ?? ""}\n${product.description ?? ""}\n${product.category ?? ""}\n${shownCategory(product.category)}`.toLowerCase();
   return terms.every((term) => haystack.includes(term));
 }
 

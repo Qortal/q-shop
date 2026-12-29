@@ -12,6 +12,7 @@ import { setNotification } from "../state/features/notificationsSlice";
 import { copyText } from "../utils/clipboard";
 import { COPY_TEXT, copyTarget } from "./sanitize";
 import { useOpenQortalLink } from "./QortalText";
+import { tr } from "../i18n/i18n";
 
 export const RichText = styled("div")(({ theme }) => ({
   width: "100%",
@@ -74,6 +75,6 @@ export function useRichTextLinks() {
     event.preventDefault();
     const messages = COPY_TEXT[target.kind];
     const copied = await copyText(target.text);
-    dispatch(setNotification(copied ? { msg: messages.copied, alertType: "success" } : { msg: messages.failed(target.text), alertType: "error" }));
+    dispatch(setNotification(copied ? { msg: tr(messages.copied), alertType: "success" } : { msg: messages.failed(target.text), alertType: "error" }));
   };
 }

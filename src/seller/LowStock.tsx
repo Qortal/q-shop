@@ -16,6 +16,7 @@ import { useCatalogueLoader } from "./useCatalogueLoader";
 import { editBase } from "./productDraft";
 import type { SellerRow } from "./productList";
 import { statusText } from "../theme/statusText";
+import { t, tn } from "../i18n/i18n";
 
 export const LOW_STOCK = 3;
 const SHOWN = 6;
@@ -43,13 +44,13 @@ export function LowStock({ storeId, onEdit }: { storeId: string; onEdit?: (produ
   return (
     <Box component="section" aria-labelledby={headingId}>
       <Typography id={headingId} component="h2" sx={{ fontSize: 18, fontWeight: 700, mb: 1.5 }}>
-        Running low
+        {t("Running low")}
       </Typography>
       <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, border: 1, borderColor: "divider", borderRadius: 2, overflow: "hidden" }}>
         {low.map(({ row, units }, i) => {
           const details = productOf(row.catalogueId, row.productId) as Record<string, unknown> | undefined;
           const title = typeof details?.title === "string" && details.title.trim() ? details.title.trim() : null;
-          const label = units <= 0 ? "Sold out" : units === 1 ? "1 left" : `${units} left`;
+          const label = units <= 0 ? t("Sold out") : tn(units, "{n} left", "{n} left");
           return (
             <Box component="li" key={row.productId} sx={{ borderTop: i === 0 ? 0 : 1, borderColor: "divider" }}>
               <ButtonBase
@@ -69,7 +70,7 @@ export function LowStock({ storeId, onEdit }: { storeId: string; onEdit?: (produ
         })}
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-        Restock by typing the count again in the product.
+        {t("Restock by typing the count again in the product.")}
       </Typography>
     </Box>
   );

@@ -4,6 +4,7 @@
  * shop before ordering. In the shop's JSON as `languages: [code…]`
  * (additive; ISO 639-1 codes of the list below), shown in their own names.
  */
+import { listed } from "../i18n/i18n";
 export const LANGUAGES: readonly { code: string; name: string }[] = [
   { code: "en", name: "English" },
   { code: "es", name: "Español" },
@@ -61,8 +62,7 @@ export function languageName(code: string): string {
   return NAMES.get(code) ?? code;
 }
 
-/** "English, Português and Deutsch". */
+/** "English, Português and Deutsch", for the screen: the names are their own, the "and" is the app's language's. */
 export function languagesText(codes: readonly string[]): string {
-  const names = codes.map(languageName);
-  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  return listed(codes.map(languageName));
 }

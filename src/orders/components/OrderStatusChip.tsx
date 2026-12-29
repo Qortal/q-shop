@@ -5,6 +5,7 @@ import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import ReplayOutlinedIcon from "@mui/icons-material/ReplayOutlined";
 import HelpOutlineOutlinedIcon from "@mui/icons-material/HelpOutlineOutlined";
+import { t } from "../../i18n/i18n";
 import type { OrderStatusInfo } from "../../state/features/orderSlice";
 import { normalizeStatus, statusColor, statusLabel } from "../status";
 
@@ -36,7 +37,7 @@ export function OrderStatusChip({
       <Box component="span" sx={{ display: "inline-flex" }}>
         <Skeleton variant="rounded" width={88} height={size === "small" ? 24 : 32} aria-hidden />
         <Box component="span" sx={visuallyHidden}>
-          Status loading
+          {t("Status loading")}
         </Box>
       </Box>
     );
@@ -47,7 +48,7 @@ export function OrderStatusChip({
         size={size}
         variant="outlined"
         icon={<HelpOutlineOutlinedIcon />}
-        label="Status unavailable"
+        label={t("Status unavailable")}
         sx={{ fontWeight: 600 }}
       />
     );

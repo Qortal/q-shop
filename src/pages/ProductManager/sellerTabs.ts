@@ -2,16 +2,19 @@
  * The seller page's tabs, in their order: the tab bar and the Overview's
  * links at its foot both list them from here.
  */
+import { msg } from "../../i18n/i18n";
+
 export const SELLER_TABS = ["overview", "products", "collections", "orders", "reviews", "delivery", "shop"] as const;
 export type SellerTab = (typeof SELLER_TABS)[number];
+/** Shown with tr. */
 export const TAB_LABEL: Record<SellerTab, string> = {
-  overview: "Overview",
-  products: "Products",
-  collections: "Collections",
-  orders: "Orders",
-  reviews: "Reviews",
-  delivery: "Delivery",
-  shop: "Shop Settings",
+  overview: msg("Overview"),
+  products: msg("Products"),
+  collections: msg("Collections"),
+  orders: msg("Orders"),
+  reviews: msg("Reviews"),
+  delivery: msg("Delivery"),
+  shop: msg("Shop Settings"),
 };
 
 /**

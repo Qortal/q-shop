@@ -31,6 +31,7 @@ import { BottomSheet } from "../../common/mobile/BottomSheet";
 import { NameSwitcher } from "../NameSwitcher";
 import { navSection, sellerPath } from "../shellState";
 import { MenuSectionTitle } from "./Navbar-styles";
+import { t } from "../../../i18n/i18n";
 
 /** The menu's first column (MenuItem gives ListItemIcon 36 px). */
 const MENU_LEAD_SX = { width: 36, mr: 1, justifyContent: "center" } as const;
@@ -114,7 +115,7 @@ export function AccountMenu({ phone, open, anchorEl, onClose, onOpenBlockedNames
     <Box sx={{ minWidth: 260, maxWidth: phone ? undefined : 340, pb: 0.5 }} onKeyDownCapture={onMenuArrows}>
       {names.length > 1 && (
         <>
-          <MenuSectionTitle>Your names</MenuSectionTitle>
+          <MenuSectionTitle>{t("Your names")}</MenuSectionTitle>
           <NameSwitcher
             names={names.map((n) => n.name)}
             activeName={userName}
@@ -132,8 +133,8 @@ export function AccountMenu({ phone, open, anchorEl, onClose, onOpenBlockedNames
       )}
       {shops.length > 0 && (
         <>
-          <MenuSectionTitle>My shops</MenuSectionTitle>
-          <MenuList aria-label="My shops" disablePadding sx={{ position: "relative", maxHeight: 240, overflowY: "auto" }}>
+          <MenuSectionTitle>{t("My shops")}</MenuSectionTitle>
+          <MenuList aria-label={t("My shops")} disablePadding sx={{ position: "relative", maxHeight: 240, overflowY: "auto" }}>
             {shops.map((shop, _, all) => {
               const titleOf = (s: typeof shop) => s.title || hashMapStores[s.id]?.title || shortStoreIdOf(s.id);
               const title = titleOf(shop);
@@ -148,7 +149,7 @@ export function AccountMenu({ phone, open, anchorEl, onClose, onOpenBlockedNames
                   </ListItemIcon>
                   <ListItemText
                     primary={title}
-                    secondary={current ? (otherName ? `Selling now · as ${otherName}` : "Selling now") : otherName ? `As ${otherName}` : undefined}
+                    secondary={current ? (otherName ? t("Selling now · as {name}", { name: otherName }) : t("Selling now")) : otherName ? t("As {name}", { name: otherName }) : undefined}
                     slotProps={{ primary: { noWrap: true } }}
                   />
                   {current && <CheckIcon fontSize="small" sx={{ color: "primary.main", ml: 1, flexShrink: 0 }} />}
@@ -159,7 +160,7 @@ export function AccountMenu({ phone, open, anchorEl, onClose, onOpenBlockedNames
         </>
       )}
       <MenuList
-        aria-label="Account"
+        aria-label={t("Account")}
         disablePadding
         sx={{ mt: 0.5, pt: 0.5, borderTop: names.length > 1 || myStores.length ? 1 : 0, borderColor: "divider" }}
       >
@@ -173,13 +174,13 @@ export function AccountMenu({ phone, open, anchorEl, onClose, onOpenBlockedNames
           <ListItemIcon sx={MENU_LEAD_SX}>
             <AddBusinessOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Open a new shop" />
+          <ListItemText primary={t("Open a new shop")} />
         </MenuItem>
         <MenuItem component="a" href={`qortal://APP/${MAIL_APP_NAME}`} onClick={onClose} sx={MENU_ROW_SX}>
           <ListItemIcon sx={MENU_LEAD_SX}>
             <EmailOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary={`Messages in ${MAIL_APP_NAME}`} />
+          <ListItemText primary={t("Messages in {app}", { app: MAIL_APP_NAME })} />
         </MenuItem>
         <MenuItem
           onClick={() => {
@@ -191,7 +192,7 @@ export function AccountMenu({ phone, open, anchorEl, onClose, onOpenBlockedNames
           <ListItemIcon sx={MENU_LEAD_SX}>
             <PersonOffOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Blocked names" />
+          <ListItemText primary={t("Blocked names")} />
         </MenuItem>
         <MenuItem
           selected={section === "settings"}
@@ -204,7 +205,7 @@ export function AccountMenu({ phone, open, anchorEl, onClose, onOpenBlockedNames
           <ListItemIcon sx={MENU_LEAD_SX}>
             <SettingsOutlinedIcon fontSize="small" />
           </ListItemIcon>
-          <ListItemText primary="Settings" />
+          <ListItemText primary={t("Settings")} />
         </MenuItem>
       </MenuList>
     </Box>
@@ -212,7 +213,7 @@ export function AccountMenu({ phone, open, anchorEl, onClose, onOpenBlockedNames
 
   if (phone) {
     return (
-      <BottomSheet open={open} onClose={onClose} title={userName || "Account"}>
+      <BottomSheet open={open} onClose={onClose} title={userName || t("Account")}>
         {items}
       </BottomSheet>
     );
@@ -225,7 +226,7 @@ export function AccountMenu({ phone, open, anchorEl, onClose, onOpenBlockedNames
       onClose={onClose}
       anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
       transformOrigin={{ vertical: "top", horizontal: "right" }}
-      slotProps={{ paper: { role: "dialog", "aria-label": `Account menu for ${userName}` } }}
+      slotProps={{ paper: { role: "dialog", "aria-label": t("Account menu for {name}", { name: userName }) } }}
     >
       {items}
     </Popover>

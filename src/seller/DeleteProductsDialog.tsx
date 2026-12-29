@@ -17,6 +17,7 @@ import { FormError } from "./FormError";
 import { PublishProductsDialog } from "./PublishProductsDialog";
 import { useDeleteProducts } from "./useDeleteProducts";
 import { useCatalogueLoader } from "./useCatalogueLoader";
+import { t, tn } from "../i18n/i18n";
 
 /** How many titles the question lists before "and N more". */
 export const LISTED_TITLES = 6;
@@ -70,7 +71,7 @@ export function DeleteProductsDialog({ products, onClose, onDeleted }: DeletePro
         publicKey={publicKey}
         order="index-last"
         verb="delete"
-        settledNote="The products leave your shop once your product list is sent."
+        settledNote={t("The products leave your shop once your product list is sent.")}
         onDone={() => {
           del.done();
           onDeleted?.();
@@ -89,14 +90,14 @@ export function DeleteProductsDialog({ products, onClose, onDeleted }: DeletePro
     <ResponsiveDialog
       open
       onClose={working ? () => {} : onClose}
-      title={n === 1 ? "Delete this product?" : `Delete ${n} products?`}
+      title={tn(n, "Delete this product?", "Delete {n} products?")}
       maxWidth="xs"
       dismissible={!working}
       busy={working}
       actions={
         <>
           <Button color="inherit" onClick={onClose} disabled={working}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant="contained"
@@ -105,18 +106,19 @@ export function DeleteProductsDialog({ products, onClose, onDeleted }: DeletePro
             disabled={working || n === 0}
             startIcon={working ? <CircularProgress size={18} color="inherit" /> : <DeleteOutlineOutlinedIcon />}
           >
-            {n === 1 ? "Delete product" : `Delete ${n} products`}
+            {tn(n, "Delete product", "Delete {n} products")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <Typography>
-          {n === 1 ? "It leaves your shop" : "They leave your shop"}: buyers can no longer find, open or order{" "}
-          {n === 1 ? "it" : "them"}, here or in Q-Shop.
+          {n === 1
+            ? t("It leaves your shop: buyers can no longer find, open or order it, here or in Q-Shop.")
+            : t("They leave your shop: buyers can no longer find, open or order them, here or in Q-Shop.")}
         </Typography>
         {shown.length > 0 && (
-          <Box component="ul" aria-label={n === 1 ? "Product to delete" : "Products to delete"} sx={{ m: 0, pl: 2.5, display: "flex", flexDirection: "column", gap: 0.5 }}>
+          <Box component="ul" aria-label={n === 1 ? t("Product to delete") : t("Products to delete")} sx={{ m: 0, pl: 2.5, display: "flex", flexDirection: "column", gap: 0.5 }}>
             {shown.map((p) => (
               <Typography component="li" key={p.id} sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
                 {p.title}
@@ -124,18 +126,20 @@ export function DeleteProductsDialog({ products, onClose, onDeleted }: DeletePro
             ))}
             {n > shown.length && (
               <Typography component="li" color="text.secondary">
-                and {n - shown.length} more
+                {tn(n - shown.length, "and {n} more", "and {n} more")}
               </Typography>
             )}
           </Box>
         )}
         <Typography variant="body2" color="text.secondary">
-          Orders that include {n === 1 ? "it" : "them"} keep their own copy. To take a product off sale without deleting it, set
-          it to Retired instead.
+          {n === 1
+            ? t("Orders that include it keep their own copy. To take a product off sale without deleting it, set it to Retired instead.")
+            : t("Orders that include them keep their own copy. To take a product off sale without deleting it, set it to Retired instead.")}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Hub asks you to confirm: one publish for each catalogue that held {n === 1 ? "it" : "them"} and one for your
-          product list, with a small fee each.
+          {n === 1
+            ? t("Hub asks you to confirm: one publish for each catalogue that held it and one for your product list, with a small fee each.")
+            : t("Hub asks you to confirm: one publish for each catalogue that held them and one for your product list, with a small fee each.")}
         </Typography>
         {del.notice && <Alert severity="info">{del.notice}</Alert>}
         <FormError message={del.error} />

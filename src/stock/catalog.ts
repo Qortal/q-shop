@@ -7,6 +7,8 @@
  */
 import { jsonToBase64, type CatalogueDoc, type DataContainerDoc, type ProductDraft, type PublishResource } from "../qdn/payloads";
 import { MAX_STOCK, newStock, stockOf, type ProductStock } from "./model";
+import { t } from "../i18n/i18n";
+import { num } from "../i18n/format";
 
 /** The stock section as the form holds it. */
 export interface StockFormValues {
@@ -29,10 +31,13 @@ export function stockFormOf(product: unknown): StockFormValues {
 export function stockFormProblem(form: StockFormValues | undefined, label?: string): string | null {
   if (!form?.tracked) return null;
   const text = form.quantity.trim();
-  const of = label ? ` of ${label}` : "";
-  if (!text) return form.saved ? null : `Type the units in stock${of}.`;
-  if (!/^\d+$/.test(text)) return `Type the units in stock${of} as a whole number.`;
-  if (Number(text) > MAX_STOCK) return `Keep the units in stock${of} to ${MAX_STOCK.toLocaleString("en-US")} at most.`;
+  if (!text && form.saved) return null;
+  if (!text) return label ? t("Type the units in stock of {item}.", { item: label }) : t("Type the units in stock.");
+  if (!/^\d+$/.test(text)) return label ? t("Type the units in stock of {item} as a whole number.", { item: label }) : t("Type the units in stock as a whole number.");
+  if (Number(text) > MAX_STOCK) {
+    const max = num(MAX_STOCK);
+    return label ? t("Keep the units in stock of {item} to {max} at most.", { item: label, max }) : t("Keep the units in stock to {max} at most.", { max });
+  }
   return null;
 }
 

@@ -25,6 +25,7 @@ import { setNotification } from "../state/features/notificationsSlice";
 import { assetIdOf, coinLabel, shopCoins, type CoinId, type ShopCoinSettings } from "./coins";
 import { cachedCoinRate, coinRate, needsRate, rateKey } from "./coinRate";
 import type { AssetRate } from "./assetRates";
+import { t } from "../i18n/i18n";
 
 /**
  * Every price on screen uses this hook, so a failed rate would raise the same
@@ -105,8 +106,8 @@ export function useShopCoin(shop: ShopCoinSettings | null | undefined): ShopCoin
             setNotification({
               alertType: "error",
               msg: isAsset
-                ? `The Q-Assets trade portal has no ${label} price on your node right now. Prices the seller set in ${label} still show; other prices can't be paid in ${label}.`
-                : `Your node has no ${coin} exchange rate right now. Prices the seller set in ${coin} still show; other prices can't be paid in ${coin}.`,
+                ? t("The Q-Assets trade portal has no {coin} price on your node right now. Prices the seller set in {coin} still show; other prices can't be paid in {coin}.", { coin: label })
+                : t("Your node has no {coin} exchange rate right now. Prices the seller set in {coin} still show; other prices can't be paid in {coin}.", { coin }),
             })
           );
         }

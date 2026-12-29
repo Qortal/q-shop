@@ -41,6 +41,7 @@ import { base58Decode, base58Encode } from "../utils/base58";
 import { buyName, sendSignedSale } from "./actions";
 import type { NameAuction } from "./auctions";
 import { fetchNameState } from "./market";
+import { t } from "../i18n/i18n";
 import { decodeSellName, encodeSellName, PUBLIC_KEY_LENGTH, REFERENCE_LENGTH, SIGNATURE_LENGTH, toAtomic, TX_EXPIRY_MS, type SellNameTx } from "./sellNameTx";
 
 export const NAME_SALE_BASE = "q-store-namesale";
@@ -178,21 +179,21 @@ export function buildNameSalePublish(args: { doc: NameSaleDoc; sellerName: strin
 
 async function coreJson(url: string): Promise<unknown> {
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`Your node couldn't answer (${url.split("?")[0]}).`);
+  if (!response.ok) throw new Error(t("Your node couldn't answer ({address}).", { address: url.split("?")[0] }));
   return response.json();
 }
 
 /** A transaction type's fee, QORT × 10^8 (Core's /transactions/unitfee). */
 export async function unitFee(txType: "SELL_NAME" | "BUY_NAME"): Promise<bigint> {
   const fee = String(await coreJson(`/transactions/unitfee?txType=${txType}`));
-  if (!/^\d{1,15}$/.test(fee)) throw new Error("Your node didn't say the fee.");
+  if (!/^\d{1,15}$/.test(fee)) throw new Error(t("Your node didn't say the fee."));
   return BigInt(fee);
 }
 
 /** An address's QORT, QORT × 10^8. */
 export async function balanceOf(address: string): Promise<bigint> {
   const balance = Number(await coreJson(`/addresses/balance/${encodeURIComponent(address)}`));
-  if (!Number.isFinite(balance) || balance < 0) throw new Error("Your node didn't say the balance.");
+  if (!Number.isFinite(balance) || balance < 0) throw new Error(t("Your node didn't say the balance."));
   return toAtomic(balance);
 }
 
@@ -205,12 +206,15 @@ async function accountOf(address: string): Promise<{ publicKey: string | null; r
   };
 }
 
-/** The address and public key behind a name, as Hub gives them (GET_NAME_DATA, GET_ACCOUNT_DATA). */
+/**
+ * The address and public key behind the winner's name, as Hub gives them (GET_NAME_DATA, GET_ACCOUNT_DATA).
+ * The error leaves the name out: one with "cancel" in it would read as the seller's own No (qdn/hubErrors.ts).
+ */
 async function accountOfName(name: string): Promise<{ address: string; publicKey: string }> {
   const data = await qortalRequest({ action: "GET_NAME_DATA", name });
   const address = typeof data?.owner === "string" ? data.owner : "";
   const account = address ? await qortalRequest({ action: "GET_ACCOUNT_DATA", address }) : null;
-  if (!address || typeof account?.publicKey !== "string" || !account.publicKey) throw new Error(`Couldn't find ${name}'s account.`);
+  if (!address || typeof account?.publicKey !== "string" || !account.publicKey) throw new Error(t("Couldn't find the winner's account."));
   return { address, publicKey: account.publicKey };
 }
 
@@ -249,10 +253,10 @@ export async function signSaleFor(args: {
   const now = args.now ?? Date.now;
   try {
     const buyer = await accountOfName(winner.bidder);
-    if (buyer.address === args.seller.address) return { kind: "failed", message: "The winning bid is from your own account." };
+    if (buyer.address === args.seller.address) return { kind: "failed", message: t("The winning bid is from your own account.") };
     const publicKey = args.seller.publicKey ?? (await qortalRequest({ action: "GET_USER_ACCOUNT" }))?.publicKey;
     const ownerPublicKey = typeof publicKey === "string" ? base58Decode(publicKey) : null;
-    if (!ownerPublicKey || ownerPublicKey.length !== PUBLIC_KEY_LENGTH) return { kind: "failed", message: "Couldn't read your account's public key. Sign in again." };
+    if (!ownerPublicKey || ownerPublicKey.length !== PUBLIC_KEY_LENGTH) return { kind: "failed", message: t("Couldn't read your account's public key. Sign in again.") };
     const [fee, account] = await Promise.all([unitFee("SELL_NAME"), accountOf(args.seller.address)]);
     const created = now();
     const unsigned = encodeSellName({
@@ -266,7 +270,7 @@ export async function signSaleFor(args: {
     });
     const signed = await qortalRequest({ action: "SIGN_TRANSACTION", unsignedBytes: base58Encode(unsigned) });
     const signedBytes = typeof signed === "string" ? base58Decode(signed) : null;
-    if (!signedBytes || !isSigned(signedBytes, unsigned)) return { kind: "failed", message: "Hub didn't give back the signed sale. Nothing was sent." };
+    if (!signedBytes || !isSigned(signedBytes, unsigned)) return { kind: "failed", message: t("Hub didn't give back the signed sale. Nothing was sent.") };
     const until = created + TX_EXPIRY_MS - SALE_MARGIN_MS;
     const doc: NameSaleDoc = {
       v: 1,
@@ -295,7 +299,7 @@ export async function signSaleFor(args: {
     return { kind: "sent", until };
   } catch (error) {
     if (isHubDecline(error)) return { kind: "declined" };
-    return { kind: "failed", message: errorMessage(error, "Couldn't sign the sale. Try again.") };
+    return { kind: "failed", message: errorMessage(error, t("Couldn't sign the sale. Try again.")) };
   }
 }
 
@@ -310,9 +314,9 @@ export async function readNameSale(auction: Pick<NameAuction, "name" | "uid">): 
     identifier: nameSaleIdentifier(auction.uid),
     encoding: "base64",
   });
-  if (typeof data !== "string" || !data) throw new Error("Couldn't read the signed sale.");
+  if (typeof data !== "string" || !data) throw new Error(t("Couldn't read the signed sale."));
   const decrypted = await qortalRequest({ action: "DECRYPT_DATA", encryptedData: data });
-  if (typeof decrypted !== "string" || !decrypted) throw new Error("Couldn't open the signed sale.");
+  if (typeof decrypted !== "string" || !decrypted) throw new Error(t("Couldn't open the signed sale."));
   return base64ToJson<NameSaleDoc>(decrypted);
 }
 
@@ -323,14 +327,14 @@ export async function readNameSale(auction: Pick<NameAuction, "name" | "uid">): 
  */
 export function saleProblem(doc: unknown, auction: Pick<NameAuction, "name" | "uid">, winner: Pick<Bid, "bidder" | "amount">, now: number): { problem: string } | { tx: SellNameTx } {
   const d = doc as Partial<NameSaleDoc> | null;
-  if (!d || d.v !== 1 || d.name !== auction.name || d.auction !== auction.uid || typeof d.sale !== "string") return { problem: "The signed sale isn't for this auction." };
-  if (d.buyer !== winner.bidder) return { problem: "The signed sale is for someone else." };
+  if (!d || d.v !== 1 || d.name !== auction.name || d.auction !== auction.uid || typeof d.sale !== "string") return { problem: t("The signed sale isn't for this auction.") };
+  if (d.buyer !== winner.bidder) return { problem: t("The signed sale is for someone else.") };
   const bytes = base58Decode(d.sale);
   const tx = bytes ? decodeSellName(bytes) : null;
-  if (!tx || !tx.signature) return { problem: "The signed sale can't be read." };
-  if (tx.name !== auction.name) return { problem: "The signed sale is for another name." };
-  if (tx.amount !== toAtomic(winner.amount)) return { problem: "The signed sale isn't at your winning bid." };
-  if (tx.timestamp + TX_EXPIRY_MS - SALE_MARGIN_MS <= now) return { problem: "The signed sale has run out: the seller has to sign it again." };
+  if (!tx || !tx.signature) return { problem: t("The signed sale can't be read.") };
+  if (tx.name !== auction.name) return { problem: t("The signed sale is for another name.") };
+  if (tx.amount !== toAtomic(winner.amount)) return { problem: t("The signed sale isn't at your winning bid.") };
+  if (tx.timestamp + TX_EXPIRY_MS - SALE_MARGIN_MS <= now) return { problem: t("The signed sale has run out: the seller has to sign it again.") };
   return { tx };
 }
 
@@ -373,7 +377,7 @@ export async function buySignedSale(args: {
   try {
     doc = await readNameSale(auction);
   } catch (error) {
-    return { kind: "failed", message: errorMessage(error, "Couldn't open the signed sale."), listed: false };
+    return { kind: "failed", message: errorMessage(error, t("Couldn't open the signed sale.")), listed: false };
   }
   const checked = saleProblem(doc, auction, winner, now());
   if ("problem" in checked) return { kind: "failed", message: checked.problem, listed: false };
@@ -383,33 +387,33 @@ export async function buySignedSale(args: {
   let listed: boolean;
   try {
     const state = await fetchNameState(auction.name);
-    if (!state) return { kind: "failed", message: "Your node couldn't read the name. Try again.", listed: false };
-    if (state.owner !== auction.owner) return { kind: "failed", message: "It has changed hands: it's no longer the seller's.", listed: false };
+    if (!state) return { kind: "failed", message: t("Your node couldn't read the name. Try again."), listed: false };
+    if (state.owner !== auction.owner) return { kind: "failed", message: t("It has changed hands: it's no longer the seller's."), listed: false };
     listed = state.forSale;
-    if (listed && !atBid(state.price)) return { kind: "failed", message: "It's on sale at another price now.", listed: false };
+    if (listed && !atBid(state.price)) return { kind: "failed", message: t("It's on sale at another price now."), listed: false };
     if (!listed) {
       const [seller, buyFee, mine, theirs] = await Promise.all([accountOf(auction.owner), unitFee("BUY_NAME"), balanceOf(args.buyerAddress), balanceOf(auction.owner)]);
-      if (seller.publicKey !== base58Encode(tx.ownerPublicKey)) return { kind: "failed", message: "The signed sale isn't from the name's owner.", listed: false };
-      if (mine < amount + buyFee) return { kind: "failed", message: "You don't have enough QORT for your bid and the fee yet.", listed: false };
-      if (theirs < tx.fee) return { kind: "failed", message: "The seller doesn't have the QORT for the sale's fee right now. Try again later.", listed: false };
+      if (seller.publicKey !== base58Encode(tx.ownerPublicKey)) return { kind: "failed", message: t("The signed sale isn't from the name's owner."), listed: false };
+      if (mine < amount + buyFee) return { kind: "failed", message: t("You don't have enough QORT for your bid and the fee yet."), listed: false };
+      if (theirs < tx.fee) return { kind: "failed", message: t("The seller doesn't have the QORT for the sale's fee right now. Try again later."), listed: false };
     }
   } catch (error) {
-    return { kind: "failed", message: errorMessage(error, "Your node couldn't check it. Try again."), listed: false };
+    return { kind: "failed", message: errorMessage(error, t("Your node couldn't check it. Try again.")), listed: false };
   }
   if (!alive()) return { kind: "stopped" };
 
   if (!listed) {
     args.onStep?.("listing");
     const sent = await sendSignedSale(auction.name, doc.sale, winner.amount);
-    if (sent.kind !== "sent") return { kind: "failed", message: sent.kind === "failed" ? sent.message : "It wasn't sent.", listed: false };
+    if (sent.kind !== "sent") return { kind: "failed", message: sent.kind === "failed" ? sent.message : t("It wasn't sent."), listed: false };
     args.onStep?.("waiting");
     const deadline = now() + SALE_WAIT_MS;
     for (;;) {
       if (!alive()) return { kind: "stopped" };
       const state = await fetchNameState(auction.name);
-      if (state && state.owner !== auction.owner) return { kind: "failed", message: "Someone else bought it first.", listed: false };
+      if (state && state.owner !== auction.owner) return { kind: "failed", message: t("Someone else bought it first."), listed: false };
       if (state?.forSale && atBid(state.price)) break;
-      if (now() >= deadline) return { kind: "failed", message: "It's taking longer than usual to go on sale. Once it shows on sale at your bid, buy it here.", listed: false };
+      if (now() >= deadline) return { kind: "failed", message: t("It's taking longer than usual to go on sale. Once it shows on sale at your bid, buy it here."), listed: false };
       await sleep(SALE_POLL_MS);
     }
   }

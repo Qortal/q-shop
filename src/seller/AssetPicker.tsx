@@ -39,12 +39,13 @@ import {
   type CoreAsset,
 } from "../qdn/assets";
 import { autocompletePaperProps } from "../components/common/menuStyle";
+import { t } from "../i18n/i18n";
 
 /** "Can't be paid", "Already accepted", "Whole units only", or nothing: shown beside a suggestion. */
 function assetNote(asset: CoreAsset, accepted: ShopAsset[]): string | null {
-  if (accepted.some((a) => a.id === asset.assetId)) return "Already accepted";
-  if (asset.isUnspendable) return "Can't be transferred";
-  if (asset.isDivisible === false) return "Whole units only";
+  if (accepted.some((a) => a.id === asset.assetId)) return t("Already accepted");
+  if (asset.isUnspendable) return t("Can't be transferred");
+  if (asset.isDivisible === false) return t("Whole units only");
   return null;
 }
 
@@ -84,7 +85,7 @@ export function AssetPicker({ assets, onChange }: AssetPickerProps) {
   const lookUp = async () => {
     setMessage(null);
     const parsed = parseAssetQuery(query);
-    if (!parsed) return setMessage("Type an asset's name or its id number.");
+    if (!parsed) return setMessage(t("Type an asset's name or its id number."));
     setLooking(true);
     try {
       // A name typed in another case: the list knows it ("bhc coin" is "BHC Coin"); Core matches exactly.
@@ -94,10 +95,10 @@ export function AssetPicker({ assets, onChange }: AssetPickerProps) {
       if (!asset) {
         setMessage(
           "id" in parsed
-            ? `No asset #${parsed.id} on your node.`
+            ? t("No asset #{id} on your node.", { id: parsed.id })
             : listed && listed.length > 1
-              ? `Several assets are named "${parsed.name}": pick one from the suggestions.`
-              : `No asset named "${parsed.name}" on your node. Pick one from the suggestions as you type, or Browse.`
+              ? t('Several assets are named "{name}": pick one from the suggestions.', { name: parsed.name })
+              : t('No asset named "{name}" on your node. Pick one from the suggestions as you type, or Browse.', { name: parsed.name })
         );
         return;
       }
@@ -105,7 +106,7 @@ export function AssetPicker({ assets, onChange }: AssetPickerProps) {
       if (problem) setMessage(problem);
       else setQuery("");
     } catch {
-      setMessage("Your node didn't answer. Try again.");
+      setMessage(t("Your node didn't answer. Try again."));
     } finally {
       setLooking(false);
     }
@@ -115,20 +116,20 @@ export function AssetPicker({ assets, onChange }: AssetPickerProps) {
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       {assets.length === 0 ? (
         <Typography variant="body2" color="text.secondary">
-          No assets yet. Buyers can pay in an asset for products you give a price in it, or for everything once you set how it converts.
+          {t("No assets yet. Buyers can pay in an asset for products you give a price in it, or for everything once you set how it converts.")}
         </Typography>
       ) : (
-        <List dense disablePadding aria-label="Accepted assets">
+        <List dense disablePadding aria-label={t("Accepted assets")}>
           {assets.map((asset) => {
-            const label = asset.name || `Asset #${asset.id}`;
+            const label = asset.name || t("Asset #{id}", { id: asset.id });
             return (
               <ListItem key={asset.id} divider sx={{ px: 0, py: 1, display: "block" }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minHeight: 44 }}>
                   <CoinIcon coin={assetCoinId(asset.id)} size={22} />
-                  <ListItemText primary={label} secondary={`Asset #${asset.id}`} sx={{ my: 0 }} />
-                  <Tooltip title="Stop accepting">
+                  <ListItemText primary={label} secondary={t("Asset #{id}", { id: asset.id })} sx={{ my: 0 }} />
+                  <Tooltip title={t("Stop accepting")}>
                     <IconButton
-                      aria-label={`Stop accepting ${asset.name}`}
+                      aria-label={t("Stop accepting {asset}", { asset: asset.name })}
                       onClick={() => onChange((prev) => prev.filter((a) => a.id !== asset.id))}
                       sx={{ width: 44, height: 44 }}
                     >
@@ -184,8 +185,8 @@ export function AssetPicker({ assets, onChange }: AssetPickerProps) {
           getOptionDisabled={(option) => typeof option !== "string" && (option.isUnspendable === true || assets.some((a) => a.id === option.assetId))}
           isOptionEqualToValue={(a, b) => typeof b !== "string" && a.assetId === b.assetId}
           loading={listState === "loading"}
-          loadingText="Loading the node's assets…"
-          noOptionsText={listState === "failed" ? "Couldn't load the node's assets: type an exact name or id and Add" : `No asset matches “${query.trim()}”`}
+          loadingText={t("Loading the node's assets…")}
+          noOptionsText={listState === "failed" ? t("Couldn't load the node's assets: type an exact name or id and Add") : t("No asset matches “{query}”", { query: query.trim() })}
           renderOption={({ key, ...props }, option) => {
             const note = assetNote(option, assets);
             return (
@@ -210,8 +211,8 @@ export function AssetPicker({ assets, onChange }: AssetPickerProps) {
           renderInput={(params) => (
             <TextField
               {...params}
-              label="Asset name or id"
-              helperText="Start typing: the best matches show as you type."
+              label={t("Asset name or id")}
+              helperText={t("Start typing: the best matches show as you type.")}
               onKeyDown={(e) => {
                 // Enter with no suggestion highlighted: look the typed id or name up.
                 if (e.key === "Enter" && !(e.target as HTMLInputElement).getAttribute("aria-activedescendant")) {
@@ -230,10 +231,10 @@ export function AssetPicker({ assets, onChange }: AssetPickerProps) {
           startIcon={looking ? <CircularProgress size={18} /> : undefined}
           sx={{ minHeight: 56 }}
         >
-          Add
+          {t("Add")}
         </Button>
         <Button color="inherit" onClick={() => setBrowseOpen(true)} sx={{ minHeight: 56 }}>
-          Browse
+          {t("Browse")}
         </Button>
       </Box>
       {message && (
@@ -301,16 +302,16 @@ function BrowseAssets({ accepted, onClose, onPick }: { accepted: ShopAsset[]; on
   const more = pages.length === 0 || pages[pages.length - 1].length === ASSET_PAGE;
 
   return (
-    <ResponsiveDialog open onClose={onClose} title="Browse assets" maxWidth="sm">
+    <ResponsiveDialog open onClose={onClose} title={t("Browse assets")} maxWidth="sm">
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         <TextField
           type="search"
-          label="Filter the loaded assets"
+          label={t("Filter the loaded assets")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           slotProps={{ htmlInput: { autoComplete: "off" } }}
         />
-        <List dense disablePadding aria-label="Assets">
+        <List dense disablePadding aria-label={t("Assets")}>
           {shown.map((asset) => {
             const taken = accepted.some((a) => a.id === asset.assetId);
             return (
@@ -324,16 +325,16 @@ function BrowseAssets({ accepted, onClose, onPick }: { accepted: ShopAsset[]; on
                     variant={taken ? "text" : "outlined"}
                     disabled={taken || asset.isUnspendable}
                     onClick={() => onPick(asset)}
-                    aria-label={taken ? `${asset.assetName} is accepted` : `Accept ${asset.assetName}`}
+                    aria-label={taken ? t("{asset} is accepted", { asset: asset.assetName }) : t("Accept {coin}", { coin: asset.assetName })}
                     sx={{ minHeight: 44 }}
                   >
-                    {taken ? "Accepted" : asset.isUnspendable ? "Can't be paid" : "Accept"}
+                    {taken ? t("Accepted") : asset.isUnspendable ? t("Can't be paid") : t("Accept")}
                   </Button>
                 }
               >
                 <ListItemText
                   primary={asset.assetName}
-                  secondary={`Asset #${asset.assetId}`}
+                  secondary={t("Asset #{id}", { id: asset.assetId })}
                   slotProps={{ primary: { noWrap: true } }}
                   sx={{ pr: 12 }}
                 />
@@ -342,29 +343,29 @@ function BrowseAssets({ accepted, onClose, onPick }: { accepted: ShopAsset[]; on
           })}
         </List>
         {!loading && shown.length === 0 && !failed && (
-          <Typography color="text.secondary">{f ? "None of the loaded assets match." : "No assets on your node."}</Typography>
+          <Typography color="text.secondary">{f ? t("None of the loaded assets match.") : t("No assets on your node.")}</Typography>
         )}
         {failed && (
           <Alert
             severity="warning"
             action={
               <Button color="inherit" onClick={() => void loadNext()}>
-                Retry
+                {t("Retry")}
               </Button>
             }
           >
-            Couldn&apos;t load assets from your node.
+            {t("Couldn't load assets from your node.")}
           </Alert>
         )}
         {loading ? (
           <Box sx={{ display: "flex", justifyContent: "center", py: 1 }}>
-            <CircularProgress size={24} aria-label="Loading assets" />
+            <CircularProgress size={24} aria-label={t("Loading assets")} />
           </Box>
         ) : (
           more &&
           !failed && (
             <Button variant="outlined" onClick={() => void loadNext()} sx={{ alignSelf: "center", minHeight: 44 }}>
-              Load more
+              {t("Load more")}
             </Button>
           )
         )}

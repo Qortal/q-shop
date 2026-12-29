@@ -18,7 +18,8 @@ import AddBusinessOutlinedIcon from "@mui/icons-material/AddBusinessOutlined";
 import LocalMallOutlinedIcon from "@mui/icons-material/LocalMallOutlined";
 import { headerFill, primarySoft } from "../../../hub-theme";
 import { useLandscapePhone, usePhoneLayout } from "../../../hooks/usePhoneLayout";
-import { cartLabel, navSection, useCartItemCount, usePendingOrderCount, useSell, useSellLabel, type NavSection } from "../shellState";
+import { cartFacts, navSection, useCartItemCount, usePendingOrderCount, useSell, useSellLabel, type NavSection } from "../shellState";
+import { t, tc } from "../../../i18n/i18n";
 
 /** Height of the bar without the safe-area inset; the spacer and the toasts use it too. */
 export const BOTTOM_NAV_HEIGHT = 64;
@@ -71,7 +72,8 @@ const Item = styled("button", {
   background: "transparent",
   cursor: "pointer",
   flex: "1 1 0",
-  minWidth: 44,
+  // Equal widths, but a longer word (a language's) takes the room it needs.
+  minWidth: "min-content",
   minHeight: 44,
   display: "flex",
   // Compact: icon and label side by side, so the bar can be 48 px tall.
@@ -178,24 +180,24 @@ export function BottomNav() {
 
   const section = navSection(pathname);
   const nav: NavItem[] = [
-    { key: "shops", label: "Shops", icon: <StorefrontOutlinedIcon />, onClick: () => navigate("/") },
-    { key: "products", label: "Products", icon: <LocalMallOutlinedIcon />, onClick: () => navigate("/products") },
+    { key: "shops", label: t("Shops"), icon: <StorefrontOutlinedIcon />, onClick: () => navigate("/") },
+    { key: "products", label: t("Products"), icon: <LocalMallOutlinedIcon />, onClick: () => navigate("/products") },
     {
       key: "cart",
-      label: "Cart",
-      srExtra: cartLabel(items, pending).slice("Cart".length),
+      label: t("Cart"),
+      srExtra: cartFacts(items, pending).map((fact) => `, ${fact}`).join(""),
       icon: <CartBadgeIcon items={items} pending={pending} />,
       onClick: () => navigate("/cart"),
     },
-    { key: "orders", label: "Orders", icon: <ReceiptLongOutlinedIcon />, onClick: () => navigate("/my-orders") },
+    { key: "orders", label: t("Orders"), icon: <ReceiptLongOutlinedIcon />, onClick: () => navigate("/my-orders") },
     // "Manage Shop" (Simon) doesn't fit a fifth of a 360 px phone: "Manage" shows, screen readers hear it whole; "Create" before the account has a shop.
     creating
-      ? { key: "sell", label: "Create", name: "Create Shop", icon: <AddBusinessOutlinedIcon />, onClick: sell }
-      : { key: "sell", label: "Manage", name: "Manage Shop", icon: <SellOutlinedIcon />, onClick: sell },
+      ? { key: "sell", label: tc("verb", "Create"), name: t("Create Shop"), icon: <AddBusinessOutlinedIcon />, onClick: sell }
+      : { key: "sell", label: t("Manage"), name: t("Manage Shop"), icon: <SellOutlinedIcon />, onClick: sell },
   ];
 
   return (
-    <Bar aria-label="Main" compact={compact}>
+    <Bar aria-label={tc("navigation", "Main")} compact={compact}>
       {nav.map((item) => {
         // Names share Products' place on phones (a switch at the top of both pages: names/NamesPage.tsx).
         const active = item.key === section || (item.key === "products" && section === "names");

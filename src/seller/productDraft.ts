@@ -21,6 +21,7 @@ import { DEFAULT_EXTEND_MINUTES, auctionTermsOf, auctionTermsProblem, roundQort,
 import { isListedCategory } from "../constants/categories";
 import { fiatPriceOf, fiatToText, parseFiat, priceDecimals, priceListFromFiat, type FiatPricing } from "../money/fiatPricing";
 import type { VariantFormValues } from "../variants/drafts";
+import { msg, t } from "../i18n/i18n";
 
 export interface PriceEntry {
   currency: string;
@@ -31,15 +32,15 @@ export const PRODUCT_STATUSES = ["AVAILABLE", "OUT_OF_STOCK", "RETIRED"] as cons
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 
 export const STATUS_LABEL: Record<string, string> = {
-  AVAILABLE: "Available",
-  AUCTION: "Auction",
-  OUT_OF_STOCK: "Out of stock",
-  RETIRED: "Retired",
+  AVAILABLE: msg("Available"),
+  AUCTION: msg("Auction"),
+  OUT_OF_STOCK: msg("Out of stock"),
+  RETIRED: msg("Retired"),
 };
 
 /** Physical first: the default for a new product (Simon, 2026-10-22). */
 export const PRODUCT_TYPES = ["physical", "digital"] as const;
-export const TYPE_LABEL: Record<string, string> = { digital: "Digital", physical: "Physical" };
+export const TYPE_LABEL: Record<string, string> = { digital: msg("Digital"), physical: msg("Physical") };
 
 /** Up to 10 pictures (the original's 3 in the catalogue, the rest beside it: qdn/productPictures.ts); the original's 180-character title. */
 export const MAX_PRODUCT_IMAGES = MAX_PRODUCT_PICTURES;
@@ -158,10 +159,10 @@ export function auctionFromForm(form: AuctionFormValues, now: number, saved?: Au
   const reserve = form.reserve.trim() ? parseAmount(form.reserve) : undefined;
   const buyNow = form.buyNow.trim() ? parseAmount(form.buyNow) : undefined;
   const extend = Number(form.extendMinutes);
-  if (!Number.isFinite(start)) return { problem: "Check when the auction starts" };
-  if (!Number.isFinite(end)) return { problem: "Set when the auction ends" };
-  if (reserve !== undefined && !(reserve > 0)) return { problem: "Check the reserve price" };
-  if (buyNow !== undefined && !(buyNow > 0)) return { problem: "Check the buy-now price" };
+  if (!Number.isFinite(start)) return { problem: t("Check when the auction starts") };
+  if (!Number.isFinite(end)) return { problem: t("Set when the auction ends") };
+  if (reserve !== undefined && !(reserve > 0)) return { problem: t("Check the reserve price") };
+  if (buyNow !== undefined && !(buyNow > 0)) return { problem: t("Check the buy-now price") };
   const terms: AuctionTerms = {
     v: 1,
     start,
@@ -174,11 +175,11 @@ export function auctionFromForm(form: AuctionFormValues, now: number, saved?: Au
   // Voiding bids is the seller's at any time (an absurd bid, a winner who didn't pay); the rest follows the rules above.
   if (saved && sameTerms(terms, saved)) return { terms: withVoids(saved, form.voided) };
   if (saved && now >= saved.start && now < saved.end) {
-    if (!sameTerms({ ...terms, end: saved.end }, saved)) return { problem: "Bidding has started: only the end can change now, to later" };
-    if (terms.end < saved.end) return { problem: "Bidding has started: the end can only move later" };
+    if (!sameTerms({ ...terms, end: saved.end }, saved)) return { problem: t("Bidding has started: only the end can change now, to later") };
+    if (terms.end < saved.end) return { problem: t("Bidding has started: the end can only move later") };
   }
   if (saved && now >= saved.end && terms.start < saved.end) {
-    return { problem: "This auction has ended. To run it again, clear Starts (or set a new start) and set a new end" };
+    return { problem: t("This auction has ended. To run it again, clear Starts (or set a new start) and set a new end") };
   }
   const problem = auctionTermsProblem(terms, now);
   return problem ? { problem } : { terms: withVoids(terms, form.voided) };
@@ -308,34 +309,34 @@ export function validateProductForm(
     priceOptional?: boolean;
   } = {}
 ): string | null {
-  if (values.images.length === 0 && !options.imagesOptional) return "Add at least one image";
-  if (values.images.length > MAX_PRODUCT_IMAGES) return `Use at most ${MAX_PRODUCT_IMAGES} images`;
-  if (!values.title.trim()) return "Add a title";
+  if (values.images.length === 0 && !options.imagesOptional) return t("Add at least one image");
+  if (values.images.length > MAX_PRODUCT_IMAGES) return t("Use at most {max} images", { max: MAX_PRODUCT_IMAGES });
+  if (!values.title.trim()) return t("Add a title");
   // Only formatted HTML is stored as such (plain text is the original's description, which has no limit).
   if (!isPlainHtml(values.description) && normalizeQuillHtml(values.description).length > MAX_DESCRIPTION_HTML) {
-    return "Shorten the description: it is too long to publish with its formatting";
+    return t("Shorten the description: it is too long to publish with its formatting");
   }
-  if (!values.category.trim()) return "Pick a category";
-  if (!isListedCategory(values.category) && values.category !== options.oldCategory) return "Pick a category from the list";
+  if (!values.category.trim()) return t("Pick a category");
+  if (!isListedCategory(values.category) && values.category !== options.oldCategory) return t("Pick a category from the list");
   if (values.sale === "auction") {
     const result = auctionFromForm(values.auction ?? defaultAuctionValues(options.now ?? Date.now()), options.now ?? Date.now(), options.savedAuction);
     return "problem" in result ? result.problem : null;
   }
   const fiatText = options.pricing ? (values.fiat ?? "").trim() : "";
-  if (fiatText && typedFiat(values, options.pricing) === null) return `Check the ${options.pricing?.currency} price`;
+  if (fiatText && typedFiat(values, options.pricing) === null) return t("Check the {coin} price", { coin: options.pricing?.currency ?? "" });
   // A price in the shop's currency gives the QORT and ARRR prices.
   const fromFiat = !!fiatText;
   const qortText = (values.prices.QORT ?? "").trim();
-  if (!fromFiat && !(parseAmount(qortText) > 0) && !(options.priceOptional && !qortText)) return "Set a price in QORT above 0";
+  if (!fromFiat && !(parseAmount(qortText) > 0) && !(options.priceOptional && !qortText)) return t("Set a price in QORT above 0");
   for (const coin of coins) {
     if (coin === "QORT" || (fromFiat && coin === "ARRR")) continue;
     const text = (values.prices[coin] ?? "").trim();
     if (text && Number.isNaN(parseAmount(text))) {
-      return `Check the ${assetIdOf(coin) !== null ? "asset" : coin} price`;
+      return assetIdOf(coin) !== null ? t("Check the asset price") : t("Check the {coin} price", { coin });
     }
     // An indivisible asset moves in whole units only (qdn/assets.ts).
     if (text && options.wholeOnly?.includes(coin) && !Number.isInteger(parseAmount(text))) {
-      return "Use whole units for the price in an asset that can't be split";
+      return t("Use whole units for the price in an asset that can't be split");
     }
   }
   // In variants each item's units are checked with it (variants/drafts.ts).

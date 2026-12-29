@@ -49,14 +49,24 @@
 import type { CartLine } from "../money/order";
 import { formatPrice, qortPrice, type PricedProduct } from "../money/pricing";
 import { coinPriceFromFiat, fiatPriceOf, formatFiat, priceDecimals, priceListFromFiat, type FiatPricing } from "../money/fiatPricing";
-import { ALL_COUNTRY_CODES, ALL_STATE_CODES, US, countryCode, countryName, stateCode } from "../constants/shipping";
+import { ALL_COUNTRY_CODES, ALL_STATE_CODES, US, countryCode, stateCode } from "../constants/shipping";
+import { locale, msg, t, tr } from "../i18n/i18n";
+import { formatDate, shownCountry } from "../i18n/format";
 
 export const DELIVERY_LINE_ID = "q-store-delivery";
 export const MAX_PROFILES = 20;
 export const MAX_ZONES = 30;
 /** Delivery options besides the zones' own prices. */
 export const MAX_OPTIONS = 4;
-export const BASE_OPTION_NAME = "Standard";
+export const BASE_OPTION_NAME = msg("Standard");
+/** Ideas for a new option's name, the most asked for first. */
+export const OPTION_IDEAS = [msg("Express"), msg("Tracked"), msg("Economy")] as const;
+/** What a new pickup point is called until the seller names it. */
+export const PICKUP_OPTION_NAME = msg("Pick up");
+const GIVEN_NAMES: ReadonlySet<string> = new Set([BASE_OPTION_NAME, ...OPTION_IDEAS, PICKUP_OPTION_NAME]);
+
+/** An option's name for the screen: the ones the app gave are translated, the seller's own stay. What is published keeps `name`. */
+export const shownOptionName = (name: string): string => (GIVEN_NAMES.has(name) ? tr(name) : name);
 
 /** An amount in the delivery prices' currency: "5.00 USD", "2.5 QORT". */
 export function deliveryMoney(value: number, currency: string): string {
@@ -118,7 +128,6 @@ export interface PickupPlace {
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 /** The week from Monday, as days are listed. */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
-export const DAY_NAME = DAY_NAMES;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function pickupPlaceOf(raw: unknown): PickupPlace | null {
@@ -132,23 +141,31 @@ export function pickupPlaceOf(raw: unknown): PickupPlace | null {
   return { country: p.country, address, days: WEEK_ORDER.filter((d) => days.includes(d)), ...(from && { from }), ...(to && { to }) };
 }
 
+/** A day's short name for the screen: 0 Sunday … 6 Saturday. */
+export function dayName(day: number): string {
+  // 1 January 2023 was a Sunday.
+  return locale() === "en" ? DAY_NAMES[day] : formatDate(Date.UTC(2023, 0, 1 + day), { weekday: "short", timeZone: "UTC" });
+}
+
 /** "Mon–Fri, Sun": days in a row joined. */
 export function pickupDays(days: readonly number[]): string {
   const order = WEEK_ORDER.filter((d) => days.includes(d));
-  if (order.length === 7) return "every day";
+  if (order.length === 7) return t("every day");
   const runs: number[][] = [];
   for (const d of order) {
     const last = runs[runs.length - 1];
     if (last && WEEK_ORDER.indexOf(d) === WEEK_ORDER.indexOf(last[last.length - 1]) + 1) last.push(d);
     else runs.push([d]);
   }
-  return runs.map((r) => (r.length > 2 ? `${DAY_NAMES[r[0]]}–${DAY_NAMES[r[r.length - 1]]}` : r.map((d) => DAY_NAMES[d]).join(", "))).join(", ");
+  return runs.map((r) => (r.length > 2 ? `${dayName(r[0])}–${dayName(r[r.length - 1])}` : r.map(dayName).join(", "))).join(", ");
 }
 
-/** "Rua Augusta 10, Lisbon, Portugal · Mon–Fri 10:00–18:00" */
+/** "Rua Augusta 10, Lisbon, Portugal · Mon–Fri 10:00–18:00", for the screen */
 export function pickupText(place: PickupPlace): string {
-  const hours = place.from && place.to ? ` ${place.from}–${place.to}` : place.from ? ` from ${place.from}` : place.to ? ` until ${place.to}` : "";
-  return `${place.address}, ${countryName(place.country)} · ${pickupDays(place.days)}${hours}`;
+  const days = pickupDays(place.days);
+  const { from, to } = place;
+  const open = from && to ? `${days} ${from}–${to}` : from ? t("{days} from {time}", { days, time: from }) : to ? t("{days} until {time}", { days, time: to }) : days;
+  return `${place.address}, ${shownCountry(place.country)} · ${open}`;
 }
 
 export interface DeliveryProfile {
@@ -295,7 +312,7 @@ export interface DeliveryChoiceInfo {
   pickup?: true;
 }
 
-/** Every option the doc names, the zones' own prices first. */
+/** Every option the doc names, the zones' own prices first. A name is as published (shownOptionName shows it), a pickup point's note is for the screen. */
 export function deliveryOptionsOf(doc: DeliveryDoc): DeliveryChoiceInfo[] {
   // A pickup point says where and when after the seller's own note.
   const options = (doc.options ?? []).map(({ place, ...o }) => (place ? { ...o, note: [o.note, pickupText(place)].filter(Boolean).join(" · ") } : o));
@@ -414,7 +431,7 @@ export function quoteDelivery(args: {
     }
     const zone = country ? zoneFor(zones, country, state) : null;
     if (!zone) {
-      unavailable.push(...lines.map((l) => String(l.product?.title ?? "An item")));
+      unavailable.push(...lines.map((l) => String(l.product?.title ?? t("An item"))));
       continue;
     }
     // The zone's own prices, or its price for the chosen option (an option it doesn't price isn't offered).

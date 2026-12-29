@@ -34,6 +34,7 @@ import type { SellerRow } from "./productList";
 import { draftsOfShop } from "./shopDrafts";
 import { usePricingCatalogues } from "./usePricingCatalogues";
 import { PRICES_DRAFTS_TEXT, useShopPricing } from "./useShopPricing";
+import { t, tn, tr } from "../i18n/i18n";
 
 const titleOf = (details: Record<string, unknown> | undefined) => (typeof details?.title === "string" ? details.title.trim() : "");
 
@@ -73,8 +74,8 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
   const update = async () => {
     setFormError(null);
     if (!current || busy || loading || blocking.length > 0 || !changed) return;
-    if (Number.isNaN(q)) return setFormError(`Type how much one QORT is worth in ${currency}: a number above 0.`);
-    if (currentStore?.id && Object.keys(draftsOfShop(allDrafts, currentStore.id)).length > 0) return setFormError(PRICES_DRAFTS_TEXT);
+    if (Number.isNaN(q)) return setFormError(t("Type how much one QORT is worth in {currency}: a number above 0.", { currency }));
+    if (currentStore?.id && Object.keys(draftsOfShop(allDrafts, currentStore.id)).length > 0) return setFormError(tr(PRICES_DRAFTS_TEXT));
     const pricing = { currency, rates: { ...current.rates, QORT: q } };
     const changes = priceChanges(
       followers.map((f) => ({ productId: f.row.productId, product: f.product, value: f.value })),
@@ -93,13 +94,13 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
       <ResponsiveDialog
         open
         onClose={busy ? () => {} : onClose}
-        title="QORT rate"
+        title={t("QORT rate")}
         maxWidth="xs"
         busy={busy}
         actions={
           <>
             <Button color="inherit" onClick={onClose} disabled={busy}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="contained"
@@ -107,18 +108,20 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
               disabled={busy || loading || blocking.length > 0 || !changed}
               startIcon={p.preparing ? <CircularProgress size={18} color="inherit" /> : undefined}
             >
-              {p.preparing ? "Preparing…" : "Update prices"}
+              {p.preparing ? t("Preparing…") : t("Update prices")}
             </Button>
           </>
         }
       >
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Typography variant="body2" color="text.secondary">
-            {currentStore?.title || "Your shop"} prices its products in {currency}. Change what one QORT is worth, and every product priced in {currency} gets the
-            QORT price it gives{takesArrr ? "; ARRR prices keep their own rate" : ""}.
+            {currentStore?.title ? t("{shop} prices its products in {currency}.", { shop: currentStore.title, currency }) : t("Your shop prices its products in {currency}.", { currency })}{" "}
+            {takesArrr
+              ? t("Change what one QORT is worth, and every product priced in {currency} gets the QORT price it gives; ARRR prices keep their own rate.", { currency })
+              : t("Change what one QORT is worth, and every product priced in {currency} gets the QORT price it gives.", { currency })}
           </Typography>
           <TextField
-            label="1 QORT is worth"
+            label={t("1 QORT is worth")}
             value={rate}
             onChange={(e) => {
               setRate(sanitizeFiatInput(e.target.value, RATE_DECIMALS));
@@ -131,7 +134,7 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
             disabled={busy}
             required
             error={!!rate.trim() && Number.isNaN(q)}
-            helperText={`Now ${rateToText(current.rates.QORT)} ${currency}`}
+            helperText={t("Now {price}", { price: `${rateToText(current.rates.QORT)} ${currency}` })}
             slotProps={{
               htmlInput: { inputMode: "decimal", autoComplete: "off" },
               input: { endAdornment: <InputAdornment position="end">{currency}</InputAdornment> },
@@ -140,20 +143,22 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
           <Box role="status" sx={{ minHeight: 24 }}>
             {loading ? (
               <Typography variant="body2" color="text.secondary">
-                Reading your products… {total > 1 ? `(${read} of ${total})` : ""}
+                {total > 1 ? t("Reading your products… ({read} of {total})", { read, total }) : t("Reading your products…")}
               </Typography>
             ) : (
               <>
                 <Typography variant="body2">
                   {followers.length === 0
-                    ? `No product is priced in ${currency} yet: only the rate is saved.`
-                    : followers.length === 1
-                      ? `1 product is priced in ${currency}.`
-                      : `${followers.length} products are priced in ${currency}.`}
+                    ? t("No product is priced in {currency} yet: only the rate is saved.", { currency })
+                    : tn(followers.length, "{n} product is priced in {currency}.", "{n} products are priced in {currency}.", { currency })}
                 </Typography>
                 {sample && !Number.isNaN(q) && (
                   <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-                    {`For example ${titleOf(sample.product) || "a product"}: ${fiatToText(sample.value, currency)} ${currency} = ${coinPriceFromFiat(sample.value, q)} QORT`}
+                    {t("For example {product}: {price} = {qort} QORT", {
+                      product: titleOf(sample.product) || t("a product"),
+                      price: `${fiatToText(sample.value, currency)} ${currency}`,
+                      qort: coinPriceFromFiat(sample.value, q),
+                    })}
                   </Typography>
                 )}
               </>
@@ -161,8 +166,11 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
           </Box>
           {missingProducts > 0 && (
             <Alert severity="info">
-              {missingProducts === 1 ? "1 product is" : `${missingProducts} products are`} missing from {missingProducts === 1 ? "its catalogue" : "their catalogues"}{" "}
-              (a publish that didn&apos;t finish) and can&apos;t be repriced here.
+              {tn(
+                missingProducts,
+                "{n} product is missing from its catalogue (a publish that didn't finish) and can't be repriced here.",
+                "{n} products are missing from their catalogues (a publish that didn't finish) and can't be repriced here."
+              )}
             </Alert>
           )}
           {blocking.length > 0 && (
@@ -170,11 +178,11 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
               severity="warning"
               action={
                 <Button color="inherit" onClick={retryBlocking} sx={{ minHeight: 44 }}>
-                  Retry
+                  {t("Retry")}
                 </Button>
               }
             >
-              Some products couldn&apos;t be read from your node yet, so the rate can&apos;t be changed until they are.
+              {t("Some products couldn't be read from your node yet, so the rate can't be changed until they are.")}
             </Alert>
           )}
           {p.notice && <Alert severity="info">{p.notice}</Alert>}
@@ -189,7 +197,7 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
               disabled={busy}
               sx={{ alignSelf: "flex-start", minHeight: 44 }}
             >
-              All rates and prices
+              {t("All rates and prices")}
             </Button>
           )}
         </Box>
@@ -198,7 +206,7 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
       {review && (
         <PriceReviewDialog
           review={review}
-          titleOf={(productId) => titleOf(followers.find((f) => f.row.productId === productId)?.product) || "Product"}
+          titleOf={(productId) => titleOf(followers.find((f) => f.row.productId === productId)?.product) || t("Product")}
           onBack={() => setReview(null)}
           onPublish={() => void send(review)}
         />
@@ -211,7 +219,7 @@ export function QuickRateDialog({ onClose }: { onClose: () => void }) {
           labels={p.job.labels}
           publicKey={publicKey}
           what="prices"
-          settledNote="Your products keep their old prices until these are published."
+          settledNote={t("Your products keep their old prices until these are published.")}
           onDone={() => {
             p.done();
             onClose();

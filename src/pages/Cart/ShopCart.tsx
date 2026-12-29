@@ -6,7 +6,7 @@ import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import { AmountTag } from "../../components/money/PriceTag";
 import { useShopCoin } from "../../money/useShopCoin";
 import { coinLabel } from "../../money/coins";
-import { noRateText } from "../../money/coinRate";
+import { noRateForText } from "../../money/coinRate";
 import type { CartLine } from "../../money/order";
 import { storePath } from "../../qdn/links";
 import { shortStoreIdOf } from "../../qdn/identifiers";
@@ -14,12 +14,13 @@ import { PHONE_MEDIA } from "../../hooks/usePhoneLayout";
 import { CartItem } from "./CartItem";
 import { CoinPicker } from "./CoinPicker";
 import { Picture } from "./Picture";
-import { checkoutBlock, checkoutLinesOf, isLeftOut, priceLines, withLineStock, type CartViewLine } from "./cartLines";
+import { checkoutBlock, checkoutLinesOf, isLeftOut, noPriceText, priceLines, withLineStock, type CartViewLine } from "./cartLines";
 import { stockOf } from "../../stock/model";
 import { useStockLeft } from "../../stock/notes";
 import type { ShopCartView } from "./useCartData";
 import { FreeDeliveryBar } from "../../delivery/FreeDeliveryBar";
 import { namedAfterOwner } from "../../shop/owner";
+import { t, tc, tn } from "../../i18n/i18n";
 
 export interface CheckoutGate {
   allowed: boolean;
@@ -28,7 +29,7 @@ export interface CheckoutGate {
 }
 
 function ShopLogo({ src, title }: { src?: string; title: string }) {
-  return <Picture src={src} alt={`${title} logo`} size={44} fit="contain" fallback={<StorefrontOutlinedIcon aria-hidden />} />;
+  return <Picture src={src} alt={t("{name} logo", { name: title })} size={44} fit="contain" fallback={<StorefrontOutlinedIcon aria-hidden />} />;
 }
 
 /**
@@ -61,7 +62,7 @@ export function ShopCart({
   const { coins, coin, rate, rateLoading, rateError, setCoin } = useShopCoin(view.shop);
   const { shop, owner, storeId } = view;
   const gone = view.shopPhase === "gone";
-  const title = shop?.title || view.knownTitle || (gone ? shortStoreIdOf(storeId) : "") || "Shop";
+  const title = shop?.title || view.knownTitle || (gone ? shortStoreIdOf(storeId) : "") || tc("noun", "Shop");
   // Counted products (stock/model.ts): what's left of each, from the shop's order notes.
   const stockItems = view.lines.flatMap((line) => {
     const stock = line.state === "ready" ? stockOf(line.product) : null;
@@ -74,7 +75,7 @@ export function ShopCart({
   const counted = lines.filter((line) => stockOf(line.product));
   const priced = priceLines(lines, coin, rate, rateLoading, rateError);
 
-  const blocked = checkoutBlock({ ...view, lines: viewLines }, gate.allowed ? undefined : (gate.reason ?? "Sign in to check out."));
+  const blocked = checkoutBlock({ ...view, lines: viewLines }, gate.allowed ? undefined : (gate.reason ?? t("Sign in to check out.")));
 
   return (
     <Paper
@@ -101,7 +102,7 @@ export function ShopCart({
           </Typography>
           {owner && !namedAfterOwner(title, owner) && (
             <Typography variant="body2" color="text.secondary" noWrap>
-              by {owner}
+              {t("by {name}", { name: owner })}
             </Typography>
           )}
         </Box>
@@ -109,7 +110,7 @@ export function ShopCart({
 
       {!shop && view.shopPhase === "retrying" && (
         <Typography role="status" variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Fetching the shop from peers…
+          {t("Fetching the shop from peers…")}
         </Typography>
       )}
       {!shop && view.shopPhase === "gone" && (
@@ -119,12 +120,12 @@ export function ShopCart({
           action={
             onRemoveShop ? (
               <Button color="inherit" onClick={() => onRemoveShop(view)} sx={{ minHeight: 44 }}>
-                Remove items
+                {t("Remove items")}
               </Button>
             ) : undefined
           }
         >
-          Its owner deleted this shop, so these items can&apos;t be bought.
+          {t("Its owner deleted this shop, so these items can't be bought.")}
         </Alert>
       )}
       {!shop && view.shopPhase === "failed" && (
@@ -134,17 +135,17 @@ export function ShopCart({
           action={
             owner ? (
               <Button color="inherit" onClick={() => onRetryShop(view)} sx={{ minHeight: 44 }}>
-                Retry
+                {t("Retry")}
               </Button>
             ) : undefined
           }
         >
-          {owner ? "This shop isn't available on your node right now." : "This cart doesn't say whose shop it is. Remove its items."}
+          {owner ? t("This shop isn't available on your node right now.") : t("This cart doesn't say whose shop it is. Remove its items.")}
         </Alert>
       )}
 
       {/* Its lines lay out by the list's own width (CartItem.tsx). */}
-      <Box component="ul" sx={{ m: 0, p: 0, containerType: "inline-size" }} aria-label={`Items from ${title}`}>
+      <Box component="ul" sx={{ m: 0, p: 0, containerType: "inline-size" }} aria-label={t("Items from {shop}", { shop: title })}>
         {viewLines.map((line) => (
           <CartItem
             key={line.productId}
@@ -185,31 +186,33 @@ export function ShopCart({
             {shop && owner && <FreeDeliveryBar owner={owner} storeId={storeId} lines={lines} />}
             {!priced.ok && priced.reason === "price" && priced.missing.length > 0 && (
               <Typography variant="body2" color="text.secondary">
-                {priced.missing.join(", ")} {priced.missing.length === 1 ? "has" : "have"} no price in {coinLabel(coin, shop)}.
+                {noPriceText(priced.missing, coinLabel(coin, shop))}
               </Typography>
             )}
             {!priced.ok && priced.reason === "no-rate" && (
               <Typography variant="body2" color="text.secondary">
-                {noRateText(coin, coinLabel(coin, shop))}, so {priced.missing.join(", ")} can&apos;t be paid in {coinLabel(coin, shop)}. Pick
-                another coin, or remove {priced.missing.length === 1 ? "it" : "them"} to pay in {coinLabel(coin, shop)}.
+                {noRateForText(coin, coinLabel(coin, shop), priced.missing.join(", "))}{" "}
+                {priced.missing.length === 1
+                  ? t("Pick another coin, or remove it to pay in {coin}.", { coin: coinLabel(coin, shop) })
+                  : t("Pick another coin, or remove them to pay in {coin}.", { coin: coinLabel(coin, shop) })}
               </Typography>
             )}
             {leftOut > 0 && (
               <Typography variant="body2" color="text.secondary">
-                {leftOut === 1 ? "1 item can't be bought now and is" : `${leftOut} items can't be bought now and are`} left out of checkout.
+                {tn(leftOut, "{n} item can't be bought now and is left out of checkout.", "{n} items can't be bought now and are left out of checkout.")}
               </Typography>
             )}
             {counted.length > 0 && (
               <Typography variant="body2" color="text.secondary">
-                This shop counts its stock: your order shows publicly how many of{" "}
-                {counted.map((line) => line.product?.title?.trim() || "an item").join(", ")} you bought (not your address or what you paid), so
-                every buyer sees what&apos;s left.
+                {t("This shop counts its stock: your order shows publicly how many of {items} you bought (not your address or what you paid), so every buyer sees what's left.", {
+                  items: counted.map((line) => line.product?.title?.trim() || t("an item")).join(", "),
+                })}
               </Typography>
             )}
           </Box>
           <Box sx={{ display: "flex", flexDirection: "column", alignItems: { xs: "stretch", sm: "flex-end" }, gap: 1 }}>
             <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2 }}>
-              <Typography sx={{ fontWeight: 700, fontSize: 16 }}>Subtotal</Typography>
+              <Typography sx={{ fontWeight: 700, fontSize: 16 }}>{t("Subtotal")}</Typography>
               {priced.ok ? (
                 <AmountTag value={priced.amount} coin={coin} shop={shop} size="large" sx={{ fontSize: 20 }} />
               ) : (
@@ -222,10 +225,10 @@ export function ShopCart({
               onClick={() => onCheckout(view, lines, leftOut)}
               disabled={blocked !== undefined}
               aria-describedby={blocked ? `${headingId}-why` : undefined}
-              aria-label={`Check out ${title}`}
+              aria-label={t("Check out {shop}", { shop: title })}
               sx={{ minHeight: 48, minWidth: { sm: 200 } }}
             >
-              Check out
+              {t("Check out")}
             </Button>
             {blocked && (
               <Typography id={`${headingId}-why`} variant="body2" color="text.secondary" sx={{ textAlign: { sm: "right" } }}>
