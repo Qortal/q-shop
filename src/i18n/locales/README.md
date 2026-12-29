@@ -25,7 +25,7 @@ Everything a person sees, hears from a screen reader or gets in a message goes t
   of a file stays in the language the app started in.
 - **Never what is published, sent, stored or compared**: metadata, tags, identifiers, order lines,
   Q-Mails, categories, country names in addresses. Those are the same in every language.
-  `QSHOP_MARK_TEXTS=1 npm test` checks it: every write that carries a translated text fails.
+  `npm run test:marked` checks it: every write that carries a translated text fails.
 - Counts, dates, countries and sorting: `num()`, `formatDate()`, `shownCountry()`, `compareText()` of
   `format.ts`; lists: `listed()` of `i18n.ts`. Money keeps `formatPrice()`, the same in every
   language.
