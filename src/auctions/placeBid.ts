@@ -5,10 +5,9 @@
  * before saying it failed, so a retry never places it twice.
  */
 import { errorMessage, isHubDecline, isHubTimeout } from "../qdn/hubErrors";
-import { invalidateQdnSearches, resourceExists } from "../qdn/search";
-import { buildBidPublish } from "./bids";
+import { resourceExists } from "../qdn/search";
+import { buildBidPublish, forgetBids } from "./bids";
 import { MAX_BID, roundQort, type AuctionState, type Bid } from "./rules";
-import { BID_BASE } from "../qdn/identifiers";
 
 export const BID_PUBLISH_TIMEOUT_MS = 5 * 60_000;
 export const TOO_MANY_BIDS = "This auction has more bids than the app can read (1,000), so its result can't be checked here: it takes no bids or payments. Ask the seller.";
@@ -52,8 +51,7 @@ export async function placeBid(args: {
     : buildBidPublish({ name: args.name, productId: args.productId, storeId: args.storeId, seller: args.seller, amount: args.amount, uid: args.uid, now });
   const bid: Bid = { id: built.identifier, bidder: args.name, amount: roundQort(args.amount), created: now };
   const placed = (): BidOutcome => {
-    // Product and name bids alike (q-store-bid-…, q-store-namebid-…).
-    invalidateQdnSearches((url) => url.includes(BID_BASE) || url.includes("q-store-namebid-"));
+    forgetBids();
     return { kind: "placed", bid };
   };
   try {

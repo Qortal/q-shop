@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { resetQdnCaches } from "../qdn/search";
+import { makeChain } from "../test/chain";
 import { VoidBids } from "./VoidBids";
 
 const PRODUCT = "q-store-product-my-shop-AbCdEf1234";
@@ -31,5 +32,23 @@ describe("voiding bids", () => {
     expect(boxes[0]).toBeChecked();
     fireEvent.click(boxes[1]);
     expect(onChange).toHaveBeenCalledWith(["q-store-bid-my-shop-AbCdEf1234-TTT999", "q-store-bid-my-shop-AbCdEf1234-AAA111"]);
+  });
+
+  it("leaves out what no block had in time, which can't win anyway, and reads once while the form is edited", async () => {
+    const chain = makeChain();
+    const signed = (name: string, uid: string, amount: number, created: number, block: number) => {
+      const bid = row(name, uid, amount, created);
+      return { ...bid, latestSignature: chain.publish(name, bid.identifier, block) };
+    };
+    const rows = [signed("Ann", "AAA111", 12, T0 + 1000, T0 + 2000), signed("Late", "LATE01", 50, T0 + 3000, T0 + 7_200_000)];
+    const node = vi.fn(async (url: string) => chain.answer(url) ?? { ok: true, status: 200, json: async () => rows, text: async () => JSON.stringify(rows) });
+    vi.stubGlobal("fetch", node);
+    const list = () => <VoidBids productId={PRODUCT} seller="Seller" terms={{ ...terms }} voided={[]} onChange={() => {}} />;
+    const { rerender } = render(list());
+    expect(await screen.findByRole("checkbox", { name: /^Void: Ann, 12.00 QORT/ })).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+    const asked = node.mock.calls.length;
+    rerender(list());
+    expect(node).toHaveBeenCalledTimes(asked);
   });
 });

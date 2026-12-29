@@ -5,9 +5,9 @@
  * repriced meanwhile can't be bought at the old price.
  *
  * An auction (names/auctions.ts) follows its bids live (auctions/useAuction:
- * every 30 s, faster near its end), takes bids while it runs, and at its end
- * shows each side the next step (names/AuctionEnd.tsx): the seller signs the
- * sale for the winner, the winner buys it.
+ * every 30 s, faster near its end), takes bids while it runs, and once its
+ * result is final shows each side the next step (names/AuctionEnd.tsx): the
+ * seller signs the sale for the winner, the winner buys it.
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alert, Box, Button, Chip, Collapse, InputAdornment, Stack, TextField, Typography } from "@mui/material";
@@ -22,13 +22,14 @@ import { parseAmount, sanitizeAmountInput } from "../seller/productDraft";
 import { errorMessage, isHubDecline } from "../qdn/hubErrors";
 import { invalidateQdnSearches } from "../qdn/search";
 import { useAuction } from "../auctions/useAuction";
-import { placeBid } from "../auctions/placeBid";
+import { placeBid, TOO_MANY_BIDS } from "../auctions/placeBid";
+import { LeftOutNote, SettlingNote, UntoldNote } from "../auctions/ResultNotes";
 import { MAX_BID, timeLeft } from "../auctions/rules";
 import { ExplorerButton, SellerLine, useSellerName } from "./parts";
 import { CopyLinkButton } from "../pages/Store/CopyLinkButton";
 import { nameLink } from "../qdn/links";
 import { fetchNameState, shortAddress, type NameState } from "./market";
-import { buildNameAuctionEnd, buildNameBidPublish, fetchNameBids, NAME_AUCTION_ID, type NameAuction } from "./auctions";
+import { auctionKey, buildNameAuctionEnd, buildNameBidPublish, fetchNameBids, NAME_AUCTION_ID, type NameAuction } from "./auctions";
 import { buyName, cancelNameSale, type NameTxResult, type PendingName } from "./actions";
 import { AuctionEnd } from "./AuctionEnd";
 import type { MarketItem } from "./useNamesMarket";
@@ -166,7 +167,7 @@ export function NameDialog({
         {!stillYours ? (
           <Alert severity="info">It has changed hands since this list was read: it&apos;s no longer for sale here.</Alert>
         ) : item.auction ? (
-          <NameAuctionBox auction={item.auction} nameState={live} mine={mine} viewer={viewer} sellerName={sellerName} pending={pending} onChanged={() => {
+          <NameAuctionBox key={auctionKey(item.auction)} auction={item.auction} nameState={live} mine={mine} viewer={viewer} sellerName={sellerName} pending={pending} onChanged={() => {
             onChanged();
             readState();
           }} />
@@ -237,8 +238,8 @@ function NameAuctionBox({
   onChanged: () => void;
 }) {
   const reader = useCallback((options: { fresh?: boolean }) => fetchNameBids(auction, options), [auction]);
-  const a = useAuction(`nameauc:${auction.uid}`, auction.terms, auction.name, reader);
-  const { state, now } = a;
+  const a = useAuction(auctionKey(auction), auction.terms, auction.name, reader);
+  const { state, now, winner } = a;
   // What shows: the viewer's own bids on their way already in; the result goes by `state`.
   const shown = a.shown;
   const [amountText, setAmountText] = useState("");
@@ -246,7 +247,6 @@ function NameAuctionBox({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [showBids, setShowBids] = useState(false);
   const high = shown.high;
-  const winner = a.settling || a.confirming ? null : state.winner;
   const iWon = !!winner && viewer.names.has(winner.bidder);
   const iLead = !!high && viewer.names.has(high.bidder);
   const typed = amountText.trim() ? parseAmount(amountText) : shown.minNext;
@@ -330,7 +330,7 @@ function NameAuctionBox({
         {high && state.phase === "live" && (
           <Typography variant="body2" component="div" sx={{ fontWeight: iLead ? 600 : 400, mt: 0.5 }}>
             {iLead ? (
-              a.pendingIds.has(high.id) ? "You lead (your bid is on its way to your node)." : "You lead."
+              a.pending.has(high) ? "You lead (your bid is on its way to your node)." : "You lead."
             ) : (
               <>
                 Leading: <Bidder name={high.bidder} size={20} />
@@ -345,7 +345,7 @@ function NameAuctionBox({
             {showBids ? "Hide bids" : `Show bids (${shown.accepted.length})`}
           </Button>
           <Collapse in={showBids} unmountOnExit>
-            <BidList id="name-auction-bids" bids={shown.accepted} now={now} mine={viewer.names} pending={a.pendingIds} />
+            <BidList id="name-auction-bids" bids={shown.accepted} now={now} mine={viewer.names} pending={a.pending} />
           </Collapse>
         </Box>
       )}
@@ -355,7 +355,22 @@ function NameAuctionBox({
         </Typography>
       )}
 
-      {state.phase === "live" && !mine && (
+      {a.status === "failed" && (
+        <Alert
+          severity="warning"
+          action={
+            <Button color="inherit" onClick={() => void a.refresh()} sx={{ minHeight: 44 }}>
+              Try again
+            </Button>
+          }
+        >
+          The bids couldn&apos;t be loaded from your node{state.phase === "live" && !mine ? ", so bidding waits until they are" : ""}.
+        </Alert>
+      )}
+      {a.incomplete && <Alert severity="warning">{TOO_MANY_BIDS}</Alert>}
+      <LeftOutNote late={a.late} unread={a.unread} />
+
+      {state.phase === "live" && !mine && a.status !== "failed" && (
         <Box component="form" onSubmit={bid} noValidate sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "flex-start" }}>
           <TextField
             label="Your bid"
@@ -377,7 +392,7 @@ function NameAuctionBox({
         </Typography>
       )}
 
-      {mine && state.phase !== "ended" && state.accepted.length === 0 && (
+      {mine && state.phase !== "ended" && a.status === "ready" && !a.incomplete && state.accepted.length === 0 && (
         <Button variant="outlined" color="inherit" onClick={() => void endAuction()} disabled={busy} sx={{ minHeight: 44, alignSelf: "flex-start" }}>
           End auction
         </Button>
@@ -388,10 +403,9 @@ function NameAuctionBox({
         </Typography>
       )}
 
-      {state.phase === "ended" && (a.settling || a.confirming) && (
-        <Alert severity="info">Checking the last bids before the result is final…</Alert>
-      )}
-      {state.phase === "ended" && !a.settling && !a.confirming && !state.winner && (
+      {a.settling && <SettlingNote />}
+      {a.untold && <UntoldNote onCheck={a.refresh} />}
+      {a.final && !winner && (
         <Alert
           severity="info"
           action={

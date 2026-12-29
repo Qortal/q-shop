@@ -25,7 +25,9 @@ import { parseAmount, sanitizeAmountInput } from "../seller/productDraft";
 import { usePendingOrders } from "../pages/Cart/usePendingOrders";
 import type { CheckoutBuyer } from "../money/checkout";
 import { useAuction } from "./useAuction";
+import { isSameBid } from "./confirm";
 import { Bidder, BidList } from "./BidList";
+import { LeftOutNote, SettlingNote, UntoldNote } from "./ResultNotes";
 import { placeBid, TOO_MANY_BIDS } from "./placeBid";
 import { auctionCheckoutShop, wonLine } from "./auctionCheckout";
 import { isAuctionPaid, noteAuctionPaid } from "./paid";
@@ -36,7 +38,6 @@ import { lazyWithRetry } from "../utils/lazyWithRetry";
 const CheckoutDialog = lazyWithRetry(() => import("../pages/Cart/CheckoutDialog").then((m) => ({ default: m.CheckoutDialog })));
 const bidUid = new ShortUniqueId({ length: 6 });
 const EPSILON = 1e-9;
-
 
 const qort = (value: number) => `${formatPrice(value)} QORT`;
 
@@ -69,7 +70,7 @@ export function AuctionPanel({
   const user = useSelector((state: RootState) => state.auth.user);
   const { signIn, authenticating } = useShellActions();
   const auction = useAuction(productId, terms, owner);
-  const { state, now } = auction;
+  const { state, now, winner } = auction;
   const [amountText, setAmountText] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -86,11 +87,8 @@ export function AuctionPanel({
   // What shows (the viewer's own bids on their way already in); the result and paying go by `state`.
   const shown = auction.shown;
   const high = shown.high;
-  const winner = state.winner;
   const iLead = !!high && myNames.has(high.bidder);
-  // Just ended, or its winner being checked against the chain: the result isn't final yet.
-  const pending = auction.settling || auction.confirming;
-  const iWon = !!winner && !pending && myNames.has(winner.bidder);
+  const iWon = !!winner && myNames.has(winner.bidder);
   const paid = !!winner && (paidNow === winner.id || isAuctionPaid(productId, winner.id));
   const unfinished = pendingOrders.some((order) => order.details && Object.prototype.hasOwnProperty.call(order.details, productId));
   const extended = state.end > terms.end && !state.boughtNow;
@@ -159,17 +157,17 @@ export function AuctionPanel({
     setNotice(null);
     const read = await auction.refresh();
     setChecking(false);
-    if (!read) return setNotice({ severity: "error", text: "Couldn't confirm the result with your node. Try again in a moment." });
-    if (!read.complete) return setNotice({ severity: "error", text: TOO_MANY_BIDS });
-    const latest = read.state;
-    if (!latest.winner || latest.winner.id !== winner.id) return setNotice({ severity: "warning", text: "The result changed with the latest bids. Check it again." });
-    setCheckout(latest.winner);
+    if (read && !read.complete) return setNotice({ severity: "error", text: TOO_MANY_BIDS });
+    if (!read?.told) return setNotice({ severity: "error", text: "Couldn't confirm the result with your node. Try again in a moment." });
+    const latest = read.state.winner;
+    if (!latest || !isSameBid(latest, winner)) return setNotice({ severity: "warning", text: "The result changed with the latest bids. Check it again." });
+    setCheckout(latest);
   };
 
   let phaseText: string;
   if (state.phase === "upcoming") phaseText = `Starts in ${timeLeft(terms.start - now)}`;
   else if (live) phaseText = `Ends in ${timeLeft(state.end - now)}`;
-  else if (pending) phaseText = "Just ended";
+  else if (auction.settling) phaseText = "Just ended";
   else phaseText = "Ended";
 
   const whenLine =
@@ -184,12 +182,14 @@ export function AuctionPanel({
   const ignored = auction.status === "ready" ? Math.max(0, auction.read - state.accepted.length) : 0;
 
   let action: ReactNode = null;
-  if (isOwner) {
+  if (state.phase === "ended" && !auction.final) {
+    // No result to show yet, or none that can be told (the bids are loading, couldn't be read, or are too many: said above).
+    if (auction.settling) action = <SettlingNote />;
+    else if (auction.untold) action = <UntoldNote onCheck={auction.refresh} />;
+  } else if (isOwner) {
     action =
       state.phase !== "ended" ? (
         <Alert severity="info">This is your auction. Bids show here as they come in; you can&apos;t bid on it yourself.</Alert>
-      ) : pending ? (
-        <SettlingNote confirming={auction.confirming} />
       ) : winner ? (
         <Alert
           severity="success"
@@ -258,8 +258,6 @@ export function AuctionPanel({
         </Typography>
       </Box>
     );
-  } else if (pending) {
-    action = <SettlingNote confirming={auction.confirming} />;
   } else if (winner && iWon) {
     action = paid ? (
       <Alert
@@ -316,7 +314,6 @@ export function AuctionPanel({
     action = <Typography color="text.secondary">It ended without a sale{high ? ": the reserve wasn't reached" : ": there were no bids"}.</Typography>;
   }
 
-
   return (
     <Box
       component="section"
@@ -343,7 +340,7 @@ export function AuctionPanel({
       <Box sx={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 1 }}>
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" color="text.secondary">
-            {high ? (state.phase === "ended" ? "Winning bid" : "Current bid") : "Starting bid"}
+            {winner ? "Winning bid" : high ? (state.phase === "ended" ? "Highest bid" : "Current bid") : "Starting bid"}
           </Typography>
           {loading ? (
             <Skeleton width={160} height={40} aria-label="Loading bids" />
@@ -363,7 +360,7 @@ export function AuctionPanel({
           {high && state.phase !== "ended" && (
             <Typography component="li" variant="body2" sx={{ fontWeight: iLead ? 700 : 400 }}>
               {iLead ? (
-                auction.pendingIds.has(high.id) ? "You're the highest bidder (your bid is on its way to your node)." : "You're the highest bidder."
+                auction.pending.has(high) ? "You're the highest bidder (your bid is on its way to your node)." : "You're the highest bidder."
               ) : (
                 <>
                   Highest bidder: <Bidder name={high.bidder} size={20} />
@@ -373,7 +370,13 @@ export function AuctionPanel({
           )}
           {terms.reserve !== undefined && (
             <Typography component="li" variant="body2">
-              {state.reserveMet ? "The reserve price is met." : state.phase === "ended" ? "The reserve price wasn't met." : "The reserve price isn't met yet."}
+              {auction.status !== "ready" || auction.incomplete
+                ? "There is a reserve price."
+                : state.reserveMet
+                  ? "The reserve price is met."
+                  : auction.final
+                    ? "The reserve price wasn't met."
+                    : "The reserve price isn't met yet."}
             </Typography>
           )}
           {terms.buyNow !== undefined && state.phase !== "ended" && (
@@ -398,12 +401,7 @@ export function AuctionPanel({
       )}
       {auction.stale && <Typography variant="body2" color="text.secondary">Couldn&apos;t check for new bids just now; trying again.</Typography>}
       {auction.incomplete && <Alert severity="warning">{TOO_MANY_BIDS}</Alert>}
-      {auction.late > 0 && (
-        <Typography variant="body2" color="text.secondary">
-          {auction.late === 1 ? "1 bid doesn't count" : `${auction.late} bids don't count`}: the chain confirmed {auction.late === 1 ? "it" : "them"} later than
-          {auction.late === 1 ? " it claims" : " they claim"}.
-        </Typography>
-      )}
+      <LeftOutNote late={auction.late} unread={auction.unread} />
 
       {preview ? <Box inert>{action}</Box> : action}
 
@@ -444,7 +442,7 @@ export function AuctionPanel({
         </Button>
       </Box>
       <Collapse in={showBids} unmountOnExit>
-        <BidList id="auction-bids" bids={shown.accepted} now={now} mine={myNames} pending={auction.pendingIds} />
+        <BidList id="auction-bids" bids={shown.accepted} now={now} mine={myNames} pending={auction.pending} />
         {ignored > 0 && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
             {ignored === 1 ? "1 more bid doesn't count" : `${ignored} more bids don't count`}: too low when placed, outside the auction&apos;s times, the seller&apos;s
@@ -459,6 +457,9 @@ export function AuctionPanel({
           </Typography>
           <Typography component="li" variant="body2">
             Bids count in the order they were placed, and each must beat the one before by a small step.
+          </Typography>
+          <Typography component="li" variant="body2">
+            A bid counts only if a block had it within ten minutes of when it was placed, so the result is final about ten minutes after the end.
           </Typography>
           {terms.extendMinutes > 0 && (
             <Typography component="li" variant="body2">
@@ -494,19 +495,6 @@ export function AuctionPanel({
           />
         </Suspense>
       )}
-    </Box>
-  );
-}
-
-function SettlingNote({ confirming }: { confirming: boolean }) {
-  return (
-    <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-      <CircularProgress size={16} aria-hidden />
-      <Typography variant="body2">
-        {confirming
-          ? "Confirming the result: checking the winning bid's time against the chain."
-          : "Confirming the result: bids from the last seconds can take a minute or two to show."}
-      </Typography>
     </Box>
   );
 }

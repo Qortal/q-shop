@@ -18,7 +18,7 @@
  *   JSON `{v: 1, name, auction: uid, amount, coin: "QORT", created}`,
  *   metadata `title: "Bid"`, `description: "bid:<amount>;to:<name>"`, read
  *   like product bids (who and when are Core's, an edited bid doesn't count,
- *   the winner is checked against the chain).
+ *   nor one that no block had in time).
  * - At the end the seller signs a sale of the name at the winning bid
  *   (SELL_NAME) without sending it, and it goes to the winner privately
  *   (names/handover.ts); the winner sends it and buys the name (BUY_NAME).
@@ -27,13 +27,14 @@
  *   winning bid either way. Listing it publicly at the winning bid, as
  *   before, stays as the other way.
  *
- * New data, additive only: the original Names app and Q-Shop never read it.
+ * New data, additive only: Q-Shop 1 never reads it. The Names app runs the
+ * same auctions, so what is stored and who wins must stay the same in both.
  */
 import { DELETED_TITLE, isDeletedRow } from "../qdn/deleted";
 import { jsonToBase64 } from "../qdn/payloads";
 import { searchQdnAll, type QdnResourceSummary } from "../qdn/search";
-import { bidDescription, bidsWithPrefix } from "../auctions/bids";
-import { amountString, roundQort, type AuctionTerms, type Bid } from "../auctions/rules";
+import { bidDescription, readBids, type BidsRead } from "../auctions/bids";
+import { amountString, roundQort, type AuctionTerms } from "../auctions/rules";
 
 export const NAME_AUCTION_ID = "q-store-nameauction";
 export const NAME_BID_BASE = "q-store-namebid";
@@ -176,11 +177,12 @@ export function buildNameBidPublish(args: { bidder: string; auction: NameAuction
   };
 }
 
-/** Every bid on the auction (at most 1,000 rows), for its name only. */
-export async function fetchNameBids(auction: Pick<NameAuction, "uid" | "name">, options: { fresh?: boolean } = {}): Promise<{ bids: Bid[]; complete: boolean }> {
-  const { rows, complete } = await searchQdnAll(
-    { service: "DOCUMENT", identifier: nameBidPrefix(auction.uid), prefix: true, includemetadata: true, reverse: false },
-    { pageSize: 100, maxPages: 10, fresh: options.fresh }
-  );
-  return { bids: bidsWithPrefix(rows, nameBidPrefix(auction.uid), auction.name), complete };
+/** Every bid on the auction, for its name only: one published under the name itself is the seller's. */
+export function fetchNameBids(auction: Pick<NameAuction, "uid" | "name" | "terms">, options: { fresh?: boolean } = {}): Promise<BidsRead> {
+  return readBids(nameBidPrefix(auction.uid), auction.name, auction.terms, options);
+}
+
+/** Two names can be listed with the same uid: anyone can copy one. */
+export function auctionKey(auction: Pick<NameAuction, "uid" | "name">): string {
+  return `nameauc:${auction.uid}:${auction.name}`;
 }

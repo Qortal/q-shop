@@ -41,6 +41,8 @@ export interface QdnResourceSummary {
   created?: number;
   updated?: number;
   size?: number;
+  /** The transaction that published it, the last one (Core 6.1 and later). */
+  latestSignature?: string;
   metadata?: {
     title?: string;
     description?: string;

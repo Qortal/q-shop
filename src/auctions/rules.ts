@@ -49,6 +49,8 @@ export interface Bid {
   created: number;
   /** Changed since it was placed: it doesn't count. */
   edited?: boolean;
+  /** Its transaction: the block that has it says whether it was placed in time (auctions/confirm.ts). */
+  signature?: string;
 }
 
 export type AuctionPhase = "upcoming" | "live" | "ended";
