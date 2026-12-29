@@ -22,9 +22,10 @@ import { parseAmount, sanitizeAmountInput } from "../seller/productDraft";
 import { errorMessage, isHubDecline } from "../qdn/hubErrors";
 import { invalidateQdnSearches } from "../qdn/search";
 import { useAuction } from "../auctions/useAuction";
+import { isSameBid } from "../auctions/confirm";
 import { placeBid, TOO_MANY_BIDS } from "../auctions/placeBid";
 import { LeftOutNote, SettlingNote, UntoldNote } from "../auctions/ResultNotes";
-import { MAX_BID, timeLeft } from "../auctions/rules";
+import { MAX_BID, timeLeft, type Bid } from "../auctions/rules";
 import { ExplorerButton, SellerLine, useSellerName } from "./parts";
 import { CopyLinkButton } from "../pages/Store/CopyLinkButton";
 import { nameLink } from "../qdn/links";
@@ -293,8 +294,33 @@ function NameAuctionBox({
     if (result.kind === "sent") onChanged();
   };
 
-  const endAuction = () =>
-    send(async () => {
+  /** The latest bids, before anything is sent on their account; says so when the node can't give them. */
+  const latestBids = async () => {
+    const read = await a.refresh();
+    if (read?.told) return read.state;
+    setNotice({ severity: "error", text: read && !read.complete ? TOO_MANY_BIDS : "Couldn't read the latest bids from your node, so nothing was sent. Try again in a moment." });
+    return null;
+  };
+
+  /** Whether `winner` still is the one by the latest bids. */
+  const stillWins = async (winner: Bid) => {
+    setNotice(null);
+    const latest = await latestBids();
+    if (!latest) return false;
+    if (latest.winner && isSameBid(latest.winner, winner)) return true;
+    setNotice({ severity: "warning", text: "The winning bid has changed meanwhile, so nothing was sent." });
+    return false;
+  };
+
+  const endAuction = async () => {
+    if (busy) return;
+    setBusy(true);
+    setNotice(null);
+    const latest = await latestBids();
+    setBusy(false);
+    if (!latest) return;
+    if (latest.phase === "ended" ? latest.winner : latest.accepted.length > 0) return setNotice({ severity: "warning", text: "Someone bid meanwhile, so the auction wasn't ended." });
+    await send(async () => {
       try {
         await qortalRequest(buildNameAuctionEnd(auction.name) as never);
         invalidateQdnSearches((url) => url.includes(NAME_AUCTION_ID));
@@ -304,6 +330,7 @@ function NameAuctionBox({
         return { kind: "failed", message: errorMessage(error, "Couldn't end the auction. Try again.") };
       }
     }, "Sent. The auction ends once QDN has it.");
+  };
 
   return (
     <Box component="section" aria-label="Auction" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -420,7 +447,7 @@ function NameAuctionBox({
         </Alert>
       )}
       {winner && (mine || iWon) && (
-        <AuctionEnd auction={auction} winner={winner} nameState={nameState} mine={mine} viewer={viewer} seller={seller} pending={pending} onChanged={onChanged} />
+        <AuctionEnd auction={auction} winner={winner} nameState={nameState} mine={mine} viewer={viewer} seller={seller} pending={pending} stillWins={() => stillWins(winner)} onChanged={onChanged} />
       )}
       {winner && !mine && !iWon && <Alert severity="info">{`Won by ${winner.bidder} at ${qort(winner.amount)}.`}</Alert>}
       {notice && (

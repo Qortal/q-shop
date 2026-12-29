@@ -4,10 +4,11 @@
  *
  * The seller signs the sale for the winner (names/handover.ts): it goes to
  * them privately, and goes on sale only when they buy it. Listing it publicly
- * at the winning bid, as before, stays as the other way. The winner buys a
- * signed sale in one press: Q-Shop puts it on sale with the seller's
- * signature, waits for the next block, then Hub asks them to buy it. A name
- * already on sale at the winning bid is bought as any listed name.
+ * at the winning bid, as before, stays as the other way. Either way the bids
+ * are read again first: nothing is sent for someone who no longer wins. The
+ * winner buys a signed sale in one press: Q-Shop puts it on sale with the
+ * seller's signature, waits for the next block, then Hub asks them to buy
+ * it. A name already on sale at the winning bid is bought as any listed name.
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, Box, Button } from "@mui/material";
@@ -80,6 +81,7 @@ export function AuctionEnd({
   viewer,
   seller,
   pending,
+  stillWins,
   onChanged,
 }: {
   auction: NameAuction;
@@ -92,6 +94,8 @@ export function AuctionEnd({
   seller: string;
   /** What was sent for the name and waits for the next block (names/actions.ts). */
   pending: PendingName | undefined;
+  /** Reads the bids again: whether `winner` still is the one (if not, or if that can't be told, the box says so). */
+  stillWins: () => Promise<boolean>;
   onChanged: () => void;
 }) {
   const now = useNow(30_000);
@@ -118,22 +122,24 @@ export function AuctionEnd({
     };
   }, []);
 
-  const sendTx = async (run: () => Promise<NameTxResult>, sent: string) => {
+  const sendTx = async (run: () => Promise<NameTxResult>, sent: string, allowed = async () => true) => {
     if (busy) return;
     setRunning("tx");
     setNotice(null);
+    if (!(await allowed())) return setRunning(null);
     const result = await run();
     setRunning(null);
     setNotice(txNotice(result, sent));
     if (result.kind === "sent") onChanged();
   };
 
-  const listPublicly = () => sendTx(() => sellName(auction.name, winner.amount), `Sent. Once the next block confirms it, ${winner.bidder} can buy it.`);
+  const listPublicly = () => sendTx(() => sellName(auction.name, winner.amount), `Sent. Once the next block confirms it, ${winner.bidder} can buy it.`, stillWins);
 
   const sign = async () => {
     if (busy || !viewer.address) return;
     setRunning("sign");
     setNotice(null);
+    if (!(await stillWins())) return setRunning(null);
     const result = await signSaleFor({ auction, winner, seller: { address: viewer.address, publicKey: viewer.publicKey, name: viewer.name }, mailUid: mailUid() });
     setRunning(null);
     if (result.kind === "sent") {

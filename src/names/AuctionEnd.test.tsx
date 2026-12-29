@@ -250,6 +250,41 @@ describe("who won a name auction", () => {
     expect(within(dialog).queryByRole("button", { name: /Sign the sale|List publicly|Close it/ })).toBeNull();
   });
 
+  it.each(["Sign the sale", "List publicly"])("lets the seller send nothing to someone who no longer wins: %s", async (label) => {
+    const { dialog } = openDialog(sellerViewer());
+    const button = await within(dialog).findByRole("button", { name: label });
+    bids!.push(bid("Other", "BBB222", 20, now - 2 * HOUR));
+    fireEvent.click(button);
+    expect(await within(dialog).findByText("The winning bid has changed meanwhile, so nothing was sent.")).toBeInTheDocument();
+    expect(await within(dialog).findByText(/^Other won at 20\.00 QORT/)).toBeInTheDocument();
+    expect(q.callsFor("SIGN_TRANSACTION")).toHaveLength(0);
+    expect(q.callsFor("SELL_NAME")).toHaveLength(0);
+  });
+
+  it.each(["Sign the sale", "List publicly"])("lets the seller send nothing while the node can't confirm it: %s", async (label) => {
+    const { dialog } = openDialog(sellerViewer());
+    const button = await within(dialog).findByRole("button", { name: label });
+    chain.last = now - 2 * HOUR;
+    fireEvent.click(button);
+    expect(await within(dialog).findByText("Couldn't read the latest bids from your node, so nothing was sent. Try again in a moment.")).toBeInTheDocument();
+    expect(q.callsFor("SIGN_TRANSACTION")).toHaveLength(0);
+    expect(q.callsFor("SELL_NAME")).toHaveLength(0);
+  });
+
+  it("doesn't end an auction someone has bid on meanwhile", async () => {
+    ending(now + DAY);
+    bids = [];
+    q.on("PUBLISH_QDN_RESOURCE", async () => ({ signature: "sig" }));
+    const { dialog, onChanged } = openDialog(sellerViewer());
+    const end = await within(dialog).findByRole("button", { name: "End auction" });
+    bids = [bid("Buyer", "abc123", 12.5, now - MIN)];
+    fireEvent.click(end);
+    expect(await within(dialog).findByText("Someone bid meanwhile, so the auction wasn't ended.")).toBeInTheDocument();
+    expect(await within(dialog).findByText("It has bids, so it runs to its end.")).toBeInTheDocument();
+    expect(q.callsFor("PUBLISH_QDN_RESOURCE")).toHaveLength(0);
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["while it runs", () => now + DAY, "It has bids, so it runs to its end."],
     ["once it ended", () => now - HOUR, /^Buyer won at 12\.50 QORT/],
@@ -300,5 +335,20 @@ describe("who won a name auction", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Close it" }));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(q.callsFor("PUBLISH_QDN_RESOURCE")).toEqual([expect.objectContaining({ name: "spare", identifier: "q-store-nameauction", title: "deleted" })]);
+  });
+
+  it.each([
+    ["closes one that ended below its reserve", false],
+    ["doesn't close it when it turns out that someone won", true],
+  ])("%s", async (_what, won) => {
+    auction = { ...auction, terms: { ...auction.terms, reserve: 20 } };
+    q.on("PUBLISH_QDN_RESOURCE", async () => ({ signature: "sig" }));
+    const { dialog, onChanged } = openDialog(sellerViewer());
+    expect(await within(dialog).findByText("It ended below the reserve: no winner.")).toBeInTheDocument();
+    if (won) bids!.push(bid("Other", "BBB222", 20, now - 2 * HOUR));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close it" }));
+    if (won) expect(await within(dialog).findByText("Someone bid meanwhile, so the auction wasn't ended.")).toBeInTheDocument();
+    else await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(q.callsFor("PUBLISH_QDN_RESOURCE")).toHaveLength(won ? 0 : 1);
   });
 });
