@@ -47,6 +47,17 @@ body {
   outline-offset: 2px;
 }
 
+/* Arabic: the page keeps its layout, and each text goes in the direction of its first letter
+   (i18n/i18n.ts marks those that start with a name or a number). */
+:root[lang="ar"] body :not(svg, svg *) {
+  unicode-bidi: plaintext;
+}
+
+:root[lang="ar"] :is(input, textarea):placeholder-shown {
+  direction: rtl;
+  text-align: left;
+}
+
 body::-webkit-scrollbar-track {
   background-color: transparent;
 }

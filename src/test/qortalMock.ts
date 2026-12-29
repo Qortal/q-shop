@@ -10,6 +10,7 @@
  * reject unless a test provides a handler, so nothing can reach a real node.
  */
 import { vi } from 'vitest';
+import { findMark } from './markedTexts';
 
 export type QortalRequestParams = { action: string } & Record<string, unknown>;
 export type QortalHandler = (params: QortalRequestParams) => unknown | Promise<unknown>;
@@ -44,6 +45,10 @@ export function installQortalMock(handlers: Record<string, QortalHandler> = {}):
 
   const request = vi.fn(async (params: QortalRequestParams) => {
     calls.push(params);
+    if (WRITE_ACTIONS.has(params.action)) {
+      const marked = findMark(params);
+      if (marked) throw new Error(`${params.action} would send a translated text: ${marked}`);
+    }
     const handler = table.get(params.action);
     if (handler) return handler(params);
     if (WRITE_ACTIONS.has(params.action)) {

@@ -53,6 +53,9 @@ import { pickedBuyerPlace, placeLabel, setBuyerPlace, useBuyerPlace } from "../.
 import { showShop, useHiddenShops } from "../../discovery/hiddenShops";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
 import { namedAfterOwner } from "../../shop/owner";
+import { chooseLanguage, hostLanguage, useChosenLanguage, useLanguageMissing } from "../../i18n/language";
+import { APP_LANGUAGES } from "../../i18n/languages";
+import { t } from "../../i18n/i18n";
 
 /** The coins a buyer can prefer, in the order the shops offer them. */
 export const PREFERRED_COINS: CoinTicker[] = ["QORT", "ARRR"];
@@ -149,6 +152,9 @@ export function SettingsPage() {
   const [copyFailed, setCopyFailed] = useState<string | null>(null);
   const coinFieldId = useId();
   const viewFieldId = useId();
+  const languageFieldId = useId();
+  const chosenLanguage = useChosenLanguage();
+  const languageMissing = useLanguageMissing();
   const namesFieldId = useId();
   const showNames = useShowNames();
   const balanceFieldId = useId();
@@ -332,6 +338,30 @@ export function SettingsPage() {
           </RowLabel>
           <ThemePicker />
         </Box>
+        <Row>
+          <RowLabel title={t("Language")} id={`${languageFieldId}-title`}>
+            {t("Shops, products and messages stay in the language their author wrote. Saved on this device.")}
+          </RowLabel>
+          <TextField
+            select
+            size="small"
+            id={languageFieldId}
+            label={t("Language")}
+            value={chosenLanguage || "hub"}
+            onChange={(event) => chooseLanguage(event.target.value === "hub" ? "" : event.target.value)}
+            error={languageMissing}
+            helperText={languageMissing ? t("This language didn't load. Your node may be busy; trying again.") : undefined}
+            slotProps={{ select: { MenuProps: selectMenuProps }, root: { "data-language-field": "" } as object }}
+            sx={{ minWidth: 200 }}
+          >
+            <MenuItem value="hub">{t("As in Hub ({language})", { language: APP_LANGUAGES[hostLanguage()] })}</MenuItem>
+            {Object.entries(APP_LANGUAGES).map(([code, name]) => (
+              <MenuItem key={code} value={code} lang={code}>
+                {name}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Row>
         <Row>
           <RowLabel title="Product lists" id={`${viewFieldId}-title`}>
             Shop pages and Products as a grid of pictures, or a list with more of each product. Automatic shows a list on phones

@@ -1,13 +1,14 @@
 /// <reference types="vitest/config" />
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { APP_NAME, THEME_STORAGE_KEY } from './src/constants/plus.ts'
+import { APP_NAME, HOST_LANGUAGE_KEY, THEME_STORAGE_KEY } from './src/constants/plus.ts'
 
 /** index.html's title and theme key come from src/constants/plus.ts, like the app's words. */
 function plusNames(): Plugin {
   const values: Record<string, string> = {
     QSP_APP_NAME: APP_NAME,
     QSP_THEME_STORAGE_KEY: THEME_STORAGE_KEY,
+    QSP_HOST_LANGUAGE_KEY: HOST_LANGUAGE_KEY,
   }
   return {
     name: 'qsp-plus-names',

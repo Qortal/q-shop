@@ -27,6 +27,8 @@ import { resetRecentlyViewed } from '../discovery/recentlyViewed';
 import { resetDeviceDrafts } from '../seller/deviceDrafts';
 import { resetBalances, resetShowBalance } from '../wallet/balances';
 import { resetDeliveryReads } from '../delivery/checkoutDelivery';
+import { resetLanguage } from '../i18n/language';
+import { markTexts } from './markedTexts';
 
 // The first-run walkthrough doesn't open by itself in tests (onboarding tests turn it on).
 suppressFirstRunForTests(true);
@@ -143,6 +145,8 @@ beforeEach(() => {
   resetSentCollections();
   resetShopDetails();
   resetShopProducts();
+  resetLanguage();
+  markTexts();
 });
 
 afterEach(() => {
