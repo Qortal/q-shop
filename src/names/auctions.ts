@@ -11,9 +11,10 @@
  *   `title: "Name auction"`, `description: "nameauc:<uid>;s:<start>;e:<end>;
  *   b:<startingBid>;r:<reserve>?;n:<buyNow>?;x:<extendMinutes>;o:<owner>"`,
  *   so one search lists every auction with its terms (nothing fetched). A
- *   listing counts only while its `owner` still owns the name: once the
- *   name changes hands it is over. The seller ends one with no bids by
- *   publishing over it (a tombstone titled "deleted", as Q-Shop+ deletes).
+ *   listing counts only when its `owner` published it, and while they still
+ *   own the name: once it changes hands it is over. The seller ends one with
+ *   no bids by publishing over it (a tombstone titled "deleted", as Q-Shop+
+ *   deletes).
  * - Bids are the bidders' documents: `q-store-namebid-<uid>-<bid uid6>`,
  *   JSON `{v: 1, name, auction: uid, amount, coin: "QORT", created}`,
  *   metadata `title: "Bid"`, `description: "bid:<amount>;to:<name>"`, read
@@ -32,9 +33,11 @@
  */
 import { DELETED_TITLE, isDeletedRow } from "../qdn/deleted";
 import { jsonToBase64 } from "../qdn/payloads";
+import { fetchPublishTx } from "../qdn/publishes";
 import { searchQdnAll, type QdnResourceSummary } from "../qdn/search";
 import { bidDescription, readBids, type BidsRead } from "../auctions/bids";
 import { amountString, roundQort, type AuctionTerms } from "../auctions/rules";
+import { within } from "../utils/within";
 
 export const NAME_AUCTION_ID = "q-store-nameauction";
 export const NAME_BID_BASE = "q-store-namebid";
@@ -49,6 +52,9 @@ export interface NameAuction {
   /** Core's time for the listing. */
   created: number;
 }
+
+/** The names for sale don't wait longer for who published a listing. */
+const SELLER_WAIT_MS = 5_000;
 
 const UID = /^[A-Za-z0-9]{6,16}$/;
 const ADDRESS = /^Q[1-9A-HJ-NP-Za-km-z]{20,40}$/;
@@ -107,16 +113,37 @@ export function auctionFromRow(row: QdnResourceSummary): NameAuction | null {
   };
 }
 
-/** Every name auction listed (at most 500 listings), each once. */
-export async function fetchNameAuctions(options: { fresh?: boolean } = {}): Promise<NameAuction[]> {
+/**
+ * Whether its seller published it: an earlier owner of the name can have left
+ * one behind, with the address of the one they sold it to.
+ */
+async function isBySeller(row: QdnResourceSummary, auction: NameAuction): Promise<boolean> {
+  if (!row.latestSignature) return true;
+  const tx = await within(
+    fetchPublishTx(row.latestSignature).catch(() => null),
+    SELLER_WAIT_MS,
+    null
+  );
+  // Listed when the node can't say.
+  return !tx || tx.creatorAddress === auction.owner;
+}
+
+/** Every name auction listed (at most 500 listings) that ends after `since`, each name once. */
+export async function fetchNameAuctions(options: { fresh?: boolean; since?: number } = {}): Promise<NameAuction[]> {
+  const { since = 0 } = options;
   const { rows } = await searchQdnAll(
     { service: "DOCUMENT", identifier: NAME_AUCTION_ID, prefix: true, includemetadata: true, reverse: true },
     { pageSize: 100, maxPages: 5, fresh: options.fresh }
   );
+  const listed = await Promise.all(
+    rows.map(async (row) => {
+      const auction = auctionFromRow(row);
+      return auction && auction.terms.end >= since && (await isBySeller(row, auction)) ? auction : null;
+    })
+  );
   const seen = new Set<string>();
   const out: NameAuction[] = [];
-  for (const row of rows) {
-    const auction = auctionFromRow(row);
+  for (const auction of listed) {
     if (auction && !seen.has(auction.name)) {
       seen.add(auction.name);
       out.push(auction);
