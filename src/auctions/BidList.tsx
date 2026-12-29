@@ -36,7 +36,8 @@ export function BidList({
   bids: readonly Bid[];
   now: number;
   mine: ReadonlySet<string>;
-  pending: ReadonlySet<string>;
+  /** Those of `bids` still on their way to the node. */
+  pending: ReadonlySet<Bid>;
   id?: string;
 }) {
   const newestFirst = [...bids].reverse();
@@ -45,7 +46,7 @@ export function BidList({
       {newestFirst.map((bid, i) => (
         <Box
           component="li"
-          key={bid.id}
+          key={`${bid.id} ${bid.bidder}`}
           sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5, py: 0.75, borderTop: i === 0 ? 0 : 1, borderColor: "divider" }}
         >
           <Typography variant="body2" component="div" sx={{ minWidth: 0 }}>
@@ -56,7 +57,7 @@ export function BidList({
               {qort(bid.amount)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {pending.has(bid.id) ? "On its way to your node" : agoText(bid.created, now)}
+              {pending.has(bid) ? "On its way to your node" : agoText(bid.created, now)}
             </Typography>
           </Box>
         </Box>

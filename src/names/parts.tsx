@@ -8,9 +8,11 @@ import { useEffect, useState } from "react";
 import { Box, Button, Link, Typography } from "@mui/material";
 import TravelExploreOutlinedIcon from "@mui/icons-material/TravelExploreOutlined";
 import { NameAvatar } from "../components/common/NameAvatar";
-import { auctionState, timeLeft, type AuctionState } from "../auctions/rules";
+import type { BidsRead } from "../auctions/bids";
+import { timeLeft, type AuctionState } from "../auctions/rules";
+import { POLL_MS, standingBy } from "../auctions/useAuction";
 import { explorerAccountLink, primaryNameOf, shortAddress } from "./market";
-import { fetchNameBids, type NameAuction } from "./auctions";
+import { auctionKey, fetchNameBids, type NameAuction } from "./auctions";
 
 /** The seller's primary name (or their address while it loads, or when they have none). */
 export function useSellerName(owner: string, enabled = true): string | null {
@@ -60,24 +62,31 @@ export function ExplorerButton({ address, name }: { address: string; name: strin
   );
 }
 
-/** An auction's standing from one read of its bids (cached for the session); null until it's in. */
+/**
+ * An auction's standing from one read of its bids (cached for the session);
+ * null until it's in. A read that fails is tried again: unknown isn't "no bids".
+ */
 export function useAuctionGlance(auction: NameAuction | null, now: number, enabled: boolean): AuctionState | null {
-  const [bids, setBids] = useState<{ uid: string; bids: Awaited<ReturnType<typeof fetchNameBids>>["bids"] } | null>(null);
-  const uid = auction?.uid ?? "";
-  const name = auction?.name ?? "";
+  const [last, setLast] = useState<{ key: string; read: BidsRead } | null>(null);
   useEffect(() => {
-    if (!enabled || !uid) return;
+    if (!enabled || !auction) return;
     let alive = true;
-    fetchNameBids({ uid, name }).then(
-      (read) => alive && setBids({ uid, bids: read.bids }),
-      () => alive && setBids({ uid, bids: [] })
-    );
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const load = () =>
+      fetchNameBids(auction).then(
+        (read) => alive && setLast({ key: auctionKey(auction), read }),
+        () => {
+          if (alive) again = setTimeout(load, POLL_MS);
+        }
+      );
+    void load();
     return () => {
       alive = false;
+      clearTimeout(again);
     };
-  }, [uid, name, enabled]);
-  if (!auction || bids?.uid !== auction.uid) return null;
-  return auctionState(auction.terms, bids.bids, now, auction.name);
+  }, [auction, enabled]);
+  if (!auction || last?.key !== auctionKey(auction)) return null;
+  return standingBy(auction.terms, last.read, now, auction.name);
 }
 
 /** "Ends in 2d 4h", "Starts in 3h", "Ended". */

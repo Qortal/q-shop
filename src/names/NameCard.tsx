@@ -9,6 +9,7 @@ import GavelOutlinedIcon from "@mui/icons-material/GavelOutlined";
 import { useInView } from "react-intersection-observer";
 import { NameAvatar } from "../components/common/NameAvatar";
 import { AmountTag } from "../components/money/PriceTag";
+import { scheduledPhase } from "../auctions/rules";
 import { auctionTimeText, SellerLine, useAuctionGlance } from "./parts";
 import { CopyLinkButton } from "../pages/Store/CopyLinkButton";
 import { nameLink } from "../qdn/links";
@@ -33,7 +34,9 @@ export function NameCard({
   const { ref, inView } = useInView({ triggerOnce: true, rootMargin: "300px 0px", fallbackInView: true });
   const glance = useAuctionGlance(item.auction, now, inView);
   const auction = item.auction;
-  const label = mine ? "Manage" : pending ? "Waiting for the next block…" : auction ? (glance?.phase === "ended" ? "See result" : "Bid") : "Buy";
+  // By its terms until its bids are read.
+  const standing = auction && (glance ?? { phase: scheduledPhase(auction.terms, now), end: auction.terms.end });
+  const label = mine ? "Manage" : pending ? "Waiting for the next block…" : standing ? (standing.phase === "ended" ? "See result" : "Bid") : "Buy";
 
   return (
     <Paper
@@ -63,14 +66,14 @@ export function NameCard({
         </Box>
       </Box>
       <Box sx={{ mt: "auto", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
-        {auction ? (
+        {auction && standing ? (
           <Box sx={{ display: "flex", flexDirection: "column", gap: 0.25, minWidth: 0, flex: "1 1 auto" }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
               <Chip size="small" variant="outlined" icon={<GavelOutlinedIcon />} label="Auction" />
               <AmountTag value={glance?.high?.amount ?? auction.terms.startingBid} coin="QORT" size="small" />
             </Box>
             <Typography variant="body2" color="text.secondary">
-              {glance?.high ? "Leading bid" : "Starting bid"} · {auctionTimeText(glance ?? { phase: now < auction.terms.start ? "upcoming" : now < auction.terms.end ? "live" : "ended", end: auction.terms.end }, auction.terms.start, now)}
+              {glance?.high ? "Leading bid" : "Starting bid"} · {auctionTimeText(standing, auction.terms.start, now)}
             </Typography>
           </Box>
         ) : (

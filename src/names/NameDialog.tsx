@@ -5,9 +5,9 @@
  * repriced meanwhile can't be bought at the old price.
  *
  * An auction (names/auctions.ts) follows its bids live (auctions/useAuction:
- * every 30 s, faster near its end), takes bids while it runs, and at its end
- * shows each side the next step (names/AuctionEnd.tsx): the seller signs the
- * sale for the winner, the winner buys it.
+ * every 30 s, faster near its end), takes bids while it runs, and once its
+ * result is final shows each side the next step (names/AuctionEnd.tsx): the
+ * seller signs the sale for the winner, the winner buys it.
  */
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alert, Box, Button, Chip, Collapse, InputAdornment, Stack, TextField, Typography } from "@mui/material";
@@ -22,13 +22,15 @@ import { parseAmount, sanitizeAmountInput } from "../seller/productDraft";
 import { errorMessage, isHubDecline } from "../qdn/hubErrors";
 import { invalidateQdnSearches } from "../qdn/search";
 import { useAuction } from "../auctions/useAuction";
-import { placeBid } from "../auctions/placeBid";
-import { MAX_BID, timeLeft } from "../auctions/rules";
+import { isSameBid } from "../auctions/confirm";
+import { placeBid, TOO_MANY_BIDS } from "../auctions/placeBid";
+import { LeftOutNote, SettlingNote, UntoldNote } from "../auctions/ResultNotes";
+import { MAX_BID, timeLeft, type Bid } from "../auctions/rules";
 import { ExplorerButton, SellerLine, useSellerName } from "./parts";
 import { CopyLinkButton } from "../pages/Store/CopyLinkButton";
 import { nameLink } from "../qdn/links";
 import { fetchNameState, shortAddress, type NameState } from "./market";
-import { buildNameAuctionEnd, buildNameBidPublish, fetchNameBids, NAME_AUCTION_ID, type NameAuction } from "./auctions";
+import { auctionKey, buildNameAuctionEnd, buildNameBidPublish, fetchNameBids, NAME_AUCTION_ID, type NameAuction } from "./auctions";
 import { buyName, cancelNameSale, type NameTxResult, type PendingName } from "./actions";
 import { AuctionEnd } from "./AuctionEnd";
 import type { MarketItem } from "./useNamesMarket";
@@ -166,7 +168,7 @@ export function NameDialog({
         {!stillYours ? (
           <Alert severity="info">It has changed hands since this list was read: it&apos;s no longer for sale here.</Alert>
         ) : item.auction ? (
-          <NameAuctionBox auction={item.auction} nameState={live} mine={mine} viewer={viewer} sellerName={sellerName} pending={pending} onChanged={() => {
+          <NameAuctionBox key={auctionKey(item.auction)} auction={item.auction} nameState={live} mine={mine} viewer={viewer} sellerName={sellerName} pending={pending} onChanged={() => {
             onChanged();
             readState();
           }} />
@@ -237,8 +239,8 @@ function NameAuctionBox({
   onChanged: () => void;
 }) {
   const reader = useCallback((options: { fresh?: boolean }) => fetchNameBids(auction, options), [auction]);
-  const a = useAuction(`nameauc:${auction.uid}`, auction.terms, auction.name, reader);
-  const { state, now } = a;
+  const a = useAuction(auctionKey(auction), auction.terms, auction.name, reader);
+  const { state, now, winner } = a;
   // What shows: the viewer's own bids on their way already in; the result goes by `state`.
   const shown = a.shown;
   const [amountText, setAmountText] = useState("");
@@ -246,7 +248,6 @@ function NameAuctionBox({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [showBids, setShowBids] = useState(false);
   const high = shown.high;
-  const winner = a.settling || a.confirming ? null : state.winner;
   const iWon = !!winner && viewer.names.has(winner.bidder);
   const iLead = !!high && viewer.names.has(high.bidder);
   const typed = amountText.trim() ? parseAmount(amountText) : shown.minNext;
@@ -293,8 +294,33 @@ function NameAuctionBox({
     if (result.kind === "sent") onChanged();
   };
 
-  const endAuction = () =>
-    send(async () => {
+  /** The latest bids, before anything is sent on their account; says so when the node can't give them. */
+  const latestBids = async () => {
+    const read = await a.refresh();
+    if (read?.told) return read.state;
+    setNotice({ severity: "error", text: read && !read.complete ? TOO_MANY_BIDS : "Couldn't read the latest bids from your node, so nothing was sent. Try again in a moment." });
+    return null;
+  };
+
+  /** Whether `winner` still is the one by the latest bids. */
+  const stillWins = async (winner: Bid) => {
+    setNotice(null);
+    const latest = await latestBids();
+    if (!latest) return false;
+    if (latest.winner && isSameBid(latest.winner, winner)) return true;
+    setNotice({ severity: "warning", text: "The winning bid has changed meanwhile, so nothing was sent." });
+    return false;
+  };
+
+  const endAuction = async () => {
+    if (busy) return;
+    setBusy(true);
+    setNotice(null);
+    const latest = await latestBids();
+    setBusy(false);
+    if (!latest) return;
+    if (latest.phase === "ended" ? latest.winner : latest.accepted.length > 0) return setNotice({ severity: "warning", text: "Someone bid meanwhile, so the auction wasn't ended." });
+    await send(async () => {
       try {
         await qortalRequest(buildNameAuctionEnd(auction.name) as never);
         invalidateQdnSearches((url) => url.includes(NAME_AUCTION_ID));
@@ -304,6 +330,7 @@ function NameAuctionBox({
         return { kind: "failed", message: errorMessage(error, "Couldn't end the auction. Try again.") };
       }
     }, "Sent. The auction ends once QDN has it.");
+  };
 
   return (
     <Box component="section" aria-label="Auction" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
@@ -330,7 +357,7 @@ function NameAuctionBox({
         {high && state.phase === "live" && (
           <Typography variant="body2" component="div" sx={{ fontWeight: iLead ? 600 : 400, mt: 0.5 }}>
             {iLead ? (
-              a.pendingIds.has(high.id) ? "You lead (your bid is on its way to your node)." : "You lead."
+              a.pending.has(high) ? "You lead (your bid is on its way to your node)." : "You lead."
             ) : (
               <>
                 Leading: <Bidder name={high.bidder} size={20} />
@@ -345,7 +372,7 @@ function NameAuctionBox({
             {showBids ? "Hide bids" : `Show bids (${shown.accepted.length})`}
           </Button>
           <Collapse in={showBids} unmountOnExit>
-            <BidList id="name-auction-bids" bids={shown.accepted} now={now} mine={viewer.names} pending={a.pendingIds} />
+            <BidList id="name-auction-bids" bids={shown.accepted} now={now} mine={viewer.names} pending={a.pending} />
           </Collapse>
         </Box>
       )}
@@ -355,7 +382,22 @@ function NameAuctionBox({
         </Typography>
       )}
 
-      {state.phase === "live" && !mine && (
+      {a.status === "failed" && (
+        <Alert
+          severity="warning"
+          action={
+            <Button color="inherit" onClick={() => void a.refresh()} sx={{ minHeight: 44 }}>
+              Try again
+            </Button>
+          }
+        >
+          The bids couldn&apos;t be loaded from your node{state.phase === "live" && !mine ? ", so bidding waits until they are" : ""}.
+        </Alert>
+      )}
+      {a.incomplete && <Alert severity="warning">{TOO_MANY_BIDS}</Alert>}
+      <LeftOutNote late={a.late} unread={a.unread} />
+
+      {state.phase === "live" && !mine && a.status !== "failed" && (
         <Box component="form" onSubmit={bid} noValidate sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignItems: "flex-start" }}>
           <TextField
             label="Your bid"
@@ -377,7 +419,7 @@ function NameAuctionBox({
         </Typography>
       )}
 
-      {mine && state.phase !== "ended" && state.accepted.length === 0 && (
+      {mine && state.phase !== "ended" && a.status === "ready" && !a.incomplete && state.accepted.length === 0 && (
         <Button variant="outlined" color="inherit" onClick={() => void endAuction()} disabled={busy} sx={{ minHeight: 44, alignSelf: "flex-start" }}>
           End auction
         </Button>
@@ -388,10 +430,9 @@ function NameAuctionBox({
         </Typography>
       )}
 
-      {state.phase === "ended" && (a.settling || a.confirming) && (
-        <Alert severity="info">Checking the last bids before the result is final…</Alert>
-      )}
-      {state.phase === "ended" && !a.settling && !a.confirming && !state.winner && (
+      {a.settling && <SettlingNote />}
+      {a.untold && <UntoldNote onCheck={a.refresh} />}
+      {a.final && !winner && (
         <Alert
           severity="info"
           action={
@@ -406,7 +447,7 @@ function NameAuctionBox({
         </Alert>
       )}
       {winner && (mine || iWon) && (
-        <AuctionEnd auction={auction} winner={winner} nameState={nameState} mine={mine} viewer={viewer} seller={seller} pending={pending} onChanged={onChanged} />
+        <AuctionEnd auction={auction} winner={winner} nameState={nameState} mine={mine} viewer={viewer} seller={seller} pending={pending} stillWins={() => stillWins(winner)} onChanged={onChanged} />
       )}
       {winner && !mine && !iWon && <Alert severity="info">{`Won by ${winner.bidder} at ${qort(winner.amount)}.`}</Alert>}
       {notice && (

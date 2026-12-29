@@ -448,8 +448,14 @@ function rows() {
     const seller = shops.find((x) => x.short === short).owner;
     out.push({ name, service: 'DOCUMENT', identifier: `q-store-bid-${short}-P${String(p).padStart(9, '0')}-BID${String(i).padStart(3, '0')}`, created, updated: created, size: 150, metadata: { title: 'Bid', description: `bid:${amount};to:${encodeURIComponent(seller)}` } });
   });
-  return out;
+  // Its transaction (qdn/publishes.ts), named after what it published.
+  return out.map((r) => ({ ...r, latestSignature: `${r.service}~${r.name}~${r.identifier}` }));
 }
+// Who owns a name, and so published what is under it.
+const ownerOf = (name) =>
+  NAMES_FOR_SALE.some((n) => n.name === name) || name === NAME_AUCTION.name
+    ? NAME_SELLER_ADDRESS
+    : (ENDED_NAME_AUCTIONS.find((e) => e.name === name)?.owner ?? 'Q' + name.replace(/[^A-Za-z0-9]/g, '') + 'Address');
 
 function search(sp) {
   const service = sp.get('service');
@@ -589,14 +595,19 @@ export default {
     if (p === `/groups/member/${ME_ADDRESS}`) return json(route, GROUPS.slice(0, 2)).then(() => true);
     if (p === '/groups') return json(route, Number(sp.get('offset') || 0) === 0 ? GROUPS : []).then(() => true);
     if (/^\/groups\/members\/\d+$/.test(p)) return json(route, { memberCount: 3, members: [{ member: 'Q1', primaryName: 'Iron' }, { member: 'Q2', primaryName: 'Annika' }, { member: 'Q3' }] }).then(() => true);
-    // A name's address (the auction's chain check, auctions/confirm.ts): as GET_NAME_DATA answers below; names for sale are the trader's.
+    // A name's owner, and its price while it's for sale (names/market.ts).
     const named = p.match(/^\/names\/([^/]+)$/);
     if (named) {
       const listed = NAMES_FOR_SALE.find((n) => n.name === named[1]);
-      if (listed || named[1] === NAME_AUCTION.name) return json(route, { name: named[1], owner: NAME_SELLER_ADDRESS, isForSale: !!listed, ...(listed && { salePrice: listed.price.toFixed(8) }) }).then(() => true);
-      const ended = ENDED_NAME_AUCTIONS.find((e) => e.name === named[1]);
-      if (ended) return json(route, { name: ended.name, owner: ended.owner, isForSale: false }).then(() => true);
-      return json(route, { name: named[1], owner: 'Q' + named[1].replace(/[^A-Za-z0-9]/g, '') + 'Address' }).then(() => true);
+      return json(route, { name: named[1], owner: ownerOf(named[1]), isForSale: !!listed, ...(listed && { salePrice: listed.price.toFixed(8) }) }).then(() => true);
+    }
+    // What the chain says of a bid or a name auction (auctions/confirm.ts): a block every minute, numbered by its minute, had each a minute later.
+    if (p === '/blocks/last') return json(route, { timestamp: now }).then(() => true);
+    if (p.startsWith('/blocks/byheight/')) return json(route, { timestamp: Number(p.split('/')[3]) * 60_000 }).then(() => true);
+    if (p.startsWith('/transactions/signature/')) {
+      const row = rows().find((r) => p === `/transactions/signature/${r.latestSignature}`);
+      if (!row) return json(route, { error: 311, message: 'transaction unknown' }, 404).then(() => true);
+      return json(route, { creatorAddress: ownerOf(row.name), blockHeight: Math.floor(row.created / 60_000) + 1, ...(row.metadata && { metadataHash: 'hash' }) }).then(() => true);
     }
     if (p.startsWith('/crosschain/price/')) return route.fulfill({ status: 200, contentType: 'text/plain', body: '25000000' }).then(() => true);
     if (p.startsWith('/transactions/')) return json(route, []).then(() => true);
@@ -1242,8 +1253,7 @@ export default {
       await page.waitForTimeout(500);
     } },
     { key: 'names-auction-buy', path: '/names', overlay: true, after: async (page) => {
-      // "Bid" until the card scrolls into view and reads its bids, then "See result".
-      await page.getByRole('button', { name: /^(Bid|See result): Old Harbor$/ }).click({ timeout: 8000 });
+      await page.getByRole('button', { name: 'See result: Old Harbor' }).click({ timeout: 8000 });
       await page.getByRole('dialog', { name: 'Old Harbor' }).getByRole('button', { name: 'Buy for 80.00 QORT' }).waitFor({ timeout: 8000 });
       await page.waitForTimeout(500);
     } },
