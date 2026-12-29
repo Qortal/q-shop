@@ -1468,7 +1468,7 @@
   "Paid to {address}": "付到 {address}",
   "Paid {date}": "付款于 {date}",
   "Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.": "已付款，但订单尚未记录：请在购物车的“待完成的订单”中完成。请勿再次付款。",
-  "Paid, but {reason}. Finish it under Orders to finish in your cart. Don't pay again.": "已付款，但出现问题：{reason}。请在购物车的“待完成的订单”中完成。请勿再次付款。",
+  "Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.": "已付款。{message}你可以在购物车的“待完成的订单”中找到这笔订单。请勿再次付款。",
   "Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link.": "请粘贴 Q-Share 链接（qortal://APP/Q-Share/share/…）或 qortal://FILE/… 链接。",
   "Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link.": "请粘贴 Q-Tube 视频链接（qortal://APP/Q-Tube/video/…）或 qortal://VIDEO/… 链接。",
   "Pause": "暂停",
@@ -2740,7 +2740,6 @@
   "{done} of {total} published.": "已发布 {done}/{total}。",
   "{done} of {total} steps done": "已完成 {done}/{total} 步",
   "{d}d {h}h": "{d} 天 {h} 小时",
-  "{error}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.": "{error}。如果 Hub 显示付款已发送，请勿再次付款：请查看购物车中的“待完成的订单”。",
   "{group} of the United States": "美国的{group}",
   "{h}h {m}m": "{h} 小时 {m} 分钟",
   "{items} and {n} more": {

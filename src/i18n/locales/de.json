@@ -1503,7 +1503,7 @@
   "Paid to {address}": "Zahlung an {address}",
   "Paid {date}": "Bezahlt am {date}",
   "Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.": "Bezahlt, aber die Bestellung ist noch nicht erfasst: Schließe sie in deinem Warenkorb unter „Abzuschließende Bestellungen“ ab. Zahle nicht noch einmal.",
-  "Paid, but {reason}. Finish it under Orders to finish in your cart. Don't pay again.": "Bezahlt, aber: {reason}. Schließe die Bestellung in deinem Warenkorb unter „Abzuschließende Bestellungen“ ab. Zahle nicht noch einmal.",
+  "Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.": "Bezahlt. {message} Du findest diese Bestellung in deinem Warenkorb unter „Abzuschließende Bestellungen“. Zahle nicht noch einmal.",
   "Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link.": "Füge einen Q-Share-Link (qortal://APP/Q-Share/share/…) oder einen Link der Form qortal://FILE/… ein.",
   "Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link.": "Füge einen Q-Tube-Videolink (qortal://APP/Q-Tube/video/…) oder einen Link der Form qortal://VIDEO/… ein.",
   "Pause": "Pausieren",
@@ -2800,7 +2800,6 @@
   "{done} of {total} published.": "{done} von {total} veröffentlicht.",
   "{done} of {total} steps done": "{done} von {total} Schritten erledigt",
   "{d}d {h}h": "{d} T. {h} Std.",
-  "{error}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.": "{error}. Wenn Hub die Zahlung als gesendet angezeigt hat, zahle nicht noch einmal: Sieh in deinem Warenkorb unter „Abzuschließende Bestellungen“ nach.",
   "{group} of the United States": "Vereinigte Staaten: {group}",
   "{h}h {m}m": "{h} Std. {m} Min.",
   "{items} and {n} more": {

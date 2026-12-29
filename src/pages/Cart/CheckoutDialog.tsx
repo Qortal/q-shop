@@ -35,7 +35,7 @@ import {
   type CheckoutStep,
 } from "../../money/checkout";
 import { isDigitalOnly, missingDeliveryFields, US, type CartLine, type DeliveryInput, type OrderDetails } from "../../money/order";
-import { errorMessage } from "../../qdn/hubErrors";
+import { asSentence, errorMessage } from "../../qdn/hubErrors";
 import { copyText } from "../../utils/clipboard";
 import { CoinPicker } from "./CoinPicker";
 import { LazyDeliveryForm } from "./LazyDeliveryForm";
@@ -835,7 +835,7 @@ export function CheckoutDialog({
     } else if (outcome.kind === "failed") {
       body = (
         <Alert severity="error">
-          {outcome.message}{" "}
+          {asSentence(outcome.message)}{" "}
           {outcome.unexpected
             ? t("If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart, and in My orders.")
             : t("Nothing was paid.")}

@@ -1538,7 +1538,7 @@
   "Paid to {address}": "Payé à {address}",
   "Paid {date}": "Payé le {date}",
   "Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.": "Payé, mais la commande n’est pas encore enregistrée : terminez-la sous Commandes à terminer dans votre panier. Ne payez pas une deuxième fois.",
-  "Paid, but {reason}. Finish it under Orders to finish in your cart. Don't pay again.": "Payé, mais : {reason}. Terminez la commande sous Commandes à terminer dans votre panier. Ne payez pas une deuxième fois.",
+  "Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.": "Payé. {message} Vous trouverez cette commande sous Commandes à terminer dans votre panier. Ne payez pas une deuxième fois.",
   "Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link.": "Collez un lien Q-Share (qortal://APP/Q-Share/share/…) ou un lien qortal://FILE/….",
   "Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link.": "Collez un lien vidéo Q-Tube (qortal://APP/Q-Tube/video/…) ou un lien qortal://VIDEO/….",
   "Pause": "Mettre en pause",
@@ -2860,7 +2860,6 @@
   "{done} of {total} published.": "{done} sur {total} publiés.",
   "{done} of {total} steps done": "{done} étapes sur {total} terminées",
   "{d}d {h}h": "{d} j {h} h",
-  "{error}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.": "{error}. Si le Hub a indiqué que le paiement est envoyé, ne payez pas une deuxième fois : regardez sous Commandes à terminer dans votre panier.",
   "{group} of the United States": "{group} des États-Unis",
   "{h}h {m}m": "{h} h {m} min",
   "{items} and {n} more": {

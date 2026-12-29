@@ -1573,7 +1573,7 @@
   "Paid to {address}": "Поступает на {address}",
   "Paid {date}": "Оплачено {date}",
   "Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.": "Оплачено, но заказ ещё не записан: завершите его в корзине в разделе «Незавершённые заказы». Не платите ещё раз.",
-  "Paid, but {reason}. Finish it under Orders to finish in your cart. Don't pay again.": "Оплачено, но есть проблема: {reason}. Завершите заказ в корзине в разделе «Незавершённые заказы». Не платите ещё раз.",
+  "Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.": "Оплачено. {message} Этот заказ вы найдёте в корзине в разделе «Незавершённые заказы». Не платите ещё раз.",
   "Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link.": "Вставьте ссылку Q-Share (qortal://APP/Q-Share/share/…) или ссылку qortal://FILE/….",
   "Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link.": "Вставьте ссылку на видео Q-Tube (qortal://APP/Q-Tube/video/…) или ссылку qortal://VIDEO/….",
   "Pause": "Приостановить",
@@ -2920,7 +2920,6 @@
   "{done} of {total} published.": "Опубликовано {done} из {total}.",
   "{done} of {total} steps done": "Выполнено шагов: {done} из {total}",
   "{d}d {h}h": "{d} д {h} ч",
-  "{error}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.": "{error}. Если Hub показал, что платёж отправлен, не платите ещё раз: посмотрите раздел «Незавершённые заказы» в корзине.",
   "{group} of the United States": "{group} США",
   "{h}h {m}m": "{h} ч {m} мин",
   "{items} and {n} more": {

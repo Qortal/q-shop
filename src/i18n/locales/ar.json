@@ -1643,7 +1643,7 @@
   "Paid to {address}": "يُدفع إلى {address}",
   "Paid {date}": "دُفع في {date}",
   "Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.": "تم الدفع، لكن لم يُسجَّل الطلب بعد: أكمله ضمن «طلبات بانتظار الإكمال» في سلتك. لا تدفع مرة أخرى.",
-  "Paid, but {reason}. Finish it under Orders to finish in your cart. Don't pay again.": "تم الدفع، لكن {reason}. أكمله ضمن «طلبات بانتظار الإكمال» في سلتك. لا تدفع مرة أخرى.",
+  "Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.": "تم الدفع. {message} ستجد هذا الطلب ضمن «طلبات بانتظار الإكمال» في سلتك. لا تدفع مرة أخرى.",
   "Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link.": "الصق رابط Q-Share (qortal://APP/Q-Share/share/…) أو رابط qortal://FILE/….",
   "Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link.": "الصق رابط فيديو من Q-Tube (qortal://APP/Q-Tube/video/…) أو رابط qortal://VIDEO/….",
   "Pause": "إيقاف مؤقت",
@@ -3040,7 +3040,6 @@
   "{done} of {total} published.": "نُشر {done} من {total}.",
   "{done} of {total} steps done": "تمت {done} من {total} من الخطوات",
   "{d}d {h}h": "{d} ي {h} س",
-  "{error}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.": "{error}. إذا أظهر Hub أن الدفعة أُرسلت، فلا تدفع مرة أخرى: ابحث في «طلبات بانتظار الإكمال» في سلتك.",
   "{group} of the United States": "{group} في الولايات المتحدة",
   "{h}h {m}m": "{h} س {m} د",
   "{items} and {n} more": {

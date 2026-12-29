@@ -4,6 +4,7 @@
  * SAVE_FILE a bare string, timeouts the string "The request timed out", and
  * Hub's Cancel on a publish `{ error: { cancelled: true } }`.
  */
+import { t } from "../i18n/i18n";
 
 /** A readable message from any of those shapes, or `fallback`. */
 export function errorMessage(error: unknown, fallback: string): string {
@@ -12,6 +13,12 @@ export function errorMessage(error: unknown, fallback: string): string {
   if (typeof e?.error === "string") return e.error || fallback;
   if (typeof e?.message === "string") return e.message || fallback;
   return fallback;
+}
+
+/** An error's words as a sentence, so another can follow: Hub's and Core's often end without a full stop. */
+export function asSentence(text: string): string {
+  const trimmed = text.trim();
+  return /[.!?…。！？؟]$/.test(trimmed) ? trimmed : t("{sentence}.", { sentence: trimmed });
 }
 
 // Hub's user_declined_* strings in all twelve of its languages share these

@@ -1468,7 +1468,7 @@
   "Paid to {address}": "{address}への支払い",
   "Paid {date}": "支払日：{date}",
   "Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.": "支払いは完了しましたが、注文はまだ記録されていません。カートの「未完了の注文」で完了してください。もう一度支払わないでください。",
-  "Paid, but {reason}. Finish it under Orders to finish in your cart. Don't pay again.": "支払いは完了しましたが、問題がありました：{reason}。カートの「未完了の注文」で完了してください。もう一度支払わないでください。",
+  "Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.": "支払い済みです。{message}この注文はカートの「未完了の注文」にあります。もう一度支払わないでください。",
   "Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link.": "Q-Shareのリンク（qortal://APP/Q-Share/share/…）か、qortal://FILE/… のリンクを貼り付けてください。",
   "Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link.": "Q-Tubeの動画リンク（qortal://APP/Q-Tube/video/…）か、qortal://VIDEO/… のリンクを貼り付けてください。",
   "Pause": "一時停止",
@@ -2740,7 +2740,6 @@
   "{done} of {total} published.": "{done}／{total}件を公開済み。",
   "{done} of {total} steps done": "{total}ステップ中{done}ステップが完了",
   "{d}d {h}h": "{d}日{h}時間",
-  "{error}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.": "{error}。Hubで支払いが送信済みと表示された場合は、もう一度支払わずに、カートの「未完了の注文」を確認してください。",
   "{group} of the United States": "アメリカ合衆国の{group}",
   "{h}h {m}m": "{h}時間{m}分",
   "{items} and {n} more": {

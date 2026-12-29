@@ -1503,7 +1503,7 @@
   "Paid to {address}": "Makstakse aadressile {address}",
   "Paid {date}": "Makstud {date}",
   "Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.": "Makstud, aga tellimus pole veel salvestatud: vii see lõpule ostukorvi jaotises „Lõpetamata tellimused“. Ära maksa uuesti.",
-  "Paid, but {reason}. Finish it under Orders to finish in your cart. Don't pay again.": "Makstud, aga {reason}. Vii see lõpule ostukorvi jaotises „Lõpetamata tellimused“. Ära maksa uuesti.",
+  "Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.": "Makstud. {message} Selle tellimuse leiad ostukorvis jaotisest „Lõpetamata tellimused“. Ära maksa uuesti.",
   "Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link.": "Kleebi Q-Share’i link (qortal://APP/Q-Share/share/…) või link kujul qortal://FILE/….",
   "Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link.": "Kleebi Q-Tube’i video link (qortal://APP/Q-Tube/video/…) või link kujul qortal://VIDEO/….",
   "Pause": "Peata",
@@ -2800,7 +2800,6 @@
   "{done} of {total} published.": "{done}/{total} avaldatud.",
   "{done} of {total} steps done": "{done}/{total} sammu tehtud",
   "{d}d {h}h": "{d} p {h} t",
-  "{error}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.": "{error}. Kui Hub näitas, et makse on saadetud, ära maksa uuesti: vaata ostukorvis jaotist „Lõpetamata tellimused“.",
   "{group} of the United States": "{group}, Ameerika Ühendriigid",
   "{h}h {m}m": "{h} t {m} min",
   "{items} and {n} more": {

@@ -30,12 +30,12 @@ import { coinRate, needsRate, rateKey } from "../../money/coinRate";
 import { formatPrice, unitPrice } from "../../money/pricing";
 import { paymentRequest, startCheckout, type CheckoutBuyer, type CheckoutStep } from "../../money/checkout";
 import { isDigitalOnly, missingDeliveryFields, type CartLine, type DeliveryInput, type OrderDetails } from "../../money/order";
-import { errorMessage } from "../../qdn/hubErrors";
+import { asSentence, errorMessage } from "../../qdn/hubErrors";
 import { placeNotShipped } from "../../constants/shipping";
 import { LazyDeliveryForm } from "./LazyDeliveryForm";
 import { emptyDelivery, focusFirstMissing, saveDelivery, savedDelivery, shownDeliveryTitle } from "./delivery";
 import { RememberAddress } from "./RememberAddress";
-import { itemCount, priceLines, withoutFullStop, type CartShop } from "./cartLines";
+import { itemCount, priceLines, type CartShop } from "./cartLines";
 import { deliveryCharge, deliveryChoices, loadShopDelivery, withOptionNote, type DeliveryChoice, type DeliveryCharge } from "../../delivery/checkoutDelivery";
 import { DeliveryOptionsPicker } from "./DeliveryOptionsPicker";
 import type { ShopPricing } from "./useCartPricing";
@@ -100,6 +100,8 @@ type RunState = "waiting" | CheckoutStep | "done" | "declined" | "failed" | "pen
 interface Run {
   state: RunState;
   message?: string;
+  /** Failed where nobody expected it, maybe after the payment went out: never say that nothing was paid. */
+  unexpected?: boolean;
 }
 
 const DELIVERY_PREFIX = "combined";
@@ -133,7 +135,11 @@ function resultText(run: Run, title: string): string {
     case "declined":
       return t("You declined the payment. Nothing was paid; it stays in your cart.");
     case "failed":
-      return `${run.message ?? t("It failed.")} ${t("Nothing was paid; it stays in your cart.")}`;
+      return `${asSentence(run.message ?? t("It failed."))} ${
+        run.unexpected
+          ? t("If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart, and in My orders.")
+          : t("Nothing was paid; it stays in your cart.")
+      }`;
     case "skipped":
       return t("Not paid: it stays in your cart.");
     default:
@@ -452,15 +458,12 @@ export function CombinedCheckoutDialog({
             state: "pending",
             message:
               result.kind === "not-recorded"
-                ? t("Paid, but {reason}. Finish it under Orders to finish in your cart. Don't pay again.", { reason: withoutFullStop(result.message) })
+                ? t("Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.", { message: asSentence(result.message) })
                 : undefined,
           });
         }
       } catch (error) {
-        set(p.key, {
-          state: "failed",
-          message: t("{error}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.", { error: errorMessage(error, t("Something went wrong")) }),
-        });
+        set(p.key, { state: "failed", message: errorMessage(error, t("Something went wrong")), unexpected: true });
         stop = true;
       }
       if (stop) {
@@ -707,7 +710,7 @@ export function CombinedCheckoutDialog({
       step === "running" ? null : (
         <>
           <Button onClick={onClose}>{t("Close")}</Button>
-          {payable.some((p) => runs[p.key]?.state === "done" || runs[p.key]?.state === "pending") && (
+          {payable.some((p) => runs[p.key]?.state === "done" || runs[p.key]?.state === "pending" || runs[p.key]?.unexpected) && (
             <Button variant="contained" onClick={() => navigate("/my-orders")}>
               {t("View my orders")}
             </Button>

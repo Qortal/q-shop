@@ -1538,7 +1538,7 @@
   "Paid to {address}": "Pagato a {address}",
   "Paid {date}": "Pagato il {date}",
   "Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.": "Pagato, ma l'ordine non è ancora registrato: completalo in Ordini da completare nel carrello. Non pagare di nuovo.",
-  "Paid, but {reason}. Finish it under Orders to finish in your cart. Don't pay again.": "Pagato, però: {reason}. Completalo in Ordini da completare nel carrello. Non pagare di nuovo.",
+  "Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.": "Pagato. {message} Trovi questo ordine in Ordini da completare nel carrello. Non pagare di nuovo.",
   "Paste a Q-Share link (qortal://APP/Q-Share/share/…) or a qortal://FILE/… link.": "Incolla un link di Q-Share (qortal://APP/Q-Share/share/…) o un link qortal://FILE/….",
   "Paste a Q-Tube video link (qortal://APP/Q-Tube/video/…) or a qortal://VIDEO/… link.": "Incolla un link a un video di Q-Tube (qortal://APP/Q-Tube/video/…) o un link qortal://VIDEO/….",
   "Pause": "Metti in pausa",
@@ -2860,7 +2860,6 @@
   "{done} of {total} published.": "{done} di {total} pubblicati.",
   "{done} of {total} steps done": "{done} di {total} passaggi completati",
   "{d}d {h}h": "{d}g {h}h",
-  "{error}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.": "{error}. Se Hub ha mostrato il pagamento come inviato, non pagare di nuovo: guarda in Ordini da completare nel carrello.",
   "{group} of the United States": "{group} degli Stati Uniti",
   "{h}h {m}m": "{h}h {m}m",
   "{items} and {n} more": {
