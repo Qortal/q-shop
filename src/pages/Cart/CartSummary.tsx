@@ -27,6 +27,11 @@ export function totalsByCoin(ready: ShopPricing[]): { coin: string; amount: stri
   return [...totals].map(([coin, { sum, shop }]) => ({ coin, amount: amountText(sum), shop }));
 }
 
+/** Why a shop can't be checked out, in brackets after its name: coins and products keep their own capitals. */
+export function inBrackets(reason: string): string {
+  return reason.replace(/\.$/, "").replace(/^[A-Z](?=[a-z\s])/, (first) => first.toLowerCase());
+}
+
 export function CartSummary({
   pricing,
   gate,
@@ -120,7 +125,7 @@ export function CartSummary({
       ) : null}
       {gate.allowed && waiting.length > 0 && ready.length > 0 && (
         <Typography variant="body2" color="text.secondary">
-          Not included now: {waiting.map((p) => `${p.title} (${(p.blocked ?? "").replace(/\.$/, "").toLowerCase()})`).join(", ")}.
+          Not included now: {waiting.map((p) => `${p.title} (${inBrackets(p.blocked ?? "")})`).join(", ")}.
         </Typography>
       )}
     </Paper>
