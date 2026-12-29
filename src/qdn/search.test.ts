@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { QdnDeletedError, QdnFetchError, fetchQdnJson, isDeleteMarker, isDeletedBody, isTombstone, resetQdnCaches } from "./search";
+import { QdnDeletedError, QdnFetchError, fetchQdnJson, isDeleteMarker, isDeletedBody, isTombstone, resetQdnCaches, searchQdn } from "./search";
 
 function stubBody(text: string, status = 200) {
   const fetchMock = vi.fn(async () => ({ ok: status >= 200 && status < 300, status, text: async () => text }));
@@ -9,6 +9,16 @@ function stubBody(text: string, status = 200) {
 
 beforeEach(() => resetQdnCaches());
 afterEach(() => vi.unstubAllGlobals());
+
+describe("a search", () => {
+  it("fails on an answer that is no list, and asks again: it isn't an empty one", async () => {
+    let body: unknown = { message: "busy" };
+    vi.stubGlobal("fetch", async () => ({ ok: true, status: 200, json: async () => body }));
+    await expect(searchQdn({ service: "DOCUMENT" })).rejects.toThrow("Search failed");
+    body = [];
+    expect(await searchQdn({ service: "DOCUMENT" })).toEqual([]);
+  });
+});
 
 describe("the delete marker", () => {
   it("is the \"D\" a delete publishes, or an empty body", () => {

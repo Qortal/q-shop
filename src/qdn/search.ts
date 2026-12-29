@@ -97,8 +97,9 @@ export async function searchQdn(
   const request = (async () => {
     const response = await fetch(url, { method: "GET", headers: { "Content-Type": "application/json" } });
     if (!response.ok) throw new Error(`Search failed (${response.status})`);
-    const data = await response.json();
-    const rows: QdnResourceSummary[] = Array.isArray(data) ? data : [];
+    const data: unknown = await response.json();
+    if (!Array.isArray(data)) throw new Error("Search failed (no list)");
+    const rows: QdnResourceSummary[] = data;
     cache.set(url, { rows, expires: Date.now() + QDN_SEARCH_TTL_MS });
     return rows;
   })();
