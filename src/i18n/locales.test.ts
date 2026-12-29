@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isHubDecline, isHubTimeout, isPublicNodeRefusal } from '../qdn/hubErrors';
+import { isHubDecline, isHubTimeout } from '../qdn/hubErrors';
 import { isLoadError } from '../utils/lazyWithRetry';
 import { APP_LANGUAGES } from './languages';
 // @ts-expect-error a plain script, without types
@@ -18,11 +18,12 @@ describe("the languages' files", () => {
   it.each(all)('%s has every text, with its names, numbers and plurals', (language) => expect(check(language, texts)).toEqual([]));
 
   // Hub's and Core's messages are known by their words; a text of ours must not be taken for one where the English isn't.
+  // (Hub's public-node refusal is only looked for in Hub's own answer about the block list.)
   it.each(all)("%s has no text that reads like Hub's refusal, a timeout or a file that didn't load", (language) => {
     const found: string[] = [];
     for (const [key, value] of Object.entries(read(language) as Record<string, string | Record<string, string>>)) {
       for (const text of typeof value === 'string' ? [value] : Object.values(value)) {
-        for (const known of [isHubDecline, isHubTimeout, isPublicNodeRefusal, (e: unknown) => isLoadError(e)]) if (known(text) && !known(key)) found.push(`${key} -> ${text}`);
+        for (const known of [isHubDecline, isHubTimeout, (e: unknown) => isLoadError(e)]) if (known(text) && !known(key)) found.push(`${key} -> ${text}`);
       }
     }
     expect(found).toEqual([]);
