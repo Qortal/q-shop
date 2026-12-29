@@ -3,7 +3,7 @@
  * PickupPlace): its country, address, the days it's open and its hours.
  * Buyers in that country see "Collect at …" with them, and pick it free.
  */
-import { useMemo } from "react";
+import { useId, useMemo } from "react";
 import { Autocomplete, Box, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { autocompletePaperProps } from "../components/common/menuStyle";
 import { ALL_COUNTRY_CODES, countryName } from "../constants/shipping";
@@ -14,6 +14,7 @@ import { TimeField } from "../components/common/DateTimeFields";
 export const NEW_PICKUP_PLACE: PickupPlace = { country: "", address: "", days: [1, 2, 3, 4, 5], from: "10:00", to: "18:00" };
 
 export function PickupPlaceFields({ place, onChange, disabled, name }: { place: PickupPlace; onChange: (place: PickupPlace) => void; disabled: boolean; name: string }) {
+  const daysId = useId();
   const countries = useMemo(() => [...ALL_COUNTRY_CODES].sort((a, b) => countryName(a).localeCompare(countryName(b))), []);
   return (
     <Box
@@ -43,13 +44,13 @@ export function PickupPlaceFields({ place, onChange, disabled, name }: { place: 
         disabled={disabled}
       />
       <Box sx={{ gridColumn: "1 / -1", minWidth: 0 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }} id={`days-${name}`}>
+        <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }} id={daysId}>
           Open on
         </Typography>
         <ToggleButtonGroup
           value={place.days}
           onChange={(_, days: number[]) => onChange({ ...place, days: WEEK_ORDER.filter((d) => days.includes(d)) })}
-          aria-labelledby={`days-${name}`}
+          aria-labelledby={daysId}
           disabled={disabled}
           size="small"
           // Even rows (four, then three, on a phone; all seven wider), each day its own button: wrapped, a joined group
