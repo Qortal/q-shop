@@ -17,6 +17,7 @@ import { resetDeletedShops } from '../qdn/deleted';
 import { resetProductView } from '../utils/productView';
 import { resetListWrite } from '../seller/listWrite';
 import { resetSentCollections } from '../seller/useCollections';
+import { resetShopDetails } from '../discovery/shopDetails';
 import { resetShopProducts } from '../discovery/shopProducts';
 import { resetFavoritesMemory } from '../favorites/myFavorites';
 import { resetFavoriteCountsMemory } from '../favorites/counts';
@@ -140,6 +141,7 @@ beforeEach(() => {
   resetFavoriteCountsMemory();
   resetHiddenShopsMemory();
   resetSentCollections();
+  resetShopDetails();
   resetShopProducts();
 });
 
