@@ -9,6 +9,7 @@ import { noRateText } from "../../money/coinRate";
 import { formatPrice } from "../../money/pricing";
 import type { ShopCoin } from "../../money/useShopCoin";
 import { selectMenuProps } from "../../components/common/menuStyle";
+import { t } from "../../i18n/i18n";
 
 export function CoinPicker({ shop, shopCoin, id = "shop-coin" }: { shop: ShopCoinSettings | null | undefined; shopCoin: ShopCoin; id?: string }) {
   if (shopCoin.coins.length <= 1) return null;
@@ -17,7 +18,7 @@ export function CoinPicker({ shop, shopCoin, id = "shop-coin" }: { shop: ShopCoi
       select
       id={id}
       size="small"
-      label="Prices in"
+      label={t("Prices in")}
       value={shopCoin.coin}
       onChange={(event) => shopCoin.setCoin(event.target.value)}
       slotProps={{ select: { MenuProps: selectMenuProps } }}
@@ -45,18 +46,20 @@ export function RateNote({ shopCoin, shop }: { shopCoin: ShopCoin; shop?: ShopCo
   if (rateError) {
     return (
       <Typography variant="body2" color="text.secondary" role="status">
-        {noRateText(coin, label)}. Prices the seller set in {label} still show.
+        {t("{sentence}.", { sentence: noRateText(coin, label) })} {t("Prices the seller set in {coin} still show.", { coin: label })}
       </Typography>
     );
   }
-  const source = assetRate?.source === "seller" ? "the shop's rate" : assetRate?.source === "offer" ? "Q-Assets trade portal, lowest offer" : "Q-Assets trade portal";
+  const source = assetRate?.source === "seller" ? t("the shop's rate") : assetRate?.source === "offer" ? t("Q-Assets trade portal, lowest offer") : t("Q-Assets trade portal");
   return (
     <Typography variant="body2" color="text.secondary" role="status">
       {rateLoading || !rate
-        ? `Getting the ${label} ${isAsset ? "price" : "rate"} from your node…`
+        ? isAsset
+          ? t("Getting the {coin} price from your node…", { coin: label })
+          : t("Getting the {coin} rate from your node…", { coin: label })
         : isAsset && assetRate
           ? `1 ${label} ≈ ${formatPrice(assetRate.qort)} QORT · ${source}`
-          : `1 QORT ≈ ${formatPrice(rate)} ${coin} · Trade Portal rate`}
+          : `1 QORT ≈ ${formatPrice(rate)} ${coin} · ${t("Trade Portal rate")}`}
     </Typography>
   );
 }

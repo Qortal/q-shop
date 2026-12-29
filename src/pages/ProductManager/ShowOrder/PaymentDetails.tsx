@@ -15,6 +15,8 @@ import { useState, type ReactNode } from "react";
 import { useSelector } from "react-redux";
 import { Alert, Box, Button, CircularProgress, Typography } from "@mui/material";
 import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
+import { num } from "../../../i18n/format";
+import { t, tc } from "../../../i18n/i18n";
 import type { RootState } from "../../../state/store";
 import type { Order } from "../../../state/features/orderSlice";
 import { AmountTag } from "../../../components/money/PriceTag";
@@ -36,10 +38,10 @@ function CopyButton({ text, label }: { text: string; label: string }) {
         onClick={async () => setState((await copyText(text)) ? "copied" : "failed")}
         sx={{ minHeight: 44, flexShrink: 0 }}
       >
-        Copy
+        {t("Copy")}
       </Button>
       <Typography component="span" role="status" variant="body2" color="text.secondary">
-        {state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy: select the text instead" : ""}
+        {state === "copied" ? t("Copied") : state === "failed" ? t("Couldn't copy: select the text instead") : ""}
       </Typography>
     </Box>
   );
@@ -68,7 +70,9 @@ type TxState =
 
 /** "Gold (asset #42)", or "Asset #42" while its name isn't known. */
 function assetText(name: string, assetId: number): string {
-  return name === `Asset #${assetId}` ? name : `${name} (asset #${assetId})`;
+  // An asset without a name: its number, in English or as shown.
+  if (name === `Asset #${assetId}` || name === t("Asset #{id}", { id: assetId })) return t("Asset #{id}", { id: assetId });
+  return t("{name} (asset #{id})", { name, id: assetId });
 }
 
 export function PaymentDetails({
@@ -126,52 +130,56 @@ export function PaymentDetails({
     <Box>
       {shopWarnings.map((w) => (
         <Alert key={w} severity="warning" sx={{ mb: 1 }}>
-          {w} Make sure you received what the order is worth before you ship.
+          {w} {t("Make sure you received what the order is worth before you ship.")}
         </Alert>
       ))}
       <Box component="dl" sx={{ m: 0 }}>
-        <Field label="Paid in">{paidIn}</Field>
-        <Field label="Total paid">
+        <Field label={t("Paid in")}>{paidIn}</Field>
+        <Field label={t("Total paid")}>
           <AmountTag value={order.payment?.total ?? order.details?.totalPrice} coin={coin} shop={coinSettings} size="small" />
         </Field>
         {summary.addressPaid && (
-          <Field label="Paid to">
+          <Field label={t("Paid to")}>
             <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
               <Box component="span" sx={mono}>
                 {summary.addressPaid}
               </Box>
-              <CopyButton text={summary.addressPaid} label="Copy the address paid" />
+              <CopyButton text={summary.addressPaid} label={t("Copy the address paid")} />
             </Box>
           </Field>
         )}
         {summary.txid && (
-          <Field label="Transaction id">
+          <Field label={t("Transaction id")}>
             <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
               <Box component="span" sx={mono}>
                 {summary.txid}
               </Box>
-              <CopyButton text={summary.txid} label="Copy the transaction id" />
+              <CopyButton text={summary.txid} label={t("Copy the transaction id")} />
             </Box>
           </Field>
         )}
         {summary.kind === "foreign" && (
           // Always: a transaction id in the order is only what the order says.
-          <Field label="Transaction">
+          <Field label={t("Transaction")}>
             {summary.known
-              ? `${label} payments can't be checked here. Check your ${label} wallet for the payment${
-                  summary.addressPaid ? " to the address above" : ""
-                }${summary.txid ? "; the transaction id is the one the order gives" : ""}.`
-              : "This payment can't be checked here."}
+              ? summary.addressPaid
+                ? summary.txid
+                  ? t("{coin} payments can't be checked here. Check your {coin} wallet for the payment to the address above; the transaction id is the one the order gives.", { coin: label })
+                  : t("{coin} payments can't be checked here. Check your {coin} wallet for the payment to the address above.", { coin: label })
+                : summary.txid
+                  ? t("{coin} payments can't be checked here. Check your {coin} wallet for the payment; the transaction id is the one the order gives.", { coin: label })
+                  : t("{coin} payments can't be checked here. Check your {coin} wallet for the payment.", { coin: label })
+              : t("This payment can't be checked here.")}
           </Field>
         )}
         {summary.signature ? (
-          <Field label="Signature">
+          <Field label={t("Signature")}>
             <Box component="span" sx={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-start" }}>
               <Box component="span" sx={mono}>
                 {summary.signature}
               </Box>
               <Box component="span" sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                <CopyButton text={summary.signature} label="Copy the payment signature" />
+                <CopyButton text={summary.signature} label={t("Copy the payment signature")} />
                 {tx.kind !== "ready" && (
                   <Button
                     size="small"
@@ -180,38 +188,38 @@ export function PaymentDetails({
                     aria-disabled={tx.kind === "loading" || undefined}
                     sx={{ minHeight: 44 }}
                   >
-                    {tx.kind === "loading" ? "Loading…" : tx.kind === "error" ? "Try again" : "Transaction details"}
+                    {tx.kind === "loading" ? t("Loading…") : tx.kind === "error" ? t("Try again") : t("Transaction details")}
                   </Button>
                 )}
               </Box>
             </Box>
           </Field>
         ) : (
-          (summary.kind === "qort" || summary.kind === "asset") && <Field label="Signature">Not recorded in this order.</Field>
+          (summary.kind === "qort" || summary.kind === "asset") && <Field label={t("Signature")}>{t("Not recorded in this order.")}</Field>
         )}
       </Box>
       {otherOrdersWithSameSignature > 0 && (
         <Alert severity="warning" sx={{ my: 1 }}>
-          Another order you received names the same payment.
+          {t("Another order you received names the same payment.")}
         </Alert>
       )}
       {tx.kind === "loading" && (
         <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1, py: 1 }}>
           <CircularProgress size={16} aria-hidden />
           <Typography variant="body2" color="text.secondary">
-            Reading the transaction from your node…
+            {t("Reading the transaction from your node…")}
           </Typography>
         </Box>
       )}
       {tx.kind === "error" && (
         <Alert severity="info" sx={{ my: 1 }}>
-          This transaction isn't on your node. It may not be confirmed yet.
+          {t("This transaction isn't on your node. It may not be confirmed yet.")}
         </Alert>
       )}
       {tx.kind === "ready" && (
         <Box sx={{ mt: 1, p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
           <Typography component="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-            Transaction details
+            {t("Transaction details")}
           </Typography>
           {tx.warnings.map((w) => (
             <Alert key={w} severity="warning" sx={{ my: 1 }}>
@@ -225,7 +233,7 @@ export function PaymentDetails({
           ))}
           <Box component="dl" sx={{ m: 0 }}>
             {tx.tx.amount !== undefined && (
-              <Field label="Amount">
+              <Field label={t("Amount")}>
                 {/* In the coin the node says moved, named by the node. */}
                 <AmountTag
                   value={tx.tx.amount}
@@ -236,24 +244,24 @@ export function PaymentDetails({
               </Field>
             )}
             {tx.tx.recipient && (
-              <Field label="Sent to">
+              <Field label={t("Sent to")}>
                 <Box component="span" sx={mono}>
                   {tx.tx.recipient}
                 </Box>
               </Field>
             )}
             {tx.tx.creatorAddress && (
-              <Field label="Sent from">
+              <Field label={t("Sent from")}>
                 <Box component="span" sx={mono}>
                   {tx.tx.creatorAddress}
                 </Box>
               </Field>
             )}
-            {tx.tx.timestamp !== undefined && <Field label="Time">{formatOrderDate(tx.tx.timestamp)}</Field>}
-            <Field label="Block">
-              {tx.tx.blockHeight ? `Confirmed in block ${tx.tx.blockHeight.toLocaleString("en-US")}` : "Not confirmed yet"}
+            {tx.tx.timestamp !== undefined && <Field label={t("Time")}>{formatOrderDate(tx.tx.timestamp)}</Field>}
+            <Field label={tc("of the chain", "Block")}>
+              {tx.tx.blockHeight ? t("Confirmed in block {block}", { block: num(tx.tx.blockHeight) }) : t("Not confirmed yet")}
             </Field>
-            {tx.tx.fee !== undefined && <Field label="Fee">{`${tx.tx.fee} QORT`}</Field>}
+            {tx.tx.fee !== undefined && <Field label={t("Fee")}>{`${tx.tx.fee} QORT`}</Field>}
           </Box>
         </Box>
       )}

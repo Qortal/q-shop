@@ -17,6 +17,7 @@ import { storeLink } from "../../qdn/links";
 import { ShopForm } from "../../seller/ShopForm";
 import { FormError } from "../../seller/FormError";
 import { MAX_SHOP_ID, shopFormValues, toStoreFields, validateShopForm, type ShopFormValues } from "../../seller/shopFields";
+import { t } from "../../i18n/i18n";
 
 export interface ForeignCoins {
   [key: string]: string;
@@ -41,7 +42,7 @@ const CreateStoreModal = ({ open, onClose, onCreated }: CreateShopDialogProps) =
 
   const submit = async () => {
     setError(null);
-    if (!finalId) return setError("Pick a shop id: letters, numbers and dashes.");
+    if (!finalId) return setError(t("Pick a shop id: letters, numbers and dashes."));
     const invalid = validateShopForm(values);
     if (invalid) return setError(invalid);
     setCreating(true);
@@ -49,7 +50,7 @@ const CreateStoreModal = ({ open, onClose, onCreated }: CreateShopDialogProps) =
       const id = await createShop({ ...toStoreFields(values), shortStoreId: shopId });
       if (id) onCreated(id);
     } catch (e) {
-      setError(e instanceof ShopFormError ? e.message : "Failed to create the shop");
+      setError(e instanceof ShopFormError ? e.message : t("Failed to create the shop"));
     } finally {
       setCreating(false);
     }
@@ -59,14 +60,14 @@ const CreateStoreModal = ({ open, onClose, onCreated }: CreateShopDialogProps) =
     <ResponsiveDialog
       open={open}
       onClose={creating ? () => {} : onClose}
-      title="Create shop"
+      title={t("Create shop")}
       maxWidth="sm"
       dismissible={false}
       busy={creating}
       actions={
         <>
           <Button color="inherit" onClick={onClose} disabled={creating}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant="contained"
@@ -74,23 +75,25 @@ const CreateStoreModal = ({ open, onClose, onCreated }: CreateShopDialogProps) =
             disabled={creating}
             startIcon={creating ? <CircularProgress size={18} color="inherit" /> : undefined}
           >
-            {creating ? "Creating…" : "Create shop"}
+            {creating ? t("Creating…") : t("Create shop")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
         <Typography variant="body2" color="text.secondary">
-          Your shop is published under your name, {name || "your Qortal name"}. Hub asks you to confirm and charges a small fee.
+          {name
+            ? t("Your shop is published under your name, {name}. Hub asks you to confirm and charges a small fee.", { name })
+            : t("Your shop is published under your name, your Qortal name. Hub asks you to confirm and charges a small fee.")}
         </Typography>
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
           <TextField
-            label="Shop id"
+            label={t("Shop id")}
             value={shopId}
             onChange={(e) => setShopId(sanitizeShortStoreIdInput(e.target.value))}
             required
             fullWidth
-            helperText="Letters, numbers and dashes. It can't be changed later."
+            helperText={t("Letters, numbers and dashes. It can't be changed later.")}
             slotProps={{ htmlInput: { maxLength: MAX_SHOP_ID, autoCapitalize: "off", autoComplete: "off", spellCheck: false } }}
           />
           <Box
@@ -98,16 +101,16 @@ const CreateStoreModal = ({ open, onClose, onCreated }: CreateShopDialogProps) =
             sx={{ p: 1.5, borderRadius: 1, bgcolor: "action.hover", display: "flex", flexDirection: "column", gap: 0.5, minWidth: 0 }}
           >
             <Typography variant="body2" color="text.secondary">
-              Identifier
+              {t("Identifier")}
             </Typography>
             <Typography sx={{ fontFamily: "monospace", fontSize: 14, overflowWrap: "anywhere" }}>
               {identifier || "q-store-general-…"}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              Link
+              {t("Link")}
             </Typography>
             <Typography sx={{ fontFamily: "monospace", fontSize: 14, overflowWrap: "anywhere" }}>
-              {identifier && name ? storeLink(name, identifier) : "Pick a shop id"}
+              {identifier && name ? storeLink(name, identifier) : t("Pick a shop id")}
             </Typography>
           </Box>
         </Box>

@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { Box, IconButton, Typography } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useSafeBack } from "../../hooks/useSafeBack";
+import { t } from "../../i18n/i18n";
 
 export const PAGE_WIDTH = { grid: 1280, list: 860, form: 720 } as const;
 
@@ -57,7 +58,7 @@ export function PageHeader({
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: { xs: 2, sm: 3 }, minHeight: 44 }}>
       {back && (
-        <IconButton aria-label="Back" onClick={goBack} sx={{ width: 44, height: 44, ml: -1 }}>
+        <IconButton aria-label={t("Back")} onClick={goBack} sx={{ width: 44, height: 44, ml: -1 }}>
           <ArrowBackIcon />
         </IconButton>
       )}

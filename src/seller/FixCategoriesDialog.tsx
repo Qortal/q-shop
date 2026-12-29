@@ -20,6 +20,8 @@ import { suggestCategory } from "../utils/categoryMatch";
 import { editBase } from "./productDraft";
 import { useCatalogueLoader } from "./useCatalogueLoader";
 import type { SellerRow } from "./productList";
+import { t, tc, tn, tr } from "../i18n/i18n";
+import { compareText } from "../i18n/format";
 
 function titleOf(details: Record<string, unknown> | undefined): string {
   return typeof details?.title === "string" ? details.title.trim() : "";
@@ -47,7 +49,7 @@ export function FixCategoriesDialog({ rows, onClose, onDrafted }: { rows: Seller
   const choiceOf = (row: SellerRow) => picked[row.productId] ?? suggestCategory(titleOf(detailsOf(row))) ?? "";
   const ready = rows.filter((row) => detailsOf(row) && choiceOf(row));
   const loading = rows.some((row) => !detailsOf(row) && statusOf(row.catalogueId) !== "failed");
-  const sorted = useMemo(() => [...rows].sort((a, b) => (a.category ?? "").localeCompare(b.category ?? "")), [rows]);
+  const sorted = useMemo(() => [...rows].sort((a, b) => compareText(a.category ?? "", b.category ?? "")), [rows]);
 
   const draft = () => {
     let count = 0;
@@ -65,26 +67,24 @@ export function FixCategoriesDialog({ rows, onClose, onDrafted }: { rows: Seller
     <ResponsiveDialog
       open
       onClose={onClose}
-      title="Fix categories"
+      title={t("Fix categories")}
       maxWidth="md"
       actions={
         <>
           <Button color="inherit" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={draft} disabled={ready.length === 0}>
-            {ready.length === 1 ? "Add 1 to drafts" : `Add ${ready.length} to drafts`}
+            {tn(ready.length, "Add {n} to drafts", "Add {n} to drafts")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <Typography variant="body2" color="text.secondary">
-          All shops share one list of categories, so buyers can find the same kind of product in every shop. Each product below has its own
-          words from before; the one its title suggests is picked. Check them, then add them to your drafts and publish them together on the
-          Products tab.
+          {t("All shops share one list of categories, so buyers can find the same kind of product in every shop. Each product below has its own words from before; the one its title suggests is picked. Check them, then add them to your drafts and publish them together on the Products tab.")}
         </Typography>
-        <Box component="ul" aria-label="Products to recategorize" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+        <Box component="ul" aria-label={t("Products to recategorize")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
           {sorted.map((row) => {
             const details = detailsOf(row);
             const title = titleOf(details);
@@ -98,33 +98,33 @@ export function FixCategoriesDialog({ rows, onClose, onDrafted }: { rows: Seller
                 <Box sx={{ width: 44, height: 44, borderRadius: 1, overflow: "hidden", bgcolor: "action.hover", flexShrink: 0 }}>{pic && <ProductImage src={pic} alt="" />}</Box>
                 <Box sx={{ flex: "1 1 180px", minWidth: 0 }}>
                   {details ? (
-                    <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{title || "Untitled product"}</Typography>
+                    <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{title || t("Untitled product")}</Typography>
                   ) : statusOf(row.catalogueId) === "failed" ? (
-                    <Typography color="text.secondary">Not available on your node right now</Typography>
+                    <Typography color="text.secondary">{t("Not available on your node right now")}</Typography>
                   ) : (
                     <Skeleton width="60%" />
                   )}
                   <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-                    Now: {row.category?.trim() || "none"}
+                    {t("Now: {category}", { category: row.category?.trim() || tc("category", "none") })}
                   </Typography>
                 </Box>
                 <TextField
                   select
                   size="small"
-                  label="Category"
+                  label={t("Category")}
                   value={choiceOf(row)}
                   onChange={(e) => setPicked((prev) => ({ ...prev, [row.productId]: e.target.value }))}
                   disabled={!details}
-                  slotProps={{ select: { MenuProps: selectMenuProps, displayEmpty: true }, inputLabel: { shrink: true }, htmlInput: { "aria-label": `Category of ${title || row.productId}` } }}
+                  slotProps={{ select: { MenuProps: selectMenuProps, displayEmpty: true }, inputLabel: { shrink: true }, htmlInput: { "aria-label": t("Category of {title}", { title: title || row.productId }) } }}
                   sx={{ flex: "1 1 220px", minWidth: 200, "& .MuiInputBase-root": { minHeight: 44 } }}
                 >
                   <MenuItem value="" disabled>
-                    Pick one
+                    {t("Pick one")}
                   </MenuItem>
                   {SHOP_CATEGORIES.map((category) => (
                     <MenuItem key={category} value={category} sx={{ gap: 1 }}>
                       <CategoryIcon category={category} size={20} />
-                      {category}
+                      {tr(category)}
                     </MenuItem>
                   ))}
                 </TextField>
@@ -134,7 +134,7 @@ export function FixCategoriesDialog({ rows, onClose, onDrafted }: { rows: Seller
         </Box>
         {loading && (
           <Typography variant="body2" color="text.secondary" role="status">
-            Reading your products…
+            {t("Reading your products…")}
           </Typography>
         )}
       </Box>

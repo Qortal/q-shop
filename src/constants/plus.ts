@@ -50,6 +50,9 @@ export const STORAGE_PREFIX = "qshop-";
 /** The chosen theme (JSON string, e.g. "hub30"); also read by index.html's boot snippet. */
 export const THEME_STORAGE_KEY = `${STORAGE_PREFIX}ui-theme`;
 
+/** Hub's language, for reloads whose address has none (index.html keeps it, i18n/language.ts reads it). */
+export const HOST_LANGUAGE_KEY = `${STORAGE_PREFIX}hub-lang`;
+
 /** Settings → preferred coin, display options, hidden names… */
 export const SETTINGS_STORAGE_KEY = `${STORAGE_PREFIX}settings`;
 

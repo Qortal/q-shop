@@ -3,6 +3,7 @@ import { Button, Typography } from "@mui/material";
 import localForage from "localforage";
 import { ResponsiveDialog } from "../common/mobile/ResponsiveDialog";
 import { APP_NAME } from "../../constants/plus";
+import { t } from "../../i18n/i18n";
 
 /** The original's storage, so someone who accepted in Q-Shop (or Q-Blog) is not asked again. */
 const generalLocal = localForage.createInstance({
@@ -48,19 +49,17 @@ export default function ConsentModal({ onSettled }: { /** The notice is out of t
     <ResponsiveDialog
       open={open}
       onClose={accept}
-      title={`Welcome to ${APP_NAME}`}
+      title={t("Welcome to {app}", { app: APP_NAME })}
       maxWidth="sm"
       dismissible={false}
       actions={
         <Button variant="contained" onClick={accept} autoFocus sx={{ minHeight: 44 }}>
-          I understand
+          {t("I understand")}
         </Button>
       }
     >
       <Typography variant="body2" sx={{ fontSize: 15, lineHeight: 1.6 }}>
-        The Qortal community, along with its development team and the creators of this application, cannot be held
-        accountable for any content published or displayed. Furthermore, they bear no responsibility for any data loss
-        that may occur as a result of using this application.
+        {t("The Qortal community, along with its development team and the creators of this application, cannot be held accountable for any content published or displayed. Furthermore, they bear no responsibility for any data loss that may occur as a result of using this application.")}
       </Typography>
     </ResponsiveDialog>
   );

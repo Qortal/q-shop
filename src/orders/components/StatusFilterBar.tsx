@@ -1,5 +1,6 @@
 import { Box, Chip } from "@mui/material";
 import { PHONE_MEDIA } from "../../hooks/usePhoneLayout";
+import { t, tc } from "../../i18n/i18n";
 import { countLabel, statusLabel, type StatusCounts, type StatusFilter } from "../status";
 
 /**
@@ -26,14 +27,14 @@ export function StatusFilterBar({
   statusesLoading?: boolean;
 }) {
   const options: { value: StatusFilter; label: string; count: number | null }[] = [
-    { value: "all", label: "All", count: total },
+    { value: "all", label: tc("orders", "All"), count: total },
     { value: "Received", label: statusLabel("Received", role), count: statusesLoading ? null : counts.Received },
-    { value: "Shipped", label: "Shipped", count: statusesLoading ? null : counts.Shipped },
-    { value: "Delivered", label: "Delivered", count: statusesLoading ? null : counts.Delivered },
-    { value: "Refunded", label: "Refunded", count: statusesLoading ? null : counts.Refunded },
+    { value: "Shipped", label: statusLabel("Shipped", role), count: statusesLoading ? null : counts.Shipped },
+    { value: "Delivered", label: statusLabel("Delivered", role), count: statusesLoading ? null : counts.Delivered },
+    { value: "Refunded", label: statusLabel("Refunded", role), count: statusesLoading ? null : counts.Refunded },
   ];
   return (
-    <Box role="group" aria-label="Filter by status" sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
+    <Box role="group" aria-label={t("Filter by status")} sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
       {options.map((option) => {
         const selected = value === option.value;
         return (

@@ -13,11 +13,19 @@ import VideoLibraryOutlinedIcon from "@mui/icons-material/VideoLibraryOutlined";
 import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
-import { embedLabel, type QortalEmbed, type VideoEmbed } from "./embeds";
+import { isPdf, type QortalEmbed, type VideoEmbed } from "./embeds";
 import { AddFileDialog, AddVideoDialog, VideoThumbnailDialog } from "./AddMediaDialogs";
 import { qtubeDocumentOf } from "./qortalSources";
 import { QortalVideo } from "./QortalVideo";
 import { QortalFile } from "./QortalFile";
+import { t } from "../i18n/i18n";
+
+/** What the X of a video or file says (embedLabel is what's stored, in English). */
+function removeLabel(embed: QortalEmbed): string {
+  if (embed.kind === "video") return t("Remove Video: {title}", { title: embed.title || embed.identifier });
+  const title = embed.title || embed.filename || embed.identifier;
+  return isPdf(embed) ? t("Remove PDF: {title}", { title }) : t("Remove File: {title}", { title });
+}
 
 export default function MediaFields({
   embeds,
@@ -46,9 +54,9 @@ export default function MediaFields({
   const files = embeds.map((embed, index) => ({ embed, index })).filter((x) => x.embed.kind === "file");
 
   const removeButton = (embed: QortalEmbed, index: number) => (
-    <Tooltip title="Remove">
+    <Tooltip title={t("Remove")}>
       <IconButton
-        aria-label={`Remove ${embedLabel(embed)}`}
+        aria-label={removeLabel(embed)}
         onClick={() => remove(index)}
         disabled={disabled}
         sx={{ position: "absolute", top: 6, right: 6, zIndex: 1, width: 36, height: 36, bgcolor: "background.paper", border: 1, borderColor: "divider", boxShadow: 2, "&:hover": { bgcolor: "background.default" } }}
@@ -62,14 +70,14 @@ export default function MediaFields({
     <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button variant="outlined" startIcon={<VideoLibraryOutlinedIcon />} onClick={() => setDialog("video")} disabled={disabled} sx={{ minHeight: 44 }}>
-          Add a video
+          {t("Add a video")}
         </Button>
         <Button variant="outlined" startIcon={<PictureAsPdfOutlinedIcon />} onClick={() => setDialog("file")} disabled={disabled} sx={{ minHeight: 44 }}>
-          Add a PDF or file
+          {t("Add a PDF or file")}
         </Button>
       </Box>
       {videos.length > 0 && (
-        <Box component="ul" aria-label="Videos" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1.5 }}>
+        <Box component="ul" aria-label={t("Videos")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1.5 }}>
           {videos.map(({ embed, index }) => (
             <Box component="li" key={`${embed.name}/${embed.identifier}/${index}`} sx={{ position: "relative", display: "flex", flexDirection: "column", gap: 0.5 }}>
               {removeButton(embed, index)}
@@ -81,14 +89,14 @@ export default function MediaFields({
                 disabled={disabled}
                 sx={{ alignSelf: "flex-start", minHeight: 40 }}
               >
-                {(embed as VideoEmbed).thumbnail || qtubeDocumentOf(embed as VideoEmbed) ? "Change the thumbnail" : "Add a thumbnail"}
+                {(embed as VideoEmbed).thumbnail || qtubeDocumentOf(embed as VideoEmbed) ? t("Change the thumbnail") : t("Add a thumbnail")}
               </Button>
             </Box>
           ))}
         </Box>
       )}
       {files.length > 0 && (
-        <Box component="ul" aria-label="Attachments" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+        <Box component="ul" aria-label={t("Attachments")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
           {files.map(({ embed, index }) => (
             <Box component="li" key={`${embed.name}/${embed.identifier}/${index}`} sx={{ position: "relative", pr: 5 }}>
               {removeButton(embed, index)}
@@ -99,7 +107,7 @@ export default function MediaFields({
       )}
       {embeds.length > 0 && (
         <Typography variant="body2" color="text.secondary">
-          Buyers see them under the pictures, as here.
+          {t("Buyers see them under the pictures, as here.")}
         </Typography>
       )}
       {dialog === "video" && <AddVideoDialog open onClose={() => setDialog(null)} onAdd={(embed) => add([embed])} name={name} productTitle={productTitle} shopTitle={shopTitle} />}

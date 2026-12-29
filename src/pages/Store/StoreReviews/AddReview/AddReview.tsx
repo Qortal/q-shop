@@ -24,6 +24,7 @@ import { buildReviewPublish } from "../../../../qdn/payloads";
 import { errorMessage, isHubDecline, isHubTimeout } from "../../../../qdn/hubErrors";
 import { invalidateQdnSearches, resourceExists } from "../../../../qdn/search";
 import { isReviewSearchUrl } from "../../reviewsData";
+import { t } from "../../../../i18n/i18n";
 
 /** Hub allows a publish up to 30 minutes (https://github.com/SJQortal/Q-Apps-Plus/blob/main/docs/QORTAL.md → pitfall 10). */
 const REVIEW_PUBLISH_TIMEOUT_MS = 30 * 60_000;
@@ -100,7 +101,7 @@ export function AddReview({
       })
     );
     invalidateQdnSearches(isReviewSearchUrl);
-    dispatch(setNotification({ alertType: "success", msg: "Review published" }));
+    dispatch(setNotification({ alertType: "success", msg: t("Review published") }));
     onPublished?.();
     onClose();
   };
@@ -111,11 +112,11 @@ export function AddReview({
     setError(null);
     const name = user?.name;
     if (!user?.address || !name) {
-      setError("Sign in with a Qortal name to review this shop.");
+      setError(t("Sign in with a Qortal name to review this shop."));
       return;
     }
     if (!storeId) {
-      setError("This shop can't be reviewed: its id is missing.");
+      setError(t("This shop can't be reviewed: its id is missing."));
       return;
     }
     if (missing.rating || missing.title || missing.text) return;
@@ -137,7 +138,7 @@ export function AddReview({
           finish(built);
           return;
         }
-        setError("A review with this id already exists. Close this and write it again.");
+        setError(t("A review with this id already exists. Close this and write it again."));
         return;
       }
       tried.current.add(built.identifier);
@@ -151,10 +152,10 @@ export function AddReview({
           finish(built);
           return;
         }
-        setError("Hub didn't confirm the review in time. It may still arrive: check the reviews before publishing again.");
+        setError(t("Hub didn't confirm the review in time. It may still arrive: check the reviews before publishing again."));
         return;
       }
-      setError(`The review couldn't be published: ${errorMessage(e, "unknown error")}`);
+      setError(t("The review couldn't be published: {reason}", { reason: errorMessage(e, t("unknown error")) }));
     } finally {
       setBusy(false);
     }
@@ -164,17 +165,17 @@ export function AddReview({
     <ResponsiveDialog
       open={open}
       onClose={onClose}
-      title={storeTitle ? `Review ${storeTitle}` : "Write a review"}
+      title={storeTitle ? t("Review {shop}", { shop: storeTitle }) : t("Write a review")}
       maxWidth="sm"
       // While Hub publishes (up to 30 minutes): no Back or Close that would do nothing, no Escape, no backdrop.
       busy={busy}
       actions={
         <>
           <Button color="inherit" onClick={onClose} disabled={busy}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={publish} aria-disabled={busy || undefined}>
-            {busy ? "Publishing…" : "Publish review"}
+            {busy ? t("Publishing…") : t("Publish review")}
           </Button>
         </>
       }
@@ -182,7 +183,7 @@ export function AddReview({
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
         <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, minWidth: 0 }}>
           <Typography component="legend" variant="subtitle2" sx={{ mb: 0.5, p: 0 }}>
-            Your rating
+            {t("Your rating")}
           </Typography>
           <Rating
             name="review-rating"
@@ -194,22 +195,22 @@ export function AddReview({
           />
           {touched && missing.rating && (
             <Typography variant="body2" color="error" role="alert">
-              Pick a rating.
+              {t("Pick a rating.")}
             </Typography>
           )}
         </Box>
         <TextField
-          label="Title"
+          label={t("Title")}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           required
           fullWidth
           error={touched && missing.title}
-          helperText={touched && missing.title ? "Add a title." : `${title.length}/${REVIEW_TITLE_MAX}`}
+          helperText={touched && missing.title ? t("Add a title.") : `${title.length}/${REVIEW_TITLE_MAX}`}
           slotProps={{ htmlInput: { maxLength: REVIEW_TITLE_MAX } }}
         />
         <TextField
-          label="Your review"
+          label={t("Your review")}
           value={text}
           onChange={(event) => setText(event.target.value)}
           required
@@ -218,10 +219,10 @@ export function AddReview({
           minRows={4}
           maxRows={12}
           error={touched && missing.text}
-          helperText={touched && missing.text ? "Write your review." : "What went well, and what didn't?"}
+          helperText={touched && missing.text ? t("Write your review.") : t("What went well, and what didn't?")}
         />
         <Typography variant="body2" color="text.secondary">
-          Your review is public under your name. Publishing costs a small QORT fee; Hub asks you to confirm.
+          {t("Your review is public under your name. Publishing costs a small QORT fee; Hub asks you to confirm.")}
         </Typography>
         {error && (
           <Alert severity="error" role="alert">

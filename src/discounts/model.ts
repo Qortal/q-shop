@@ -19,6 +19,7 @@
  * Anyone can publish JSON under their name: only well-formed parts are read.
  */
 
+import { t } from "../i18n/i18n";
 import { sha256 } from "./sha256";
 
 export const MAX_DISCOUNTS = 50;
@@ -176,16 +177,16 @@ export function discountSecretOf(raw: unknown): DiscountSecret {
     }
     return out;
   };
-  const okName = (t: string) => t.trim().length > 0 && t.length <= 40;
+  const okName = (text: string) => text.trim().length > 0 && text.length <= 40;
   const nameLists: Record<string, string[]> = {};
   if (s?.nameLists && typeof s.nameLists === "object" && !Array.isArray(s.nameLists)) {
     for (const [key, list] of Object.entries(s.nameLists as Record<string, unknown>)) {
-      const names = Array.isArray(list) ? list.filter((t): t is string => typeof t === "string" && okName(t)).slice(0, MAX_DISCOUNT_NAMES) : [];
+      const names = Array.isArray(list) ? list.filter((x): x is string => typeof x === "string" && okName(x)).slice(0, MAX_DISCOUNT_NAMES) : [];
       if (idOf(key) && names.length > 0) nameLists[key] = names;
     }
   }
   return {
-    codes: pick(s?.codes, (t) => CODE_PATTERN.test(t)),
+    codes: pick(s?.codes, (text) => CODE_PATTERN.test(text)),
     names: pick(s?.names, okName),
     ...(Object.keys(nameLists).length > 0 && { nameLists }),
   };
@@ -200,15 +201,27 @@ export function discountStatus(discount: Pick<Discount, "paused" | "starts" | "e
   return "active";
 }
 
-/** "10% off", "free delivery", "10% off and free delivery". */
+/** "10% off", "free delivery", "10% off and free delivery": in English, for the order line (shownDiscountWhat for the screen). */
 export function discountWhat(discount: Pick<Discount, "percent" | "freeDelivery">): string {
   const parts = [discount.percent > 0 ? `${discount.percent}% off` : "", discount.freeDelivery ? "free delivery" : ""].filter(Boolean);
   return parts.join(" and ");
 }
 
-/** The order line's title: "Discount SPRING10: 10% off", or "Your discount: 15% off" when it needs no code. */
+/** The order line's title (published, so in English; shownDiscountTitle for the screen): "Discount SPRING10: 10% off", or "Your discount: 15% off" when it needs no code. */
 export function discountTitle(discount: Pick<Discount, "percent" | "freeDelivery">, code?: string): string {
   return `${code ? `Discount ${code}` : "Your discount"}: ${discountWhat(discount)}`;
+}
+
+/** discountWhat for the screen. */
+export function shownDiscountWhat({ percent, freeDelivery }: Pick<Discount, "percent" | "freeDelivery">): string {
+  if (percent > 0) return freeDelivery ? t("{percent}% off and free delivery", { percent }) : t("{percent}% off", { percent });
+  return freeDelivery ? t("free delivery") : "";
+}
+
+/** discountTitle for the screen. */
+export function shownDiscountTitle(discount: Pick<Discount, "percent" | "freeDelivery">, code?: string): string {
+  const what = shownDiscountWhat(discount);
+  return code ? t("Discount {code}: {what}", { code, what }) : t("Your discount: {what}", { what });
 }
 
 /** An order line that is a discount (discounts/apply.ts), by its key or its pseudo-product. */

@@ -7,6 +7,7 @@
  */
 import { errorMessage, isHubDecline, isHubTimeout } from "../qdn/hubErrors";
 import { resourceExists } from "../qdn/search";
+import { t } from "../i18n/i18n";
 
 export const PUBLISH_MEDIA_TIMEOUT_MS = 30 * 60_000;
 
@@ -15,7 +16,7 @@ export type PublishOutcome = { kind: "done" } | { kind: "declined" } | { kind: "
 export async function publishMedia(
   request: Record<string, unknown>,
   landed: { service: string; name: string; identifier: string },
-  send: (request: Record<string, unknown>, timeout: number) => Promise<unknown> = (r, t) => qortalRequestWithTimeout(r as never, t)
+  send: (request: Record<string, unknown>, timeout: number) => Promise<unknown> = (r, timeout) => qortalRequestWithTimeout(r as never, timeout)
 ): Promise<PublishOutcome> {
   try {
     await send(request, PUBLISH_MEDIA_TIMEOUT_MS);
@@ -25,8 +26,8 @@ export async function publishMedia(
     if (isHubTimeout(error)) {
       const there = await resourceExists(landed.service, landed.name, landed.identifier, { fresh: true }).catch(() => false);
       if (there) return { kind: "done" };
-      return { kind: "failed", message: "Hub didn't finish publishing in time, and it isn't on QDN. Try again." };
+      return { kind: "failed", message: t("Hub didn't finish publishing in time, and it isn't on QDN. Try again.") };
     }
-    return { kind: "failed", message: errorMessage(error, "Couldn't publish it. Try again.") };
+    return { kind: "failed", message: errorMessage(error, t("Couldn't publish it. Try again.")) };
   }
 }

@@ -16,6 +16,7 @@ import { MAX_PDF_BYTES } from "./qortalSources";
 import { useReadingMode } from "./pdf/useReadingMode";
 import { useOpenQortalLink } from "./QortalText";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
+import { t, tc } from "../i18n/i18n";
 
 const PdfViewer = lazyWithRetry(() => import("./pdf/PdfViewer"));
 
@@ -61,8 +62,8 @@ function PdfPreview({ embed, onClose }: { embed: FileEmbed; onClose: () => void 
             error instanceof ResourceUnavailableError
               ? error.message
               : (error as Error)?.message === "too big"
-                ? "This PDF is too big to preview here. Open it in Q-Share."
-                : "Your node couldn't get the PDF right now.",
+                ? t("This PDF is too big to preview here. Open it in Q-Share.")
+                : t("Your node couldn't get the PDF right now."),
         });
       }
     })();
@@ -77,7 +78,7 @@ function PdfPreview({ embed, onClose }: { embed: FileEmbed; onClose: () => void 
             fallback={
               <Box role="status" sx={{ m: "auto", display: "flex", gap: 1.5, alignItems: "center" }}>
                 <CircularProgress size={24} />
-                <Typography>Opening the PDF…</Typography>
+                <Typography>{t("Opening the PDF…")}</Typography>
               </Box>
             }
           >
@@ -86,7 +87,7 @@ function PdfPreview({ embed, onClose }: { embed: FileEmbed; onClose: () => void 
         ) : phase.kind === "fetching" ? (
           <Box role="status" sx={{ m: "auto", display: "flex", gap: 1.5, alignItems: "center" }}>
             <CircularProgress size={24} />
-            <Typography>Getting the PDF from peers{phase.percent ? `… ${phase.percent} %` : "…"}</Typography>
+            <Typography>{phase.percent ? t("Getting the PDF from peers… {percent} %", { percent: phase.percent }) : t("Getting the PDF from peers…")}</Typography>
           </Box>
         ) : (
           <Box role="alert" sx={{ m: "auto", display: "flex", flexDirection: "column", alignItems: "center", gap: 1, textAlign: "center" }}>
@@ -100,7 +101,7 @@ function PdfPreview({ embed, onClose }: { embed: FileEmbed; onClose: () => void 
               }}
               sx={{ minHeight: 44 }}
             >
-              Try again
+              {t("Try again")}
             </Button>
           </Box>
         )}
@@ -113,8 +114,8 @@ export function QortalFile({ embed }: { embed: FileEmbed }) {
   const openLink = useOpenQortalLink();
   const [preview, setPreview] = useState(false);
   const pdf = isPdf(embed);
-  const name = embed.title || embed.filename || "File";
-  const details = [embed.title && embed.filename && embed.filename !== embed.title ? embed.filename : "", formatBytes(embed.size), `by ${embed.name}`]
+  const name = embed.title || embed.filename || t("File");
+  const details = [embed.title && embed.filename && embed.filename !== embed.title ? embed.filename : "", formatBytes(embed.size), tc("publisher", "by {name}", { name: embed.name })]
     .filter(Boolean)
     .join(" · ");
   const qshare = embed.link?.toLowerCase().startsWith("qortal://app/q-share/");
@@ -143,13 +144,13 @@ export function QortalFile({ embed }: { embed: FileEmbed }) {
       </Box>
       <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
         {pdf && (
-          <Button variant="contained" startIcon={<VisibilityOutlinedIcon />} onClick={() => setPreview(true)} aria-label={`Preview ${name}`} sx={{ minHeight: 44 }}>
-            Preview
+          <Button variant="contained" startIcon={<VisibilityOutlinedIcon />} onClick={() => setPreview(true)} aria-label={t("Preview {name}", { name })} sx={{ minHeight: 44 }}>
+            {tc("verb", "Preview")}
           </Button>
         )}
         {embed.link && (
           <Button component={Link} href={embed.link} onClick={(event: MouseEvent) => openLink(event, embed.link!)} className="qortal-link" variant="outlined" color="inherit" sx={{ minHeight: 44 }}>
-            {qshare ? "Open in Q-Share" : "Open"}
+            {qshare ? t("Open in Q-Share") : tc("verb", "Open")}
           </Button>
         )}
       </Box>

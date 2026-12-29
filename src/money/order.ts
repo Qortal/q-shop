@@ -14,6 +14,7 @@ import { jsonToBase64 } from "../qdn/payloads";
 import { amountText, formatPrice, unitPrice, type PricedProduct } from "./pricing";
 import { isDeliveryLine } from "../delivery/model";
 import { isDiscountLine } from "../discounts/model";
+import { t } from "../i18n/i18n";
 
 export interface CartLine {
   productId: string;
@@ -36,7 +37,7 @@ export type OrderDetails = { totalPrice: string } & Record<string, OrderLine | s
 export class MissingPriceError extends Error {
   readonly productTitle: string;
   constructor(title: string) {
-    super(`Could not find the price of ${title || "a product"}`);
+    super(title ? t("Could not find the price of {title}", { title }) : t("Could not find the price of a product"));
     this.name = "MissingPriceError";
     this.productTitle = title;
   }

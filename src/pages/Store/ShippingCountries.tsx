@@ -6,7 +6,10 @@
 import { useState } from "react";
 import { Box, Button, Typography } from "@mui/material";
 import { ResponsiveDialog } from "../../components/common/mobile";
-import { ALL_STATE_CODES, SHIPPING_REGIONS, US, countryName, shippingCountriesOf, shippingStatesOf, stateName, statesSummary } from "../../constants/shipping";
+import { ALL_STATE_CODES, SHIPPING_REGIONS, US, shippingCountriesOf, shippingStatesOf } from "../../constants/shipping";
+import { t, tc, tn, tr } from "../../i18n/i18n";
+import { compareText, shownCountry, shownState } from "../../i18n/format";
+import { shownStatesSummary } from "../../i18n/shipping";
 
 export function ShippingCountriesButton({ shop }: { shop: { shippingCountries?: unknown; shippingStates?: unknown; title?: string } }) {
   const [open, setOpen] = useState(false);
@@ -24,20 +27,20 @@ export function ShippingCountriesButton({ shop }: { shop: { shippingCountries?: 
         sx={{ minHeight: 32, py: 0, px: 0.75, ml: -0.25, textTransform: "none", fontWeight: 600, verticalAlign: "baseline" }}
         aria-haspopup="dialog"
       >
-        {list.length === 1 ? "1 country" : `${list.length} countries`}
+        {tn(list.length, "{n} country", "{n} countries")}
       </Button>
-      <ResponsiveDialog open={open} onClose={() => setOpen(false)} title={`Where ${shop.title || "the shop"} ships`} maxWidth="sm">
+      <ResponsiveDialog open={open} onClose={() => setOpen(false)} title={shop.title ? t("Where {shop} ships", { shop: shop.title }) : t("Where the shop ships")} maxWidth="sm">
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {SHIPPING_REGIONS.map((region) => {
             const inside = region.codes.filter((c) => chosen.has(c));
             if (inside.length === 0) return null;
-            const names = inside.map(countryName).sort((a, b) => a.localeCompare(b));
+            const names = inside.map(shownCountry).sort(compareText);
             return (
-              <Box key={region.id} component="section" aria-label={region.label}>
+              <Box key={region.id} component="section" aria-label={tr(region.label)}>
                 <Typography sx={{ fontWeight: 700 }}>
-                  {region.label}{" "}
+                  {tr(region.label)}{" "}
                   <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                    {inside.length === region.codes.length ? "· all" : `· ${inside.length} of ${region.codes.length}`}
+                    · {inside.length === region.codes.length ? tc("countries", "all") : t("{n} of {total}", { n: inside.length, total: region.codes.length })}
                   </Box>
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.6 }}>
@@ -47,17 +50,17 @@ export function ShippingCountriesButton({ shop }: { shop: { shippingCountries?: 
             );
           })}
           {states && (
-            <Box component="section" aria-label="Within the United States">
+            <Box component="section" aria-label={t("Within the United States")}>
               <Typography sx={{ fontWeight: 700 }}>
-                Within the United States{" "}
+                {t("Within the United States")}{" "}
                 <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                  · {statesSummary(states)}
+                  · {shownStatesSummary(states)}
                 </Box>
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, lineHeight: 1.6 }}>
                 {missingStates.length <= states.length
-                  ? `Not to ${missingStates.map(stateName).sort((a, b) => a.localeCompare(b)).join(", ")}.`
-                  : `Only to ${states.map(stateName).sort((a, b) => a.localeCompare(b)).join(", ")}.`}
+                  ? t("Not to {states}.", { states: missingStates.map(shownState).sort(compareText).join(", ") })
+                  : t("Only to {states}.", { states: states.map(shownState).sort(compareText).join(", ") })}
               </Typography>
             </Box>
           )}

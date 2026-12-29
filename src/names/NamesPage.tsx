@@ -33,16 +33,19 @@ import { SellNameDialog, type NameSaleStatus } from "./SellNameDialog";
 import { cancelNameSale, usePendingNames, type PendingName } from "./actions";
 import { useNamesMarket, type MarketItem } from "./useNamesMarket";
 import { fetchAccountNames, primaryNameOf } from "./market";
+import { compareText, num } from "../i18n/format";
+import { msg, t, tc, tn, tr } from "../i18n/i18n";
+import { T } from "../i18n/T";
 
 export const NAMES_PAGE_SIZE = 50;
 
 export type NameSort = "newest" | "price-asc" | "price-desc" | "name" | "short";
 const SORTS: { value: NameSort; label: string }[] = [
-  { value: "newest", label: "Newest" },
-  { value: "price-asc", label: "Price: low to high" },
-  { value: "price-desc", label: "Price: high to low" },
-  { value: "name", label: "Name: A to Z" },
-  { value: "short", label: "Shortest first" },
+  { value: "newest", label: msg("Newest") },
+  { value: "price-asc", label: msg("Price: low to high") },
+  { value: "price-desc", label: msg("Price: high to low") },
+  { value: "name", label: msg("Name: A to Z") },
+  { value: "short", label: msg("Shortest first") },
 ];
 export type NameKind = "all" | "price" | "auction";
 
@@ -58,7 +61,7 @@ export function filterAndSortNames(items: MarketItem[], query: { text: string; k
       (!text || item.name.toLowerCase().includes(text)) &&
       (query.kind === "all" || (query.kind === "auction" ? !!item.auction : !item.auction && item.price !== null))
   );
-  const byName = (a: MarketItem, b: MarketItem) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+  const byName = (a: MarketItem, b: MarketItem) => compareText(a.name, b.name);
   switch (query.sort) {
     case "price-asc":
       return list.sort((a, b) => sortPrice(a) - sortPrice(b) || byName(a, b));
@@ -84,12 +87,12 @@ export function ProductsNamesSwitch({ current }: { current: "products" | "names"
       exclusive
       value={current}
       onChange={(_, next: "products" | "names" | null) => next && next !== current && navigate(`/${next}`)}
-      aria-label="Products or names"
+      aria-label={t("Products or names")}
       fullWidth
       sx={{ mb: 2, "& .MuiToggleButton-root": { minHeight: 44, textTransform: "none", fontWeight: 600 } }}
     >
-      <ToggleButton value="products">Products</ToggleButton>
-      <ToggleButton value="names">Names</ToggleButton>
+      <ToggleButton value="products">{t("Products")}</ToggleButton>
+      <ToggleButton value="names">{t("Names")}</ToggleButton>
     </ToggleButtonGroup>
   );
 }
@@ -100,12 +103,12 @@ export function NamesPage() {
   if (!show) {
     return (
       <Page width="grid">
-        <PageHeader title="Names" />
+        <PageHeader title={t("Names")} />
         <EmptyState
           icon={<BadgeOutlinedIcon />}
-          title="Names for sale are hidden"
-          description="Turn on Names for sale in Settings to buy and sell Qortal names here."
-          actionLabel="Open Settings"
+          title={t("Names for sale are hidden")}
+          description={t("Turn on Names for sale in Settings to buy and sell Qortal names here.")}
+          actionLabel={t("Open Settings")}
           onAction={() => navigate("/settings")}
         />
       </Page>
@@ -168,27 +171,27 @@ function NamesMarketPage() {
       </Box>
     );
   } else if (market.status === "error") {
-    body = <EmptyState title="Couldn't read the names for sale" description="Your node didn't answer. Try again in a moment." actionLabel="Retry" onAction={() => reload(true)} />;
+    body = <EmptyState title={t("Couldn't read the names for sale")} description={t("Your node didn't answer. Try again in a moment.")} actionLabel={t("Retry")} onAction={() => reload(true)} />;
   } else if (market.items.length === 0) {
     body = (
       <EmptyState
         icon={<BadgeOutlinedIcon />}
-        title="No names for sale right now"
-        description="Names listed here or in the Names app show up here."
-        actionLabel={user?.address ? "Sell a name" : undefined}
+        title={t("No names for sale right now")}
+        description={t("Names listed here or in the Names app show up here.")}
+        actionLabel={user?.address ? t("Sell a name") : undefined}
         onAction={user?.address ? () => setSelling({ initial: null }) : undefined}
       />
     );
   } else if (listed.length === 0) {
-    body = <EmptyState icon={<SearchIcon />} title="No names match" actionLabel="Show all" onAction={() => { setText(""); setKind("all"); }} />;
+    body = <EmptyState icon={<SearchIcon />} title={t("No names match")} actionLabel={t("Show all")} onAction={() => { setText(""); setKind("all"); }} />;
   } else {
     body = (
       <>
         {/* The cards' names are h3: a heading of the list's own comes first. */}
         <Typography component="h2" sx={visuallyHiddenSx}>
-          Names for sale
+          {t("Names for sale")}
         </Typography>
-        <Box component="ul" aria-label="Names for sale" sx={{ ...gridSx, listStyle: "none", m: 0, p: 0 }}>
+        <Box component="ul" aria-label={t("Names for sale")} sx={{ ...gridSx, listStyle: "none", m: 0, p: 0 }}>
           {shown.map((item) => (
             <Box component="li" key={item.name} sx={{ minWidth: 0 }}>
               <NameCard item={item} now={now} mine={!!user?.address && item.owner === user.address} pending={pending.get(item.name)} onOpen={(i) => setOpen(i.name)} />
@@ -198,13 +201,13 @@ function NamesMarketPage() {
         {shown.length < listed.length && (
           <Box ref={more} sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
             <Button variant="outlined" color="inherit" onClick={() => setPages((p) => p + 1)} sx={{ minHeight: 44, minWidth: 160 }}>
-              Show more
+              {t("Show more")}
             </Button>
           </Box>
         )}
         {!market.complete && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-            Showing the first 2,000 names for sale.
+            {t("Showing the first {n} names for sale.", { n: num(2000) })}
           </Typography>
         )}
       </>
@@ -215,12 +218,12 @@ function NamesMarketPage() {
     <Page width="grid">
       <ProductsNamesSwitch current="names" />
       <PageHeader
-        title="Names"
-        subtitle="Qortal names for sale, with everything published under them."
+        title={t("Names")}
+        subtitle={t("Qortal names for sale, with everything published under them.")}
         actions={
           user?.address ? (
             <Button variant="contained" startIcon={<SellOutlinedIcon />} onClick={() => setSelling({ initial: null })} sx={{ minHeight: 44 }}>
-              Sell a name
+              {t("Sell a name")}
             </Button>
           ) : undefined
         }
@@ -229,11 +232,11 @@ function NamesMarketPage() {
         exclusive
         value={tab}
         onChange={(_, next: "sale" | "mine" | null) => next && setTab(next)}
-        aria-label="Names"
+        aria-label={t("Names")}
         sx={{ mb: 2, "& .MuiToggleButton-root": { minHeight: 44, px: 2.5, textTransform: "none", fontWeight: 600 } }}
       >
-        <ToggleButton value="sale">For sale</ToggleButton>
-        <ToggleButton value="mine">My names</ToggleButton>
+        <ToggleButton value="sale">{t("For sale")}</ToggleButton>
+        <ToggleButton value="mine">{t("My names")}</ToggleButton>
       </ToggleButtonGroup>
       {sent && (
         <Alert severity="success" onClose={() => setSent(null)} sx={{ mb: 2 }} role="status">
@@ -242,7 +245,7 @@ function NamesMarketPage() {
       )}
       {gone && (
         <Alert severity="info" onClose={() => setOpen(null)} sx={{ mb: 2 }} role="status">
-          {open} isn&apos;t for sale right now: it may have been sold or taken off sale.
+          {t("{name} isn't for sale right now: it may have been sold or taken off sale.", { name: open })}
         </Alert>
       )}
       {tab === "sale" ? (
@@ -254,10 +257,10 @@ function NamesMarketPage() {
                 setText(e.target.value);
                 setPages(1);
               }}
-              placeholder="Search names"
+              placeholder={t("Search names")}
               size="small"
               slotProps={{
-                htmlInput: { "aria-label": "Search names", enterKeyHint: "search" },
+                htmlInput: { "aria-label": t("Search names"), enterKeyHint: "search" },
                 input: {
                   startAdornment: (
                     <InputAdornment position="start">
@@ -271,7 +274,7 @@ function NamesMarketPage() {
             <TextField
               select
               size="small"
-              label="Sort"
+              label={t("Sort")}
               value={sort}
               onChange={(e) => {
                 setSort(e.target.value as NameSort);
@@ -282,16 +285,16 @@ function NamesMarketPage() {
             >
               {SORTS.map((s) => (
                 <MenuItem key={s.value} value={s.value}>
-                  {s.label}
+                  {tr(s.label)}
                 </MenuItem>
               ))}
             </TextField>
           </Box>
-          <Box role="group" aria-label="Show" sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2, alignItems: "center" }}>
+          <Box role="group" aria-label={tc("filter", "Show")} sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2, alignItems: "center" }}>
             {(["all", "price", "auction"] as const).map((k) => (
               <Chip
                 key={k}
-                label={k === "all" ? "All" : k === "price" ? "Buy now" : `Auctions${auctions ? ` (${auctions})` : ""}`}
+                label={k === "all" ? tc("names", "All") : k === "price" ? t("Buy now") : auctions ? t("Auctions ({n})", { n: num(auctions) }) : t("Auctions")}
                 color={kind === k ? "primary" : "default"}
                 variant={kind === k ? "filled" : "outlined"}
                 onClick={() => {
@@ -304,7 +307,7 @@ function NamesMarketPage() {
             ))}
             {market.status === "ready" && (
               <Typography variant="body2" color="text.secondary" sx={{ ml: "auto" }}>
-                {`${listed.length.toLocaleString("en-US")} name${listed.length === 1 ? "" : "s"}`}
+                {tn(listed.length, "{n} name", "{n} names")}
               </Typography>
             )}
           </Box>
@@ -429,13 +432,13 @@ function MyNames({
   const needle = query.trim().toLowerCase();
   const searchable = mine.names.length > SEARCH_FROM;
   const shown = searchable && needle ? mine.names.filter((n) => n.toLowerCase().includes(needle)) : mine.names;
-  if (!address) return <EmptyState icon={<BadgeOutlinedIcon />} title="Sign in to see your names" actionLabel="Sign in" onAction={onSignIn} />;
+  if (!address) return <EmptyState icon={<BadgeOutlinedIcon />} title={t("Sign in to see your names")} actionLabel={t("Sign in")} onAction={onSignIn} />;
   if (mine.loading && mine.names.length === 0) return <Skeleton variant="rounded" height={160} />;
-  if (mine.names.length === 0) return <EmptyState icon={<BadgeOutlinedIcon />} title="Your account has no names yet" description="Register a name in Hub (or the Names app), or buy one here." />;
+  if (mine.names.length === 0) return <EmptyState icon={<BadgeOutlinedIcon />} title={t("Your account has no names yet")} description={t("Register a name in Hub (or the Names app), or buy one here.")} />;
   return (
     <>
       <Typography component="h2" sx={visuallyHiddenSx}>
-        My names
+        {t("My names")}
       </Typography>
       {searchable && (
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap", mb: 1.5 }}>
@@ -444,9 +447,9 @@ function MyNames({
             size="small"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search your ${mine.names.length} names`}
+            placeholder={tn(mine.names.length, "Search your {n} name", "Search your {n} names")}
             slotProps={{
-              htmlInput: { "aria-label": "Search your names" },
+              htmlInput: { "aria-label": t("Search your names") },
               input: {
                 startAdornment: (
                   <InputAdornment position="start">
@@ -459,16 +462,16 @@ function MyNames({
           />
           {needle && (
             <Typography variant="body2" color="text.secondary" role="status">
-              {shown.length === 1 ? "1 name matches" : `${shown.length} names match`}
+              {tn(shown.length, "{n} name matches", "{n} names match")}
             </Typography>
           )}
         </Box>
       )}
-      {shown.length === 0 && <Typography color="text.secondary">None of your names has &ldquo;{query.trim()}&rdquo; in it.</Typography>}
+      {shown.length === 0 && <Typography color="text.secondary">{t("None of your names has “{text}” in it.", { text: query.trim() })}</Typography>}
       {/* Compact cards, several a row where there's room (Simon: "can be more nicely compressed"). */}
       <Box
         component="ul"
-        aria-label="My names"
+        aria-label={t("My names")}
         sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 1 }}
       >
         {shown.map((name) => (
@@ -506,7 +509,7 @@ function MyNameRow({
     setProblem(null);
     const result = await cancelNameSale(name);
     setBusy(false);
-    if (result.kind === "sent") onSent(`Sent. ${name} comes off sale once the next block confirms it.`);
+    if (result.kind === "sent") onSent(t("Sent. {name} comes off sale once the next block confirms it.", { name }));
     else if (result.kind === "failed") setProblem(result.message);
   };
   return (
@@ -517,22 +520,20 @@ function MyNameRow({
           <Typography component="h3" sx={{ fontWeight: 700, fontSize: 15, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={name}>
             {name}
           </Typography>
-          {primary && <Chip size="small" variant="outlined" label="Primary" sx={{ height: 20, fontSize: 11, flexShrink: 0 }} />}
+          {primary && <Chip size="small" variant="outlined" label={tc("name", "Primary")} sx={{ height: 20, fontSize: 11, flexShrink: 0 }} />}
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap", fontSize: 13 }}>
           {pending ? (
-            "Waiting for the next block…"
+            t("Waiting for the next block…")
           ) : item?.auction ? (
-            "In an auction"
+            t("In an auction")
           ) : item && item.price !== null ? (
-            <>
-              For sale at <AmountTag value={item.price} coin="QORT" size="small" />
-            </>
+            <T text="For sale at {price}" vars={{ price: <AmountTag value={item.price} coin="QORT" size="small" /> }} />
           ) : primary && others ? (
             // Why it can't be sold, in the card's own line.
-            <span title="Your primary name is your identity in Qortal apps: it can't be sold while you have other names.">Sell your other names first</span>
+            <span title={t("Your primary name is your identity in Qortal apps: it can't be sold while you have other names.")}>{t("Sell your other names first")}</span>
           ) : (
-            "Not for sale"
+            t("Not for sale")
           )}
         </Typography>
         {problem && (
@@ -544,17 +545,17 @@ function MyNameRow({
       <Box sx={{ display: "flex", gap: 1, flexShrink: 0 }}>
         {item?.auction || (item && item.price !== null && pending) ? (
           <Button variant="outlined" color="inherit" onClick={() => onOpen(name)} sx={{ minHeight: 44 }}>
-            Open
+            {tc("verb", "Open")}
           </Button>
         ) : item && item.price !== null ? (
           <Button variant="outlined" color="inherit" onClick={() => void cancel()} disabled={busy || !!pending} sx={{ minHeight: 44 }}>
-            {busy ? "Sending…" : "Take off sale"}
+            {busy ? t("Sending…") : t("Take off sale")}
           </Button>
         ) : (
           // The primary name can't be sold while there are others: no button, its line says why.
           !(primary && others) && (
-            <Button variant="outlined" onClick={() => onSell(name)} disabled={!!pending} sx={{ minHeight: 44, minWidth: 64 }} aria-label={`Sell ${name}`}>
-              Sell
+            <Button variant="outlined" onClick={() => onSell(name)} disabled={!!pending} sx={{ minHeight: 44, minWidth: 64 }} aria-label={t("Sell {name}", { name })}>
+              {t("Sell")}
             </Button>
           )
         )}

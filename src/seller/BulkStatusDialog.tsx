@@ -15,11 +15,19 @@ import { ResponsiveDialog } from "../components/common/mobile";
 import { PRODUCT_STATUSES, STATUS_LABEL, editBase, type ProductStatus } from "./productDraft";
 import { useCatalogueLoader } from "./useCatalogueLoader";
 import type { SellerRow } from "./productList";
+import { msg, t, tn, tr } from "../i18n/i18n";
 
 const HINT: Record<ProductStatus, string> = {
-  AVAILABLE: "For sale again.",
-  OUT_OF_STOCK: "Still shown, can't be bought.",
-  RETIRED: "Hidden from buyers; orders and links keep working.",
+  AVAILABLE: msg("For sale again."),
+  OUT_OF_STOCK: msg("Still shown, can't be bought."),
+  RETIRED: msg("Hidden from buyers; orders and links keep working."),
+};
+
+/** When every chosen product has the status already: one of them, or several. */
+const ALREADY: Record<ProductStatus, [one: string, several: string]> = {
+  AVAILABLE: [msg("It's available already."), msg("They're all available already.")],
+  OUT_OF_STOCK: [msg("It's out of stock already."), msg("They're all out of stock already.")],
+  RETIRED: [msg("It's retired already."), msg("They're all retired already.")],
 };
 
 export function BulkStatusDialog({ rows, onClose, onDrafted }: { rows: SellerRow[]; onClose: () => void; onDrafted: (count: number) => void }) {
@@ -56,21 +64,21 @@ export function BulkStatusDialog({ rows, onClose, onDrafted }: { rows: SellerRow
     <ResponsiveDialog
       open
       onClose={onClose}
-      title={rows.length === 1 ? "Change 1 product's status" : `Change ${rows.length} products' status`}
+      title={tn(rows.length, "Change {n} product's status", "Change {n} products' status")}
       maxWidth="xs"
       actions={
         <>
           <Button color="inherit" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={draft} disabled={loading || ready.length === 0}>
-            {loading ? "Reading your products…" : ready.length === 1 ? "Add 1 to drafts" : `Add ${ready.length} to drafts`}
+            {loading ? t("Reading your products…") : tn(ready.length, "Add {n} to drafts", "Add {n} to drafts")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-        <RadioGroup aria-label="New status" value={status} onChange={(e) => setStatus(e.target.value as ProductStatus)}>
+        <RadioGroup aria-label={t("New status")} value={status} onChange={(e) => setStatus(e.target.value as ProductStatus)}>
           {PRODUCT_STATUSES.map((s) => (
             <FormControlLabel
               key={s}
@@ -78,9 +86,9 @@ export function BulkStatusDialog({ rows, onClose, onDrafted }: { rows: SellerRow
               control={<Radio />}
               label={
                 <Box>
-                  <Typography sx={{ fontWeight: 600 }}>{STATUS_LABEL[s]}</Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{tr(STATUS_LABEL[s])}</Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {HINT[s]}
+                    {tr(HINT[s])}
                   </Typography>
                 </Box>
               }
@@ -90,21 +98,21 @@ export function BulkStatusDialog({ rows, onClose, onDrafted }: { rows: SellerRow
         </RadioGroup>
         {!loading && changeable.length > 0 && ready.length === 0 && unreadable === 0 && (
           <Typography variant="body2" color="text.secondary">
-            {changeable.length === 1 ? "It's" : "They're all"} {STATUS_LABEL[status].toLowerCase()} already.
+            {tr(ALREADY[status][changeable.length === 1 ? 0 : 1])}
           </Typography>
         )}
         {auctions > 0 && (
           <Typography variant="body2" color="text.secondary">
-            {auctions === 1 ? "1 auction keeps its status" : `${auctions} auctions keep theirs`}: its own panel ends or retires it.
+            {tn(auctions, "{n} auction keeps its status: its own panel ends or retires it.", "{n} auctions keep theirs: its own panel ends or retires it.")}
           </Typography>
         )}
         {unreadable > 0 && (
           <Typography variant="body2" color="text.secondary">
-            {unreadable === 1 ? "1 product isn't" : `${unreadable} products aren't`} on your node right now and stay as they are.
+            {tn(unreadable, "{n} product isn't on your node right now and stays as it is.", "{n} products aren't on your node right now and stay as they are.")}
           </Typography>
         )}
         <Typography variant="body2" color="text.secondary">
-          They wait in Ready to publish, so you publish them together.
+          {t("They wait until you press Publish changes, so you publish them together.")}
         </Typography>
       </Box>
     </ResponsiveDialog>

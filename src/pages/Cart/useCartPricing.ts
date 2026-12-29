@@ -11,9 +11,10 @@ import { useSelector } from "react-redux";
 import type { RootState } from "../../state/store";
 import type { CartLine } from "../../money/order";
 import { coinLabel, shopCoins } from "../../money/coins";
-import { cachedCoinRate, coinRate, needsRate, noRateText, rateKey } from "../../money/coinRate";
+import { cachedCoinRate, coinRate, needsRate, noRateSentence, rateKey } from "../../money/coinRate";
 import { checkoutBlock, checkoutLinesOf, isLeftOut, priceLines, type CartShop, type PricedLines } from "./cartLines";
 import type { ShopCartView } from "./useCartData";
+import { t, tc } from "../../i18n/i18n";
 
 export interface ShopPricing {
   view: ShopCartView;
@@ -80,14 +81,14 @@ export function useCartPricing(views: ShopCartView[]): ShopPricing[] {
           (priced.ok
             ? undefined
             : priced.reason === "rate"
-              ? `Getting the ${label} rate…`
+              ? t("Getting the {coin} rate…", { coin: label })
               : priced.reason === "no-rate"
-                ? `${noRateText(coin, label)}.`
-                : `Some items have no price in ${label}.`);
+                ? noRateSentence(coin, label)
+                : t("Some items have no price in {coin}.", { coin: label }));
         return {
           view,
           shop: view.shop,
-          title: view.shop?.title || view.knownTitle || view.owner || "Shop",
+          title: view.shop?.title || view.knownTitle || view.owner || tc("noun", "Shop"),
           coin,
           rate,
           lines,

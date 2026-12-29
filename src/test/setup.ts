@@ -3,6 +3,9 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { installQortalMock } from './qortalMock';
 import { resetQdnCaches } from '../qdn/search';
+import { resetPublishCaches } from '../qdn/publishes';
+import { resetConfirmCaches } from '../auctions/confirm';
+import { forgetBids } from '../auctions/bids';
 import { resetRates } from '../money/rates';
 import { resetRateNotices } from '../money/useShopCoin';
 import { resetPendingOrders } from '../money/pendingOrders';
@@ -14,6 +17,7 @@ import { resetDeletedShops } from '../qdn/deleted';
 import { resetProductView } from '../utils/productView';
 import { resetListWrite } from '../seller/listWrite';
 import { resetSentCollections } from '../seller/useCollections';
+import { resetShopDetails } from '../discovery/shopDetails';
 import { resetShopProducts } from '../discovery/shopProducts';
 import { resetFavoritesMemory } from '../favorites/myFavorites';
 import { resetFavoriteCountsMemory } from '../favorites/counts';
@@ -23,6 +27,8 @@ import { resetRecentlyViewed } from '../discovery/recentlyViewed';
 import { resetDeviceDrafts } from '../seller/deviceDrafts';
 import { resetBalances, resetShowBalance } from '../wallet/balances';
 import { resetDeliveryReads } from '../delivery/checkoutDelivery';
+import { resetLanguage } from '../i18n/language';
+import { markTexts } from './markedTexts';
 
 // The first-run walkthrough doesn't open by itself in tests (onboarding tests turn it on).
 suppressFirstRunForTests(true);
@@ -114,6 +120,9 @@ beforeEach(() => {
   installQortalMock();
   localStorageMock.clear();
   resetQdnCaches();
+  resetPublishCaches();
+  resetConfirmCaches();
+  forgetBids();
   resetRates();
   resetRateNotices();
   resetPendingOrders();
@@ -134,7 +143,10 @@ beforeEach(() => {
   resetFavoriteCountsMemory();
   resetHiddenShopsMemory();
   resetSentCollections();
+  resetShopDetails();
   resetShopProducts();
+  resetLanguage();
+  markTexts();
 });
 
 afterEach(() => {

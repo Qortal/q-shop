@@ -15,6 +15,9 @@ import { useLoadedPictures } from "../../../components/common/useLoadedPictures"
 import { PolicyLines } from "../../../shop/PolicyLines";
 import { policiesOf } from "../../../shop/policies";
 import { languagesOf } from "../../../shop/languages";
+import { t, tc } from "../../../i18n/i18n";
+import { formatDate } from "../../../i18n/format";
+import { shownShipsTo } from "../../../i18n/shipping";
 
 export interface ShopDetails extends ShopCoinSettings {
   title?: string;
@@ -22,6 +25,8 @@ export interface ShopDetails extends ShopCoinSettings {
   logo?: string;
   location?: string;
   shipsTo?: string;
+  shippingCountries?: unknown;
+  shippingStates?: unknown;
   created?: number | string;
   policies?: unknown;
   languages?: unknown;
@@ -29,8 +34,8 @@ export interface ShopDetails extends ShopCoinSettings {
 
 export function formatShopDate(created: number | string | undefined): string {
   const time = typeof created === "string" ? Number(created) : created;
-  if (!time || !Number.isFinite(time)) return "";
-  return new Date(time).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+  if (!time || Number.isNaN(new Date(time).getTime())) return "";
+  return formatDate(time, { year: "numeric", month: "long", day: "numeric" });
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -57,7 +62,7 @@ export function StoreDetails({
   shop: ShopDetails;
   owner: string;
 }) {
-  const title = shop.title || "Shop";
+  const title = shop.title || tc("noun", "Shop");
   const pictures = useLoadedPictures();
   const opened = formatShopDate(shop.created);
   const coins = shopCoins(shop);
@@ -65,11 +70,11 @@ export function StoreDetails({
     <ResponsiveDialog
       open={open}
       onClose={onClose}
-      title="Shop details"
+      title={t("Shop details")}
       maxWidth="sm"
       actions={
         <Button component="a" href={mailToLink(owner)} className="qortal-link" variant="contained" startIcon={<EmailOutlinedIcon />}>
-          Message seller
+          {t("Message seller")}
         </Button>
       }
     >
@@ -78,7 +83,7 @@ export function StoreDetails({
           <Box
             component="img"
             src={shop.logo}
-            alt={`${title} logo`}
+            alt={t("{shop} logo", { shop: title })}
             onLoad={pictures.onLoad(shop.logo)}
             // The whole logo, its backdrop gone once it is in (a transparent background shows the dialog).
             sx={{
@@ -98,26 +103,26 @@ export function StoreDetails({
         </Typography>
       </Box>
       <Box component="dl" sx={{ m: 0, "& > div + div": { borderTop: 1, borderColor: "divider" } }}>
-        <Row label="Owner">
+        <Row label={t("Owner")}>
           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <NameAvatar name={owner} size={24} />
             <span>{owner}</span>
           </Box>
         </Row>
         {shop.description ? (
-          <Row label="About">
+          <Row label={t("About")}>
             <Typography sx={{ whiteSpace: "pre-wrap" }}>{shop.description}</Typography>
           </Row>
         ) : null}
-        {opened ? <Row label="Opened">{opened}</Row> : null}
-        {shop.location ? <Row label="Location">{shop.location}</Row> : null}
-        {shop.shipsTo ? <Row label="Ships to">{shop.shipsTo}</Row> : null}
+        {opened ? <Row label={tc("date of a shop", "Opened")}>{opened}</Row> : null}
+        {shop.location ? <Row label={t("Location")}>{shop.location}</Row> : null}
+        {shop.shipsTo ? <Row label={t("Ships to")}>{shownShipsTo(shop)}</Row> : null}
         {policiesOf(shop) || languagesOf(shop).length > 0 ? (
-          <Row label="Policies">
+          <Row label={t("Policies")}>
             <PolicyLines shop={shop} full />
           </Row>
         ) : null}
-        <Row label="Accepts">
+        <Row label={t("Accepts")}>
           <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexWrap: "wrap", gap: 1.5 }}>
             {coins.map((coin) => (
               <Box component="li" key={coin} sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>

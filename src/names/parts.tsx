@@ -8,9 +8,12 @@ import { useEffect, useState } from "react";
 import { Box, Button, Link, Typography } from "@mui/material";
 import TravelExploreOutlinedIcon from "@mui/icons-material/TravelExploreOutlined";
 import { NameAvatar } from "../components/common/NameAvatar";
-import { auctionState, timeLeft, type AuctionState } from "../auctions/rules";
+import type { BidsRead } from "../auctions/bids";
+import { timeLeft, type AuctionState } from "../auctions/rules";
+import { POLL_MS, standingBy } from "../auctions/useAuction";
 import { explorerAccountLink, primaryNameOf, shortAddress } from "./market";
-import { fetchNameBids, type NameAuction } from "./auctions";
+import { auctionKey, fetchNameBids, type NameAuction } from "./auctions";
+import { t, tc } from "../i18n/i18n";
 
 /** The seller's primary name (or their address while it loads, or when they have none). */
 export function useSellerName(owner: string, enabled = true): string | null {
@@ -37,7 +40,7 @@ export function SellerLine({ owner, enabled = true }: { owner: string; enabled?:
         </Box>
       )}
       <Box component="span" title={name ?? owner} sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        by {name ?? shortAddress(owner)}
+        {tc("owner", "by {name}", { name: name ?? shortAddress(owner) })}
       </Box>
     </Typography>
   );
@@ -52,37 +55,44 @@ export function ExplorerButton({ address, name }: { address: string; name: strin
       variant="outlined"
       color="inherit"
       startIcon={<TravelExploreOutlinedIcon />}
-      aria-label={`See what it published: ${name}'s owner in the explorer`}
+      aria-label={t("See what it published: {name}'s owner in the explorer", { name })}
       sx={{ minHeight: 44, alignSelf: "flex-start" }}
     >
-      See what it published
+      {t("See what it published")}
     </Button>
   );
 }
 
-/** An auction's standing from one read of its bids (cached for the session); null until it's in. */
+/**
+ * An auction's standing from one read of its bids (cached for the session);
+ * null until it's in. A read that fails is tried again: unknown isn't "no bids".
+ */
 export function useAuctionGlance(auction: NameAuction | null, now: number, enabled: boolean): AuctionState | null {
-  const [bids, setBids] = useState<{ uid: string; bids: Awaited<ReturnType<typeof fetchNameBids>>["bids"] } | null>(null);
-  const uid = auction?.uid ?? "";
-  const name = auction?.name ?? "";
+  const [last, setLast] = useState<{ key: string; read: BidsRead } | null>(null);
   useEffect(() => {
-    if (!enabled || !uid) return;
+    if (!enabled || !auction) return;
     let alive = true;
-    fetchNameBids({ uid, name }).then(
-      (read) => alive && setBids({ uid, bids: read.bids }),
-      () => alive && setBids({ uid, bids: [] })
-    );
+    let again: ReturnType<typeof setTimeout> | undefined;
+    const load = () =>
+      fetchNameBids(auction).then(
+        (read) => alive && setLast({ key: auctionKey(auction), read }),
+        () => {
+          if (alive) again = setTimeout(load, POLL_MS);
+        }
+      );
+    void load();
     return () => {
       alive = false;
+      clearTimeout(again);
     };
-  }, [uid, name, enabled]);
-  if (!auction || bids?.uid !== auction.uid) return null;
-  return auctionState(auction.terms, bids.bids, now, auction.name);
+  }, [auction, enabled]);
+  if (!auction || last?.key !== auctionKey(auction)) return null;
+  return standingBy(auction.terms, last.read, now, auction.name);
 }
 
 /** "Ends in 2d 4h", "Starts in 3h", "Ended". */
 export function auctionTimeText(state: Pick<AuctionState, "phase" | "end">, start: number, now: number): string {
-  if (state.phase === "upcoming") return `Starts in ${timeLeft(start - now)}`;
-  if (state.phase === "live") return `Ends in ${timeLeft(state.end - now)}`;
-  return "Ended";
+  if (state.phase === "upcoming") return t("Starts in {time}", { time: timeLeft(start - now) });
+  if (state.phase === "live") return t("Ends in {time}", { time: timeLeft(state.end - now) });
+  return t("Ended");
 }

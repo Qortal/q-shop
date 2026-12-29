@@ -28,9 +28,10 @@ import { BottomSheet } from "../components/common/mobile/BottomSheet";
 import { PHONE_MEDIA } from "../hooks/usePhoneLayout";
 import { PAY_FILTERS, SHOP_SORTS, parsePay, parseSort, type PayFilter, type ShopSort } from "./sortFilter";
 import { selectMenuProps } from "../components/common/menuStyle";
-import { countryName } from "../constants/shipping";
 import type { BuyerPlace } from "../delivery/buyerPlace";
 import { ShipsToChips, ShipsToSelect } from "../delivery/ShipsToControls";
+import { msg, t, tr } from "../i18n/i18n";
+import { shownCountry } from "../i18n/format";
 
 export const SEARCH_DEBOUNCE_MS = 300;
 /** The search text is capped like Hub caps a name search; Core matches substrings. */
@@ -62,7 +63,7 @@ export function ShopSearchField({ q, onSearch }: { q: string; onSearch: (text: s
     <Box
       component="form"
       role="search"
-      aria-label="Shops"
+      aria-label={t("Shops")}
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(text.trim());
@@ -73,11 +74,11 @@ export function ShopSearchField({ q, onSearch }: { q: string; onSearch: (text: s
         fullWidth
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="Search shops, sellers and descriptions"
+        placeholder={t("Search shops, sellers and descriptions")}
         inputRef={input}
         slotProps={{
           htmlInput: {
-            "aria-label": "Search shops",
+            "aria-label": t("Search shops"),
             inputMode: "search",
             enterKeyHint: "search",
             autoComplete: "off",
@@ -94,7 +95,7 @@ export function ShopSearchField({ q, onSearch }: { q: string; onSearch: (text: s
             endAdornment: text ? (
               <InputAdornment position="end">
                 <IconButton
-                  aria-label="Clear the search"
+                  aria-label={t("Clear the search")}
                   edge="end"
                   // Keep focus (and a phone's keyboard) in the field.
                   onMouseDown={(event) => event.preventDefault()}
@@ -139,7 +140,7 @@ export interface SortFilterProps {
 }
 
 const ANY = "any";
-const HIDE_EMPTY_LABEL = "Hide shops without products";
+const HIDE_EMPTY_LABEL = msg("Hide shops without products");
 /** Desktop and wide Hub panes: one row of controls. */
 export function SortFilterRow(props: SortFilterProps) {
   const { sort, pay, ships, place, mine, canFilterMine, hideEmpty, onSort, onPay, onShips, onMine, onHideEmpty, status } = props;
@@ -148,7 +149,7 @@ export function SortFilterRow(props: SortFilterProps) {
       <TextField
         select
         size="small"
-        label="Sort by"
+        label={t("Sort by")}
         value={sort}
         onChange={(event) => onSort(parseSort(event.target.value))}
         slotProps={{ select: { MenuProps: selectMenuProps } }}
@@ -156,14 +157,14 @@ export function SortFilterRow(props: SortFilterProps) {
       >
         {SHOP_SORTS.map((option) => (
           <MenuItem key={option.value} value={option.value}>
-            {option.label}
+            {tr(option.label)}
           </MenuItem>
         ))}
       </TextField>
       <TextField
         select
         size="small"
-        label="Pays in"
+        label={t("Pays in")}
         value={pay || ANY}
         onChange={(event) => onPay(parsePay(event.target.value === ANY ? "" : event.target.value))}
         slotProps={{ select: { MenuProps: selectMenuProps } }}
@@ -178,7 +179,7 @@ export function SortFilterRow(props: SortFilterProps) {
       <ShipsToSelect value={ships} place={place} onChange={onShips} />
       {canFilterMine && (
         <Chip
-          label="My shops"
+          label={t("My shops")}
           clickable
           onClick={() => onMine(!mine)}
           color={mine ? "primary" : "default"}
@@ -189,7 +190,7 @@ export function SortFilterRow(props: SortFilterProps) {
       )}
       <FormControlLabel
         control={<Checkbox checked={hideEmpty} onChange={(event) => onHideEmpty(event.target.checked)} />}
-        label={HIDE_EMPTY_LABEL}
+        label={tr(HIDE_EMPTY_LABEL)}
         sx={{ minHeight: 40, mr: 0 }}
       />
       <Typography role="status" variant="body2" color="text.secondary" sx={{ ml: "auto" }}>
@@ -217,7 +218,7 @@ export function SortFilterSheet(props: SortFilterProps) {
           aria-haspopup="dialog"
           sx={{ minHeight: 44, flexShrink: 0 }}
         >
-          {active ? `Sort & filter · ${active}` : "Sort & filter"}
+          {active ? `${t("Sort & filter")} · ${active}` : t("Sort & filter")}
         </Button>
         <Typography role="status" variant="body2" color="text.secondary" sx={{ ml: "auto", textAlign: "right" }}>
           {status}
@@ -226,25 +227,25 @@ export function SortFilterSheet(props: SortFilterProps) {
       {active > 0 && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
           {sort !== "newest" && (
-            <RemovableChip label={SHOP_SORTS.find((s) => s.value === sort)?.label ?? ""} onRemove={() => onSort("newest")} />
+            <RemovableChip label={tr(SHOP_SORTS.find((s) => s.value === sort)?.label ?? "")} onRemove={() => onSort("newest")} />
           )}
-          {pay && <RemovableChip label={`Pays in ${pay === "assets" ? "Q-Assets" : pay}`} onRemove={() => onPay("")} />}
-          {ships && <RemovableChip label={`Ships to ${countryName(ships)}`} onRemove={() => onShips("")} />}
-          {mine && <RemovableChip label="My shops" onRemove={() => onMine(false)} />}
-          {!hideEmpty && <RemovableChip label="Shops without products" onRemove={() => onHideEmpty(true)} />}
+          {pay && <RemovableChip label={t("Pays in {coins}", { coins: pay === "assets" ? "Q-Assets" : pay })} onRemove={() => onPay("")} />}
+          {ships && <RemovableChip label={t("Ships to {places}", { places: shownCountry(ships) })} onRemove={() => onShips("")} />}
+          {mine && <RemovableChip label={t("My shops")} onRemove={() => onMine(false)} />}
+          {!hideEmpty && <RemovableChip label={t("Shops without products")} onRemove={() => onHideEmpty(true)} />}
         </Box>
       )}
       <BottomSheet
         open={open}
         onClose={() => setOpen(false)}
-        title="Sort and filter"
+        title={t("Sort and filter")}
         actions={
           <Box sx={{ display: "flex", gap: 1, flex: 1, "& .MuiButton-root": { minHeight: 48, flex: 1 } }}>
             <Button variant="contained" onClick={() => setOpen(false)}>
-              Done
+              {t("Done")}
             </Button>
             <Button variant="outlined" onClick={onReset} disabled={!active}>
-              Reset
+              {t("Reset")}
             </Button>
           </Box>
         }
@@ -252,7 +253,7 @@ export function SortFilterSheet(props: SortFilterProps) {
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <FormControl>
             <FormLabel id="home-sort-label" sx={{ fontWeight: 700, color: "text.primary" }}>
-              Sort by
+              {t("Sort by")}
             </FormLabel>
             <RadioGroup aria-labelledby="home-sort-label" value={sort} onChange={(event) => onSort(parseSort(event.target.value))}>
               {SHOP_SORTS.map((option) => (
@@ -260,7 +261,7 @@ export function SortFilterSheet(props: SortFilterProps) {
                   key={option.value}
                   value={option.value}
                   control={<Radio />}
-                  label={option.label}
+                  label={tr(option.label)}
                   sx={{ minHeight: 44, mr: 0 }}
                 />
               ))}
@@ -268,7 +269,7 @@ export function SortFilterSheet(props: SortFilterProps) {
           </FormControl>
           <Box role="group" aria-labelledby="home-pay-label">
             <Typography id="home-pay-label" sx={{ fontWeight: 700, mb: 1 }}>
-              Pays in
+              {t("Pays in")}
             </Typography>
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
               {PAY_FILTERS.map((option) => (
@@ -290,13 +291,13 @@ export function SortFilterSheet(props: SortFilterProps) {
           <ShipsToChips value={ships} place={place} onChange={onShips} chipSx={chip} headingId="home-ships-label" />
           <FormControlLabel
             control={<Checkbox checked={hideEmpty} onChange={(event) => onHideEmpty(event.target.checked)} />}
-            label={HIDE_EMPTY_LABEL}
+            label={tr(HIDE_EMPTY_LABEL)}
             sx={{ minHeight: 44, mr: 0 }}
           />
           {canFilterMine && (
             <FormControlLabel
               control={<Switch checked={mine} onChange={(event) => onMine(event.target.checked)} />}
-              label="Only my shops"
+              label={t("Only my shops")}
               sx={{ minHeight: 44, mr: 0 }}
             />
           )}
@@ -313,7 +314,7 @@ function RemovableChip({ label, onRemove }: { label: string; onRemove: () => voi
       label={label}
       onClick={onRemove}
       onDelete={onRemove}
-      aria-label={`Remove ${label}`}
+      aria-label={t("Remove {filter}", { filter: label })}
       sx={{ minHeight: 44, fontSize: 14 }}
     />
   );

@@ -4,6 +4,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CloseIcon from "@mui/icons-material/Close";
 import { usePhoneLayout } from "../../../hooks/usePhoneLayout";
 import { useVisualViewport } from "../../../hooks/useVisualViewport";
+import { t } from "../../../i18n/i18n";
 
 export interface ResponsiveDialogProps {
   open: boolean;
@@ -94,7 +95,7 @@ export function ResponsiveDialog({
           {busy ? (
             <Box sx={{ width: 44, height: 44, flexShrink: 0 }} />
           ) : (
-            <IconButton aria-label="Back" onClick={onClose} sx={{ minWidth: 44, minHeight: 44 }}>
+            <IconButton aria-label={t("Back")} onClick={onClose} sx={{ minWidth: 44, minHeight: 44 }}>
               <ArrowBackIcon />
             </IconButton>
           )}
@@ -143,7 +144,7 @@ export function ResponsiveDialog({
           {title}
         </Box>
         {!busy && (
-          <IconButton aria-label="Close" onClick={onClose}>
+          <IconButton aria-label={t("Close")} onClick={onClose}>
             <CloseIcon />
           </IconButton>
         )}

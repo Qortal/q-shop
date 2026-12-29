@@ -18,6 +18,7 @@ import { nameOwner } from "../orders/reads";
 import { parseAmount, sanitizeAmountInput } from "./productDraft";
 import { DeliveryProductsDialog } from "./DeliveryProductsDialog";
 import { DateField } from "../components/common/DateTimeFields";
+import { t, tn } from "../i18n/i18n";
 
 const newId = new ShortUniqueId({ length: 8 });
 
@@ -60,17 +61,17 @@ export function DiscountDialog({
     setProblem(null);
     const typed = normalizeCode(code);
     const percentValue = Number(percent);
-    if (!Number.isInteger(percentValue) || percentValue < 0 || percentValue > MAX_PERCENT) return setProblem(`The percentage is a whole number from 0 to ${MAX_PERCENT}.`);
-    if (percentValue === 0 && !freeDelivery) return setProblem("Take something off: a percentage, free delivery, or both.");
-    if (typed && !CODE_PATTERN.test(typed)) return setProblem("A code is 3 to 24 letters or digits (and - or _).");
-    if (typed && takenCodes.includes(typed)) return setProblem("You have this code already.");
-    if (!typed && !hiddenCode && names.length === 0 && !hiddenName) return setProblem("Give it a code, or the Qortal names it's for.");
-    if (some && products.length === 0) return setProblem("Choose the products, or pick Every product.");
+    if (!Number.isInteger(percentValue) || percentValue < 0 || percentValue > MAX_PERCENT) return setProblem(t("The percentage is a whole number from 0 to {max}.", { max: MAX_PERCENT }));
+    if (percentValue === 0 && !freeDelivery) return setProblem(t("Take something off: a percentage, free delivery, or both."));
+    if (typed && !CODE_PATTERN.test(typed)) return setProblem(t("A code is 3 to 24 letters or digits (and - or _)."));
+    if (typed && takenCodes.includes(typed)) return setProblem(t("You have this code already."));
+    if (!typed && !hiddenCode && names.length === 0 && !hiddenName) return setProblem(t("Give it a code, or the Qortal names it's for."));
+    if (some && products.length === 0) return setProblem(t("Choose the products, or pick Every product."));
     const startTime = starts ? dayToTime(starts, false) : undefined;
     const endTime = ends ? dayToTime(ends, true) : undefined;
-    if (startTime !== undefined && endTime !== undefined && endTime < startTime) return setProblem("It ends before it starts.");
+    if (startTime !== undefined && endTime !== undefined && endTime < startTime) return setProblem(t("It ends before it starts."));
     const least = minTotal.trim() ? parseAmount(minTotal) : undefined;
-    if (least !== undefined && !(least > 0)) return setProblem("A minimum order is an amount over nothing, or leave it empty.");
+    if (least !== undefined && !(least > 0)) return setProblem(t("A minimum order is an amount over nothing, or leave it empty."));
     const unchecked = names.filter((n) => !known.has(n.toLowerCase()));
     if (unchecked.length > 0) {
       setChecking(true);
@@ -82,7 +83,7 @@ export function DiscountDialog({
       );
       setChecking(false);
       const missing = unchecked.filter((_, i) => !found[i]);
-      if (missing.length > 0) return setProblem(missing.length === 1 ? `There's no Qortal name ${missing[0]}.` : `These aren't Qortal names: ${missing.join(", ")}.`);
+      if (missing.length > 0) return setProblem(missing.length === 1 ? t("There's no Qortal name {name}.", { name: missing[0] }) : t("These aren't Qortal names: {names}.", { names: missing.join(", ") }));
     }
     const next: DiscountDraft = {
       id: draft?.id ?? newId(),
@@ -109,15 +110,15 @@ export function DiscountDialog({
       <ResponsiveDialog
         open
         onClose={onClose}
-        title={draft ? "Change discount" : "Add a discount code"}
+        title={draft ? t("Change discount") : t("Add a discount code")}
         maxWidth="sm"
         actions={
           <>
             <Button color="inherit" onClick={onClose}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="contained" onClick={() => void save()} disabled={checking}>
-              {checking ? "Checking the names…" : draft ? "Save" : "Add"}
+              {checking ? t("Checking the names…") : draft ? t("Save") : t("Add")}
             </Button>
           </>
         }
@@ -125,58 +126,58 @@ export function DiscountDialog({
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
           <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start", flexWrap: "wrap" }}>
             <TextField
-              label="Code"
+              label={t("Code")}
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              placeholder={hiddenCode ? "Kept as it is" : "SPRING10"}
+              placeholder={hiddenCode ? t("Kept as it is") : "SPRING10"}
               helperText={
                 hiddenCode
-                  ? "Set on another device: type a new one to change it, or leave it empty to keep it."
-                  : "Anyone who knows it can use it. A word like SALE10 can be guessed: Random makes a private one."
+                  ? t("Set on another device: type a new one to change it, or leave it empty to keep it.")
+                  : t("Anyone who knows it can use it. A word like SALE10 can be guessed: Random makes a private one.")
               }
               slotProps={{ htmlInput: { maxLength: 24, autoCapitalize: "characters", autoComplete: "off", spellCheck: false }, inputLabel: { shrink: true } }}
               sx={{ flex: "1 1 220px" }}
             />
             <Button variant="outlined" color="inherit" startIcon={<CasinoOutlinedIcon />} onClick={() => setCode(randomCode())} sx={{ minHeight: 56 }}>
-              Random
+              {t("Random")}
             </Button>
           </Box>
           <Box sx={{ display: "flex", gap: 2, alignItems: "flex-start", flexWrap: "wrap" }}>
             <TextField
-              label="Percent off"
+              label={t("Percent off")}
               value={percent}
               onChange={(e) => setPercent(e.target.value.replace(/[^\d]/g, "").slice(0, 2))}
               slotProps={{ htmlInput: { inputMode: "numeric" }, input: { endAdornment: <InputAdornment position="end">%</InputAdornment> } }}
-              helperText={`0 to ${MAX_PERCENT}`}
+              helperText={t("0 to {max}", { max: MAX_PERCENT })}
               sx={{ flex: "0 1 160px" }}
             />
-            <FormControlLabel control={<Checkbox checked={freeDelivery} onChange={(e) => setFreeDelivery(e.target.checked)} />} label="Free delivery too" sx={{ minHeight: 56, m: 0 }} />
+            <FormControlLabel control={<Checkbox checked={freeDelivery} onChange={(e) => setFreeDelivery(e.target.checked)} />} label={t("Free delivery too")} sx={{ minHeight: 56, m: 0 }} />
           </Box>
 
           <Box component="fieldset" sx={{ border: 0, m: 0, p: 0 }}>
             <Typography component="legend" variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}>
-              Products
+              {t("Products")}
             </Typography>
             <RadioGroup value={some ? "some" : "all"} onChange={(e) => setSome(e.target.value === "some")}>
-              <FormControlLabel value="all" control={<Radio />} label="Every product" sx={{ m: 0, minHeight: 44 }} />
-              <FormControlLabel value="some" control={<Radio />} label="Only some products" sx={{ m: 0, minHeight: 44 }} />
+              <FormControlLabel value="all" control={<Radio />} label={t("Every product")} sx={{ m: 0, minHeight: 44 }} />
+              <FormControlLabel value="some" control={<Radio />} label={t("Only some products")} sx={{ m: 0, minHeight: 44 }} />
             </RadioGroup>
             {some && (
               <Button variant="outlined" color="inherit" onClick={() => setPicking(true)} sx={{ minHeight: 44, mt: 0.5 }}>
-                {products.length === 0 ? "Choose products" : products.length === 1 ? "1 product: change" : `${products.length} products: change`}
+                {products.length === 0 ? t("Choose products") : tn(products.length, "{n} product: change", "{n} products: change")}
               </Button>
             )}
           </Box>
 
           <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
-            <DateField label="Starts (optional)" value={starts} onChange={setStarts} sx={{ flex: "1 1 180px" }} />
-            <DateField label="Ends (optional)" value={ends} onChange={setEnds} min={starts || undefined} sx={{ flex: "1 1 180px" }} />
+            <DateField label={t("Starts (optional)")} value={starts} onChange={setStarts} sx={{ flex: "1 1 180px" }} />
+            <DateField label={t("Ends (optional)")} value={ends} onChange={setEnds} min={starts || undefined} sx={{ flex: "1 1 180px" }} />
           </Box>
           <TextField
-            label="Minimum order (optional)"
+            label={t("Minimum order (optional)")}
             value={minTotal}
             onChange={(e) => setMinTotal(sanitizeAmountInput(e.target.value))}
-            helperText="What the products must come to before it applies."
+            helperText={t("What the products must come to before it applies.")}
             slotProps={{ htmlInput: { inputMode: "decimal" }, input: { endAdornment: <InputAdornment position="end">{currency}</InputAdornment> } }}
           />
           <DiscountNamesField
@@ -195,8 +196,8 @@ export function DiscountDialog({
       {picking && (
         <DeliveryProductsDialog
           profileName=""
-          title="Products for this code"
-          intro="The code takes its percentage off these products only; free delivery still covers the whole delivery."
+          title={t("Products for this code")}
+          intro={t("The code takes its percentage off these products only; free delivery still covers the whole delivery.")}
           picked={products}
           onSave={(picked) => {
             setProducts(picked);

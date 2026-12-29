@@ -12,7 +12,9 @@ import { dataContainerIdentifier } from "../qdn/identifiers";
 import { fetchQdnJson } from "../qdn/search";
 import { US, countryCode } from "../constants/shipping";
 import { fetchDeliveryDoc } from "./deliveryDoc";
+import { countryLabel, placeLabel } from "./buyerPlace";
 import { deliveryOptionsOf, quoteDelivery, type DeliveryChoiceInfo, type DeliveryDoc } from "./model";
+import { listed, t } from "../i18n/i18n";
 
 export interface ShopDelivery {
   doc: DeliveryDoc | null;
@@ -54,9 +56,6 @@ export type DeliveryCharge =
   | { ok: true; line: CartLine | null; free: boolean; option?: { id: string; name: string } }
   | { ok: false; message: string };
 
-const listOf = (titles: string[]) =>
-  titles.length <= 1 ? (titles[0] ?? "") : `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
-
 /** What delivery to the address adds to these lines, paid in `coin`, or why they can't be delivered there now. */
 export function deliveryCharge(args: {
   shop: ShopCoinSettings & { title?: string; owner: string };
@@ -81,22 +80,31 @@ export function deliveryCharge(args: {
     option: args.option,
   });
   if (quote.kind === "free") return { ok: true, line: null, free: !!doc, ...(quote.option && { option: quote.option }) };
-  if (quote.kind === "option-unavailable") return { ok: false, message: `That delivery option isn't offered for this order to ${address.country}.` };
+  if (quote.kind === "option-unavailable") return { ok: false, message: t("That delivery option isn't offered for this order to {country}.", { country: countryLabel(address.country) }) };
   if (quote.kind === "no-rates") {
-    return { ok: false, message: `${name}'s delivery prices can't be worked out right now: they're in a currency the shop no longer prices in. Ask the seller.` };
+    return { ok: false, message: t("{shop}'s delivery prices can't be worked out right now: they're in a currency the shop no longer prices in. Ask the seller.", { shop: name }) };
   }
-  const place = countryCode(address.country) === US && address.state ? `${address.state}, ${address.country}` : address.country;
+  const place = placeLabel({ country: address.country, state: countryCode(address.country) === US ? address.state : "" });
   if (quote.kind === "unavailable") {
     const titles = [...new Set(quote.titles)];
     return {
       ok: false,
-      message: `${name} doesn't deliver ${listOf(titles)} to ${place}. Remove ${titles.length === 1 ? "it" : "them"} from your cart, pick another address, or ask the seller.`,
+      message:
+        titles.length === 1
+          ? t("{shop} doesn't deliver {product} to {place}. Remove it from your cart, pick another address, or ask the seller.", { shop: name, product: titles[0], place })
+          : t("{shop} doesn't deliver {products} to {place}. Remove them from your cart, pick another address, or ask the seller.", { shop: name, products: listed(titles), place }),
     };
   }
   if (!unitPrice(quote.line.product, coin, rate)) {
     // An asset converts only at a price the shop gives it (money/assetRates.ts).
-    const why = assetIdOf(coin) !== null && !rate ? ` ${name} gives ${coinLabel(coin, shop)} no price for it.` : "";
-    return { ok: false, message: `Delivery can't be paid in ${coinLabel(coin, shop)}.${why} Go back and pick another coin.` };
+    const vars = { coin: coinLabel(coin, shop), shop: name };
+    return {
+      ok: false,
+      message:
+        assetIdOf(coin) !== null && !rate
+          ? t("Delivery can't be paid in {coin}. {shop} gives {coin} no price for it. Go back and pick another coin.", vars)
+          : t("Delivery can't be paid in {coin}. Go back and pick another coin.", { coin: vars.coin }),
+    };
   }
   const option = (quote.line.product as { delivery?: { option?: { id: string; name: string } } } | null)?.delivery?.option;
   return { ok: true, line: quote.line, free: false, ...(option && { option }) };
@@ -146,7 +154,7 @@ export function pickupChoices(args: Omit<Parameters<typeof deliveryCharge>[0], "
   return out;
 }
 
-/** The order's delivery note with the option the buyer picked in front (the seller reads it in either app). */
+/** The order's delivery note with the option the buyer picked in front (the seller reads it in either app): published, so in English. */
 export function withOptionNote<T extends { deliveryNote: string }>(delivery: T, option: { name: string } | null | undefined): T {
   if (!option) return delivery;
   const note = delivery.deliveryNote.trim();

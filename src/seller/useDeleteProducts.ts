@@ -56,11 +56,12 @@ import { CATALOGUE_CONCURRENCY } from "./useCatalogueLoader";
 import { isCatalogueBehind, noteSentCatalogue } from "./sentCatalogues";
 import { notePendingDelete } from "./pendingDeletes";
 import { LIST_BUSY_TEXT, LIST_CHANGED_TEXT, releaseListWrite, takeListWrite, useListWriteOwner } from "./listWrite";
+import { msg, t, tn, tr } from "../i18n/i18n";
 
 export const DELETE_NODE_BEHIND_TEXT =
-  "Your last change hasn't reached your node yet, so nothing was deleted. Try again in a minute.";
+  msg("Your last change hasn't reached your node yet, so nothing was deleted. Try again in a minute.");
 export const DELETE_CATALOGUES_UNREADABLE_TEXT =
-  "Some of these products' details couldn't be read from your node, so nothing was deleted. Try again in a minute.";
+  msg("Some of these products' details couldn't be read from your node, so nothing was deleted. Try again in a minute.");
 
 export interface DeleteProductsJob {
   resources: PublishResource[];
@@ -122,22 +123,22 @@ export function useDeleteProducts() {
       setNotice(null);
       const name = user?.name;
       if (!name) {
-        setError("Sign in with your Qortal name to delete products.");
+        setError(t("Sign in with your Qortal name to delete products."));
         return false;
       }
       if (!currentStore?.id || !dataContainer?.products || dataContainer.storeId !== currentStore.id) {
-        setError("Your shop's product list isn't loaded yet. Try again in a moment.");
+        setError(t("Your shop's product list isn't loaded yet. Try again in a moment."));
         return false;
       }
       const storeId = currentStore.id;
       const seen = dataContainer as unknown as DataContainerDoc;
       const listed = [...new Set(productIds)].filter((id) => !!seen.products[id]);
       if (listed.length === 0) {
-        setError("These products aren't in your product list.");
+        setError(t("These products aren't in your product list."));
         return false;
       }
       if (!takeListWrite(lock)) {
-        setError(LIST_BUSY_TEXT);
+        setError(tr(LIST_BUSY_TEXT));
         return false;
       }
       let handedOver = false;
@@ -146,17 +147,17 @@ export function useDeleteProducts() {
         const state = await indexOnQdn(name, storeId, seen, DELETE_INDEX_UNREADABLE_TEXT);
         if (state.kind === "newer") {
           await showNewerIndex(seen, state.merged, storeId, name);
-          setNotice(DELETE_INDEX_CHANGED_TEXT);
+          setNotice(tr(DELETE_INDEX_CHANGED_TEXT));
           return false;
         }
-        if (state.kind === "behind") throw new PrepareError(DELETE_NODE_BEHIND_TEXT);
-        if (state.kind === "unknown") throw new PrepareError(DELETE_INDEX_UNREADABLE_TEXT);
+        if (state.kind === "behind") throw new PrepareError(tr(DELETE_NODE_BEHIND_TEXT));
+        if (state.kind === "unknown") throw new PrepareError(tr(DELETE_INDEX_UNREADABLE_TEXT));
         const fresh = await readCataloguesFresh(name, cataloguesHolding(seen, listed));
-        if (fresh.behind) throw new PrepareError(DELETE_NODE_BEHIND_TEXT);
-        if (fresh.failed) throw new PrepareError(DELETE_CATALOGUES_UNREADABLE_TEXT);
+        if (fresh.behind) throw new PrepareError(tr(DELETE_NODE_BEHIND_TEXT));
+        if (fresh.failed) throw new PrepareError(tr(DELETE_CATALOGUES_UNREADABLE_TEXT));
         const catalogues = fresh.read;
         const built = buildDeleteProductsPublish({ name, dataContainer: seen, productIds: listed, catalogues, deletedAt: Date.now() });
-        const labels: Record<string, string> = { [dataContainerIdentifier(storeId)]: "Product list" };
+        const labels: Record<string, string> = { [dataContainerIdentifier(storeId)]: t("Product list") };
         // Their pictures past the third (qdn/productPictures.ts) are emptied once the catalogues no longer
         // hold them (a delete that stops part-way leaves a listed product's pictures alone), before the list.
         const gone = built.removed
@@ -165,19 +166,19 @@ export function useDeleteProducts() {
         const pictures = emptiedPicturesOf(name, gone);
         for (const r of pictures) {
           const product = gone.find((p) => morePicturesOf(p)?.id === r.identifier);
-          labels[r.identifier] = `More pictures · ${typeof product?.title === "string" && product.title.trim() ? product.title.trim() : "Product"}`;
+          labels[r.identifier] = `${t("More pictures")} · ${typeof product?.title === "string" && product.title.trim() ? product.title.trim() : t("Product")}`;
         }
         built.catalogues.forEach((cat, i) => {
           const left = Object.keys(cat.products ?? {}).length;
-          labels[cat.id] = `Catalogue ${i + 1} · ${left === 0 ? "now empty" : left === 1 ? "1 product left" : `${left} products left`}`;
+          labels[cat.id] = `${t("Catalogue {number}", { number: i + 1 })} · ${left === 0 ? t("now empty") : tn(left, "{n} product left", "{n} products left")}`;
         });
-        if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(LIST_CHANGED_TEXT);
+        if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(tr(LIST_CHANGED_TEXT));
         const list = built.resources[built.resources.length - 1];
         setJob({ ...built, resources: [...built.resources.slice(0, -1), ...pictures, list], labels, storeId, name, baseKey: indexKey(seen) });
         handedOver = true;
         return true;
       } catch (e) {
-        setError(e instanceof PrepareError ? e.message : errorMessage(e, "Couldn't prepare the delete. Try again."));
+        setError(e instanceof PrepareError ? e.message : errorMessage(e, t("Couldn't prepare the delete. Try again.")));
         return false;
       } finally {
         setPreparing(false);
@@ -223,7 +224,7 @@ export function useDeleteProducts() {
     if (!job) return;
     apply(job, new Set(job.resources.map((r) => r.identifier)));
     const n = job.removed.length;
-    dispatch(setNotification({ msg: n === 1 ? "Product deleted" : `${n} products deleted`, alertType: "success" }));
+    dispatch(setNotification({ msg: tn(n, "Product deleted", "{n} products deleted"), alertType: "success" }));
     setJob(null);
     releaseListWrite(lock);
   }, [job, apply, dispatch, lock]);
@@ -237,8 +238,8 @@ export function useDeleteProducts() {
         dispatch(
           setNotification({
             msg: listDone
-              ? "The products left your shop, but some catalogues still hold them. Finish deleting them from your seller page."
-              : "Nothing left your shop yet. Delete the products again to finish.",
+              ? t("The products left your shop, but some catalogues still hold them. Finish deleting them from your seller page.")
+              : t("Nothing left your shop yet. Delete the products again to finish."),
             alertType: "info",
           })
         );

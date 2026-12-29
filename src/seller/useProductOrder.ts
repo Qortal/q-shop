@@ -23,6 +23,7 @@ import { errorMessage } from "../qdn/hubErrors";
 import { indexKey, notePublishedIndex } from "./productIndex";
 import { INDEX_CHANGED_TEXT, INDEX_UNREADABLE_TEXT, PrepareError, indexOnQdn, useShowNewerIndex } from "./freshIndex";
 import { LIST_BUSY_TEXT, LIST_CHANGED_TEXT, releaseListWrite, takeListWrite, useListWriteOwner } from "./listWrite";
+import { t, tr } from "../i18n/i18n";
 
 export interface ProductOrderJob {
   resources: PublishResource[];
@@ -52,15 +53,15 @@ export function useProductOrder() {
       setError(null);
       setNotice(null);
       if (!name) {
-        setError("Sign in with your Qortal name to arrange your shop.");
+        setError(t("Sign in with your Qortal name to arrange your shop."));
         return false;
       }
       if (!storeId || !dataContainer?.products || dataContainer.storeId !== storeId) {
-        setError("Your shop's product list isn't loaded yet. Try again in a moment.");
+        setError(t("Your shop's product list isn't loaded yet. Try again in a moment."));
         return false;
       }
       if (!takeListWrite(lock)) {
-        setError(LIST_BUSY_TEXT);
+        setError(tr(LIST_BUSY_TEXT));
         return false;
       }
       let handedOver = false;
@@ -70,15 +71,15 @@ export function useProductOrder() {
         const onQdn = await indexOnQdn(name, storeId, seen);
         if (onQdn.kind === "newer") {
           await showNewerIndex(seen, onQdn.merged, storeId, name);
-          setNotice(INDEX_CHANGED_TEXT);
+          setNotice(tr(INDEX_CHANGED_TEXT));
           return false;
         }
-        if (onQdn.kind === "unknown") throw new PrepareError(INDEX_UNREADABLE_TEXT);
-        if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(LIST_CHANGED_TEXT);
+        if (onQdn.kind === "unknown") throw new PrepareError(tr(INDEX_UNREADABLE_TEXT));
+        if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(tr(LIST_CHANGED_TEXT));
         const built = buildProductOrderPublish({ name, storeId, dataContainer: seen, order });
         setJob({
           resources: built.resources,
-          labels: { [built.resources[0].identifier]: order.length > 0 ? "Product list (your order)" : "Product list (newest first)" },
+          labels: { [built.resources[0].identifier]: order.length > 0 ? t("Product list (your order)") : t("Product list (newest first)") },
           dataContainer: built.dataContainer,
           storeId,
           name,
@@ -87,7 +88,7 @@ export function useProductOrder() {
         handedOver = true;
         return true;
       } catch (e) {
-        setError(e instanceof PrepareError ? e.message : errorMessage(e, "Couldn't prepare the publish. Try again."));
+        setError(e instanceof PrepareError ? e.message : errorMessage(e, t("Couldn't prepare the publish. Try again.")));
         return false;
       } finally {
         setPreparing(false);
@@ -111,7 +112,7 @@ export function useProductOrder() {
   const done = useCallback(() => {
     if (!job) return;
     apply(job);
-    dispatch(setNotification({ msg: "Your shop's order is published", alertType: "success" }));
+    dispatch(setNotification({ msg: t("Your shop's order is published"), alertType: "success" }));
     setJob(null);
     releaseListWrite(lock);
   }, [job, apply, dispatch, lock]);

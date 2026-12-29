@@ -12,6 +12,8 @@
  *
  * Every answer is kept for the session and shared while in flight.
  */
+import { compareText } from "../i18n/format";
+
 type Fetch = (url: string) => Promise<Response>;
 const plainFetch: Fetch = (url) => fetch(url);
 
@@ -94,7 +96,7 @@ export function matchGroups(groups: readonly QortalGroup[], text: string): Qorta
   const q = text.trim().toLowerCase();
   if (!q) return [...groups];
   const hits = groups.filter((g) => g.name.toLowerCase().includes(q));
-  return hits.sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name));
+  return hits.sort((a, b) => Number(b.name.toLowerCase().startsWith(q)) - Number(a.name.toLowerCase().startsWith(q)) || compareText(a.name, b.name));
 }
 
 export interface GroupNames {

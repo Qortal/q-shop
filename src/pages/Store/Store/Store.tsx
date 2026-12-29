@@ -106,6 +106,8 @@ import { bundleRows, variantGroupsOf } from "../../../variants/model";
 import { useStockLeft } from "../../../stock/notes";
 import { shortStoreIdOf } from "../../../qdn/identifiers";
 import { FreeDeliveryBar, useShopCartLines } from "../../../delivery/FreeDeliveryBar";
+import { t, tc, tn, tr } from "../../../i18n/i18n";
+import { num } from "../../../i18n/format";
 
 /** The coins a price list can show in. Kept here because Settings, the cart and the seller tools import it. */
 export enum CoinFilter {
@@ -266,7 +268,7 @@ function ShopProducts({
     const inScope = filtered.filter((row) => ids.has(row.catalogueId));
     return { total: inScope.length, read: inScope.filter((row) => !!catalogues[row.catalogueId]).length };
   }, [scope, filtered, catalogues]);
-  const cappedNote = `Only the first ${searchScope.total} products were searched; pick a category to narrow it down.`;
+  const cappedNote = t("Only the first {count} products were searched; pick a category to narrow it down.", { count: num(searchScope.total) });
   const priced = query.minQort !== null || query.maxQort !== null;
   const activeFilters = query.categories.length + (query.inStockOnly ? 1 : 0) + (query.auctionsOnly ? 1 : 0) + (query.saleOnly ? 1 : 0) + (priced ? 1 : 0);
 
@@ -287,14 +289,14 @@ function ShopProducts({
       setProductToCart({ storeId, storeOwner: owner, productId: row.productId, catalogueId: row.catalogueId, quantity: 1 })
     );
     const title = typeof product?.title === "string" ? product.title.trim() : "";
-    setAdded((prev) => ({ at: (prev?.at ?? 0) + 1, title: title || "Product", quantity: 1 }));
+    setAdded((prev) => ({ at: (prev?.at ?? 0) + 1, title: title || t("Product"), quantity: 1 }));
   };
 
   const sortSelect = (
     <TextField
       select
       size="small"
-      label="Sort"
+      label={t("Sort")}
       value={sort}
       onChange={(event) => setPickedSort(event.target.value as ShopSort)}
       slotProps={{ select: { MenuProps: selectMenuProps } }}
@@ -302,7 +304,7 @@ function ShopProducts({
     >
       {sortOptions.map((option) => (
         <MenuItem key={option.value} value={option.value}>
-          {option.label}
+          {tr(option.label)}
         </MenuItem>
       ))}
     </TextField>
@@ -313,39 +315,39 @@ function ShopProducts({
       control={
         <Switch checked={query.inStockOnly} onChange={(event) => setFilters((q) => ({ ...q, inStockOnly: event.target.checked }))} />
       }
-      label="In stock only"
+      label={t("In stock only")}
       sx={{ minHeight: 44, mr: 0 }}
     />
   );
 
   let status: string;
   if (productsStatus !== "ready") status = "";
-  else if (searching && searchPending > 0) status = `Searching… ${searchScope.read} of ${searchScope.total} products read`;
-  else if (searching) status = `${results.length} result${results.length === 1 ? "" : "s"} for “${terms.join(" ")}”`;
-  else status = `${filtered.length} product${filtered.length === 1 ? "" : "s"}`;
+  else if (searching && searchPending > 0) status = t("Searching… {read} of {total} products read", { read: num(searchScope.read), total: num(searchScope.total) });
+  else if (searching) status = tn(results.length, "{n} result for “{words}”", "{n} results for “{words}”", { words: terms.join(" ") });
+  else status = tn(filtered.length, "{n} product", "{n} products");
 
   let body: ReactNode;
   if (productsStatus === "loading" || productsStatus === "fetching" || (productsStatus === "ready" && waitingForCollection)) {
-    body = <ProductGridSkeleton count={phone ? 4 : 8} note={productsStatus === "fetching" ? FETCHING_NOTE : undefined} layout={layout} />;
+    body = <ProductGridSkeleton count={phone ? 4 : 8} note={productsStatus === "fetching" ? tr(FETCHING_NOTE) : undefined} layout={layout} />;
   } else if (productsStatus === "missing") {
     body = isOwner ? (
       <EmptyState
         icon={<StorefrontOutlinedIcon />}
-        title="Your shop has no product list yet"
-        description="Manage Shop can create it, then you can add products."
-        actionLabel="Open Manage Shop"
+        title={t("Your shop has no product list yet")}
+        description={t("Manage Shop can create it, then you can add products.")}
+        actionLabel={t("Open Manage Shop")}
         onAction={onSellerPage}
       />
     ) : (
-      <EmptyState icon={<StorefrontOutlinedIcon />} title="No products yet" description="This shop hasn't listed anything for sale." />
+      <EmptyState icon={<StorefrontOutlinedIcon />} title={t("No products yet")} description={t("This shop hasn't listed anything for sale.")} />
     );
   } else if (productsStatus === "unavailable") {
     body = (
       <EmptyState
         icon={<CloudOffOutlinedIcon />}
-        title="Not available on your node right now"
-        description="The product list hasn't reached your node yet."
-        actionLabel="Retry"
+        title={t("Not available on your node right now")}
+        description={t("The product list hasn't reached your node yet.")}
+        actionLabel={t("Retry")}
         onAction={onRetry}
       />
     );
@@ -353,8 +355,8 @@ function ShopProducts({
     body = (
       <EmptyState
         icon={<StorefrontOutlinedIcon />}
-        title="Nothing in this collection right now"
-        actionLabel="All products"
+        title={t("Nothing in this collection right now")}
+        actionLabel={t("All products")}
         onAction={() => navigate(storePath(owner, storeId))}
       />
     );
@@ -362,23 +364,23 @@ function ShopProducts({
     body = isOwner ? (
       <EmptyState
         icon={<StorefrontOutlinedIcon />}
-        title="No products yet"
-        description="Add your first product in Manage Shop."
-        actionLabel="Add products"
+        title={t("No products yet")}
+        description={t("Add your first product in Manage Shop.")}
+        actionLabel={t("Add products")}
         onAction={onSellerPage}
       />
     ) : (
-      <EmptyState icon={<StorefrontOutlinedIcon />} title="No products yet" description="This shop hasn't listed anything for sale." />
+      <EmptyState icon={<StorefrontOutlinedIcon />} title={t("No products yet")} description={t("This shop hasn't listed anything for sale.")} />
     );
   } else if (filtered.length === 0) {
-    body = <EmptyState icon={<TuneIcon />} title="No products match these filters" actionLabel="Clear filters" onAction={clearFilters} />;
+    body = <EmptyState icon={<TuneIcon />} title={t("No products match these filters")} actionLabel={t("Clear filters")} onAction={clearFilters} />;
   } else if (searching && results.length === 0 && searchPending === 0) {
     body = (
       <EmptyState
         icon={<SearchOffOutlinedIcon />}
-        title={`No products match “${terms.join(" ")}”`}
+        title={t("No products match “{words}”", { words: terms.join(" ") })}
         description={scope?.capped ? cappedNote : undefined}
-        actionLabel="Show all products"
+        actionLabel={t("Show all products")}
         onAction={() => setSearchText("")}
       />
     );
@@ -399,7 +401,7 @@ function ShopProducts({
               sectionStarts && (
                 <SectionDivider
                   key={`section-${row.productId}`}
-                  title={section === "live" ? "Live auctions" : sectionCollection ? sectionCollection.title || "Collection" : "More products"}
+                  title={section === "live" ? t("Live auctions") : sectionCollection ? sectionCollection.title || t("Collection") : t("More products")}
                   to={sectionCollection ? collectionPath(owner, storeId, sectionCollection.id) : undefined}
                   first={i === 0}
                 />
@@ -408,7 +410,7 @@ function ShopProducts({
                 {product ? (
                   <LocalBoundary
                     label={`The card of product ${row.productId}`}
-                    fallback={<UnavailableCard text="This product couldn't be shown." />}
+                    fallback={<UnavailableCard text={t("This product couldn't be shown.")} />}
                   >
                     <ProductCard
                       product={product}
@@ -433,7 +435,7 @@ function ShopProducts({
                   </LocalBoundary>
                 ) : (
                   <ProductCardSkeleton
-                    note={state === "fetching" ? FETCHING_NOTE : state === "failed" ? "Not available on your node right now" : undefined}
+                    note={state === "fetching" ? tr(FETCHING_NOTE) : state === "failed" ? t("Not available on your node right now") : undefined}
                     layout={layout}
                   />
                 )}
@@ -444,7 +446,7 @@ function ShopProducts({
         {hasMore && (
           <Box ref={sentinel} sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
             <Button variant="outlined" color="inherit" onClick={more} sx={{ minHeight: 44, minWidth: 160 }}>
-              Show more
+              {t("Show more")}
             </Button>
           </Box>
         )}
@@ -481,7 +483,7 @@ function ShopProducts({
             <span />
           ) : (
             <Typography id="shop-products-heading" component="h2" sx={{ fontSize: 18, fontWeight: 700 }}>
-              Products
+              {t("Products")}
             </Typography>
           )}
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, ml: "auto" }}>
@@ -493,7 +495,7 @@ function ShopProducts({
         </Box>
         {collectionGone && (
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-            That collection isn&apos;t in this shop any more. Here are all the shop&apos;s products.
+            {t("That collection isn't in this shop any more. Here are all the shop's products.")}
           </Typography>
         )}
 
@@ -503,12 +505,12 @@ function ShopProducts({
               <TextField
                 type="search"
                 size="small"
-                placeholder="Search this shop"
+                placeholder={t("Search this shop")}
                 value={searchText}
                 onChange={(event) => setSearchText(event.target.value)}
                 sx={{ flex: "1 1 260px", minWidth: 0, "& .MuiInputBase-root": { minHeight: 44 } }}
                 slotProps={{
-                  htmlInput: { "aria-label": "Search this shop", enterKeyHint: "search" },
+                  htmlInput: { "aria-label": t("Search this shop"), enterKeyHint: "search" },
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
@@ -517,7 +519,7 @@ function ShopProducts({
                     ),
                     endAdornment: searchText ? (
                       <InputAdornment position="end">
-                        <IconButton aria-label="Clear search" onClick={() => setSearchText("")} edge="end" sx={{ width: 40, height: 40 }}>
+                        <IconButton aria-label={t("Clear search")} onClick={() => setSearchText("")} edge="end" sx={{ width: 40, height: 40 }}>
                           <CloseIcon fontSize="small" />
                         </IconButton>
                       </InputAdornment>
@@ -537,7 +539,7 @@ function ShopProducts({
                   onClick={() => setFiltersOpen(true)}
                   sx={{ minHeight: 44, flex: "1 1 auto" }}
                 >
-                  {activeFilters ? `Filters (${activeFilters})` : "Filters"}
+                  {activeFilters ? `${t("Filters")} (${activeFilters})` : t("Filters")}
                 </Button>
               )}
             </Box>
@@ -564,10 +566,10 @@ function ShopProducts({
             {failedCount > 0 && (
               <Box role="status" sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
                 <Typography variant="body2" color="text.secondary">
-                  Some products aren't available on your node right now.
+                  {t("Some products aren't available on your node right now.")}
                 </Typography>
                 <Button variant="outlined" color="inherit" onClick={retryFailed} sx={{ minHeight: 44 }}>
-                  Retry
+                  {t("Retry")}
                 </Button>
               </Box>
             )}
@@ -580,14 +582,14 @@ function ShopProducts({
           <BottomSheet
             open={filtersOpen}
             onClose={() => setFiltersOpen(false)}
-            title="Filters"
+            title={t("Filters")}
             actions={
               <>
                 <Button color="inherit" onClick={clearFilters} disabled={!activeFilters} sx={{ minHeight: 44 }}>
-                  Clear
+                  {t("Clear")}
                 </Button>
                 <Button variant="contained" fullWidth onClick={() => setFiltersOpen(false)} sx={{ minHeight: 44 }}>
-                  {`Show ${filtered.length} product${filtered.length === 1 ? "" : "s"}`}
+                  {tn(filtered.length, "Show {n} product", "Show {n} products")}
                 </Button>
               </>
             }
@@ -596,7 +598,7 @@ function ShopProducts({
               {categories.length > 0 && (
                 <Box>
                   <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>
-                    Categories
+                    {t("Categories")}
                   </Typography>
                   <CategoryChips
                     categories={categories}
@@ -608,7 +610,7 @@ function ShopProducts({
               )}
               <Box>
                 <Typography component="h3" variant="subtitle2" sx={{ mb: 1 }}>
-                  Price
+                  {t("Price")}
                 </Typography>
                 {priceFields}
               </Box>
@@ -654,12 +656,12 @@ function ShopPage({ owner, storeId }: { owner: string; storeId: string }) {
     (shopStatus === "loading" || shopStatus === "fetching" ? (
       <>
         <Box component="span" sx={visuallyHiddenSx}>
-          Loading shop
+          {t("Loading shop")}
         </Box>
         <Skeleton aria-hidden width="min(60%, 320px)" />
       </>
     ) : (
-      "Shop"
+      tc("noun", "Shop")
     ));
 
   let content: ReactNode;
@@ -667,9 +669,9 @@ function ShopPage({ owner, storeId }: { owner: string; storeId: string }) {
     content = (
       <EmptyState
         icon={<StorefrontOutlinedIcon />}
-        title="Shop not found"
-        description={`${owner} has no shop here, or it was removed.`}
-        actionLabel="Browse shops"
+        title={t("Shop not found")}
+        description={t("{name} has no shop here, or it was removed.", { name: owner })}
+        actionLabel={t("Browse shops")}
         onAction={() => navigate("/")}
       />
     );
@@ -677,9 +679,9 @@ function ShopPage({ owner, storeId }: { owner: string; storeId: string }) {
     content = (
       <EmptyState
         icon={<StorefrontOutlinedIcon />}
-        title="This shop was deleted"
-        description={`${owner} deleted this shop. Orders you placed there stay in My orders.`}
-        actionLabel="Browse shops"
+        title={t("This shop was deleted")}
+        description={t("{name} deleted this shop. Orders you placed there stay in My orders.", { name: owner })}
+        actionLabel={t("Browse shops")}
         onAction={() => navigate("/")}
       />
     );
@@ -687,9 +689,9 @@ function ShopPage({ owner, storeId }: { owner: string; storeId: string }) {
     content = (
       <EmptyState
         icon={<CloudOffOutlinedIcon />}
-        title="Not available on your node right now"
-        description="This shop hasn't reached your node yet."
-        actionLabel="Retry"
+        title={t("Not available on your node right now")}
+        description={t("This shop hasn't reached your node yet.")}
+        actionLabel={t("Retry")}
         onAction={retry}
       />
     );
@@ -699,7 +701,7 @@ function ShopPage({ owner, storeId }: { owner: string; storeId: string }) {
         <ShopHeaderSkeleton />
         {shopStatus === "fetching" && (
           <Typography variant="body2" color="text.secondary" role="status" sx={{ mt: 1 }}>
-            {FETCHING_NOTE}
+            {tr(FETCHING_NOTE)}
           </Typography>
         )}
         <Box sx={{ mt: 3 }}>
@@ -717,11 +719,11 @@ function ShopPage({ owner, storeId }: { owner: string; storeId: string }) {
             sx={{ mb: 2 }}
             action={
               <Button color="inherit" onClick={sellerPage} sx={{ minHeight: 44, whiteSpace: "nowrap" }}>
-                Open the checkup
+                {t("Open the checkup")}
               </Button>
             }
           >
-            {openSteps === 1 ? "1 step brings your shop up to date for this version of Q-Shop." : `${openSteps} steps bring your shop up to date for this version of Q-Shop.`} Each takes a minute.
+            {tn(openSteps, "{n} step brings your shop up to date for this version of Q-Shop.", "{n} steps bring your shop up to date for this version of Q-Shop.")} {t("Each takes a minute.")}
           </Alert>
         )}
         <ShopHeader
@@ -753,7 +755,7 @@ function ShopPage({ owner, storeId }: { owner: string; storeId: string }) {
         />
         {detailsOpen && <StoreDetails open onClose={() => setDetailsOpen(false)} shop={shop} owner={owner} />}
         {reviewsOpen && (
-          <ResponsiveDialog open onClose={() => setReviewsOpen(false)} title={`Reviews · ${shop.title || "Shop"}`} maxWidth="md">
+          <ResponsiveDialog open onClose={() => setReviewsOpen(false)} title={`${t("Reviews")} · ${shop.title || tc("noun", "Shop")}`} maxWidth="md">
             <ReviewsPanel storeId={storeId} storeTitle={shop.title || ""} storeImage={shop.logo || ""} storeOwner={owner} />
           </ResponsiveDialog>
         )}

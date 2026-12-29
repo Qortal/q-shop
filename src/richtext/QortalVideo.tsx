@@ -19,6 +19,7 @@ import { resourcePath } from "../qdn/search";
 import type { VideoEmbed } from "./embeds";
 import { useOpenQortalLink } from "./QortalText";
 import { useQtubeThumbnail } from "./useQtubeThumbnail";
+import { t, tc } from "../i18n/i18n";
 
 type Phase = "idle" | "fetching" | "ready" | "failed";
 
@@ -37,7 +38,7 @@ export function QortalVideo({ embed }: { embed: VideoEmbed }) {
   const thumb = [own, qtube].find((src): src is string => !!src && !failed.includes(src)) ?? null;
   const stop = useRef<AbortController | null>(null);
   useEffect(() => () => stop.current?.abort(), []);
-  const title = embed.title || "Video";
+  const title = embed.title || t("Video");
   const ref = { service: "VIDEO" as const, name: embed.name, identifier: embed.identifier };
 
   const play = async () => {
@@ -54,7 +55,7 @@ export function QortalVideo({ embed }: { embed: VideoEmbed }) {
       if (!controller.signal.aborted) setPhase("ready");
     } catch (error) {
       if (controller.signal.aborted) return;
-      setProblem(error instanceof ResourceUnavailableError ? error.message : "Your node couldn't get the video right now.");
+      setProblem(error instanceof ResourceUnavailableError ? error.message : t("Your node couldn't get the video right now."));
       setPhase("failed");
     }
   };
@@ -96,14 +97,14 @@ export function QortalVideo({ embed }: { embed: VideoEmbed }) {
           <Box role="status" sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, p: 2, textAlign: "center" }}>
             <CircularProgress color="inherit" size={32} />
             <Typography variant="body2">
-              Getting the video from peers{percent !== null && percent > 0 ? `… ${percent} %` : "…"}
+              {percent !== null && percent > 0 ? t("Getting the video from peers… {percent} %", { percent }) : t("Getting the video from peers…")}
             </Typography>
           </Box>
         ) : phase === "failed" ? (
           <Box role="alert" sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 1, p: 2, textAlign: "center" }}>
             <Typography variant="body2">{problem}</Typography>
             <Button variant="outlined" color="inherit" onClick={play} sx={{ minHeight: 44 }}>
-              Try again
+              {t("Try again")}
             </Button>
           </Box>
         ) : (
@@ -125,7 +126,7 @@ export function QortalVideo({ embed }: { embed: VideoEmbed }) {
               />
             )}
             <IconButton
-              aria-label={`Play video: ${title}`}
+              aria-label={t("Play video: {title}", { title })}
               onClick={play}
               sx={{
                 position: "relative",
@@ -147,11 +148,11 @@ export function QortalVideo({ embed }: { embed: VideoEmbed }) {
           {title}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-          by {embed.name}
+          {tc("publisher", "by {name}", { name: embed.name })}
         </Typography>
         {embed.link?.toLowerCase().startsWith("qortal://app/q-tube/") && (
           <Link href={embed.link} onClick={(event) => openLink(event, embed.link!)} className="qortal-link" variant="body2" underline="always" sx={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>
-            Open in Q-Tube
+            {t("Open in Q-Tube")}
           </Link>
         )}
       </Box>

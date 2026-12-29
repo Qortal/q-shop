@@ -199,7 +199,9 @@ describe("the seller signs the sale for the winner", () => {
 
   it("signs nothing for a winner whose account can't be found, or who is the seller", async () => {
     q.on("GET_ACCOUNT_DATA", async () => ({}));
-    expect(await signSaleFor({ auction: AUCTION, winner: WINNER, seller, mailUid: "M" })).toEqual({ kind: "failed", message: "Couldn't find Buyer's account." });
+    expect(await signSaleFor({ auction: AUCTION, winner: WINNER, seller, mailUid: "M" })).toEqual({ kind: "failed", message: "Couldn't find the winner's account." });
+    // A name that reads like a No in Hub's words is still an error, said out loud.
+    expect(await signSaleFor({ auction: AUCTION, winner: { ...WINNER, bidder: "Cancel Culture" }, seller, mailUid: "M" })).toEqual({ kind: "failed", message: "Couldn't find the winner's account." });
     q.on("GET_NAME_DATA", async () => ({ owner: SELLER }));
     q.on("GET_ACCOUNT_DATA", async () => ({ publicKey: SELLER_KEY }));
     expect(await signSaleFor({ auction: AUCTION, winner: WINNER, seller, mailUid: "M" })).toEqual({ kind: "failed", message: "The winning bid is from your own account." });

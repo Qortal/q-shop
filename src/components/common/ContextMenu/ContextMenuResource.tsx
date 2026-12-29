@@ -10,6 +10,7 @@ import { useDispatch } from "react-redux";
 import { setNotification } from "../../../state/features/notificationsSlice";
 import { copyText } from "../../../utils/clipboard";
 import { dropdownPaperSx } from "../menuStyle";
+import { t } from "../../../i18n/i18n";
 
 export default function ContextMenuResource({
   children,
@@ -37,7 +38,7 @@ export default function ContextMenuResource({
     const ok = await copyText(link);
     dispatch(
       setNotification(
-        ok ? { msg: "Link copied", alertType: "success" } : { msg: "Copying isn't allowed here. Use the Share button instead.", alertType: "error" }
+        ok ? { msg: t("Link copied"), alertType: "success" } : { msg: t("Copying isn't allowed here. Use the Share button instead."), alertType: "error" }
       )
     );
   };
@@ -49,7 +50,7 @@ export default function ContextMenuResource({
         <Menu open onClose={() => setPosition(null)} anchorReference="anchorPosition" anchorPosition={position} slotProps={{ paper: { sx: dropdownPaperSx } }}>
           <MenuItem onClick={copy} sx={{ gap: 1, minHeight: 44 }}>
             <LinkOutlinedIcon fontSize="small" />
-            Copy link
+            {t("Copy link")}
           </MenuItem>
         </Menu>
       )}

@@ -18,6 +18,7 @@ import {
   reviewIdentifier,
 } from "./identifiers";
 import { DELETED_TITLE } from "./deleted";
+import { t } from "../i18n/i18n";
 
 /** UTF-8 JSON as base64, byte for byte what the original's objectToBase64 produces. */
 export function jsonToBase64(obj: unknown): string {
@@ -397,7 +398,7 @@ export async function buildProductPublish(args: {
   for (const key of Object.keys(productsToSave).filter((k) => !productsToSave[k]?.isUpdate)) {
     const product = productsToSave[key];
     const priceInQort = qortPriceOf(product);
-    if (!priceInQort) throw new Error("Cannot find price for one of your products");
+    if (!priceInQort) throw new Error(t("Cannot find price for one of your products"));
     const last = list.at(-1);
     if (last && Object.keys(last.products).length < MAX_PRODUCTS_PER_CATALOGUE) {
       last.products[key] = { ...product, catalogueId: last.id };
@@ -428,8 +429,8 @@ export async function buildProductPublish(args: {
     .map((k) => productsToSave[k]);
   for (const product of updates) {
     const priceInQort = qortPriceOf(product);
-    if (!priceInQort) throw new Error("Cannot find price for one of your products");
-    if (priceInQort <= 0) throw new Error("Price cannot be less than or equal to 0");
+    if (!priceInQort) throw new Error(t("Cannot find price for one of your products"));
+    if (priceInQort <= 0) throw new Error(t("Price cannot be less than or equal to 0"));
     dc.products[product.id] = {
       created: product.created,
       priceQort: priceInQort,
@@ -588,7 +589,7 @@ export function mergeDeletions(...records: Record<string, number>[]): Record<str
 export class MissingCatalogueError extends Error {
   readonly catalogueId: string;
   constructor(catalogueId: string) {
-    super(`The catalogue ${catalogueId} isn't loaded`);
+    super(t("The catalogue {id} isn't loaded", { id: catalogueId }));
     this.name = "MissingCatalogueError";
     this.catalogueId = catalogueId;
   }

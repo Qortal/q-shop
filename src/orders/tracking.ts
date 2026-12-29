@@ -6,6 +6,8 @@
  * too, which this app leaves out of the note it shows (the tracking has its
  * own place, with Copy).
  */
+import { t } from "../i18n/i18n";
+
 export interface Tracking {
   number: string;
   carrier?: string;
@@ -50,9 +52,14 @@ export function trackingOf(json: unknown): Tracking | null {
   return carrier ? { number, carrier } : { number };
 }
 
-/** "Tracking: DHL 00340434161234567890". */
+/** "Tracking: DHL 00340434161234567890", as it is published in the note (shownTrackingLine on screen). */
 export function trackingLine(tracking: Tracking): string {
   return `Tracking: ${tracking.carrier ? `${tracking.carrier} ` : ""}${tracking.number}`;
+}
+
+/** The same line on screen, in the app's language. */
+export function shownTrackingLine(tracking: Tracking): string {
+  return t("Tracking: {number}", { number: tracking.carrier ? `${tracking.carrier} ${tracking.number}` : tracking.number });
 }
 
 /**

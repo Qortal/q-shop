@@ -12,6 +12,7 @@ import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { EmptyState } from "../../components/common/EmptyState";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
+import { t } from "../../i18n/i18n";
 import type { RootState } from "../../state/store";
 import type { Order } from "../../state/features/orderSlice";
 import { useShopOrders } from "../../orders/hooks";
@@ -49,8 +50,8 @@ export function OrdersTab() {
     return (
       <EmptyState
         icon={<ReceiptLongOutlinedIcon />}
-        title="No shop selected"
-        description="Orders show here once your shop has loaded."
+        title={t("No shop selected")}
+        description={t("Orders show here once your shop has loaded.")}
       />
     );
   }
@@ -60,7 +61,7 @@ export function OrdersTab() {
       {(pull > 0 || busy) && (
         <Box
           role="status"
-          aria-label="Refreshing"
+          aria-label={t("Refreshing")}
           sx={{ display: "flex", justifyContent: "center", height: Math.max(pull, busy ? 40 : 0), alignItems: "center" }}
         >
           <CircularProgress size={22} variant={busy ? "indeterminate" : "determinate"} value={Math.min(100, (pull / 72) * 100)} />
@@ -68,12 +69,12 @@ export function OrdersTab() {
       )}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Typography component="h2" sx={{ flex: 1, fontSize: 18, fontWeight: 700 }}>
-          Orders
+          {t("Orders")}
         </Typography>
-        <Tooltip title="Refresh">
+        <Tooltip title={t("Refresh")}>
           <span>
             <IconButton
-              aria-label="Refresh orders"
+              aria-label={t("Refresh orders")}
               onClick={() => void list.refresh()}
               disabled={busy}
               sx={{ width: 44, height: 44 }}
@@ -86,7 +87,7 @@ export function OrdersTab() {
       {list.items.length > 0 && (
         <TextField
           type="search"
-          label="Search by buyer"
+          label={t("Search by buyer")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           fullWidth
@@ -113,13 +114,13 @@ export function OrdersTab() {
           setOpenId(order.id);
           setDialogOpen(true);
         }}
-        errorText="Couldn't load your shop's orders"
+        errorText={t("Couldn't load your shop's orders")}
         reviewOf={reviewOf}
         empty={
           <EmptyState
             icon={<ReceiptLongOutlinedIcon />}
-            title="No orders yet"
-            description="When someone buys from your shop, the order shows here and you get a Q-Mail."
+            title={t("No orders yet")}
+            description={t("When someone buys from your shop, the order shows here and you get a Q-Mail.")}
           />
         }
       />

@@ -16,6 +16,7 @@
  */
 import DOMPurify from "dompurify";
 import { EMBED_CLASS, embedData, embedFromData, embedLabel } from "./embeds";
+import { msg, t, tr } from "../i18n/i18n";
 import { normalizeQuillHtml } from "./quillHtml";
 
 /** DOMPurify's default URI allow-list plus qortal:. */
@@ -56,21 +57,22 @@ export function copyTarget(href: string): { kind: CopyKind; text: string } | nul
   return url ? { kind: "web", text: url } : null;
 }
 
+/** The texts are marked here and shown with tr(). */
 export const COPY_TEXT: Record<CopyKind, { title: string; copied: string; failed: (text: string) => string }> = {
   web: {
-    title: "Copy web link (Hub can't open it)",
-    copied: "Link copied. Hub can't open web links, so paste it in your browser.",
-    failed: (text) => `Hub can't open web links, and copying failed. The link is ${text}`,
+    title: msg("Copy web link (Hub can't open it)"),
+    copied: msg("Link copied. Hub can't open web links, so paste it in your browser."),
+    failed: (text) => t("Hub can't open web links, and copying failed. The link is {text}", { text }),
   },
   mail: {
-    title: "Copy email address (Hub can't open mail links)",
-    copied: "Email address copied. Hub can't open mail links.",
-    failed: (text) => `Hub can't open mail links, and copying failed. The address is ${text}`,
+    title: msg("Copy email address (Hub can't open mail links)"),
+    copied: msg("Email address copied. Hub can't open mail links."),
+    failed: (text) => t("Hub can't open mail links, and copying failed. The address is {text}", { text }),
   },
   phone: {
-    title: "Copy phone number (Hub can't open phone links)",
-    copied: "Phone number copied. Hub can't open phone links.",
-    failed: (text) => `Hub can't open phone links, and copying failed. The number is ${text}`,
+    title: msg("Copy phone number (Hub can't open phone links)"),
+    copied: msg("Phone number copied. Hub can't open phone links."),
+    failed: (text) => t("Hub can't open phone links, and copying failed. The number is {text}", { text }),
   },
 };
 
@@ -90,7 +92,7 @@ function settleLinks(root: ParentNode): void {
     }
     if (target.kind === "web") a.setAttribute("href", target.text);
     a.setAttribute("data-copy-link", "");
-    a.setAttribute("title", COPY_TEXT[target.kind].title);
+    a.setAttribute("title", tr(COPY_TEXT[target.kind].title));
     a.removeAttribute("target");
   });
 }

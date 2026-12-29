@@ -7,6 +7,8 @@
  */
 import { auctionRowOf } from "../auctions/catalog";
 import { arrangeProducts } from "../qdn/productOrder";
+import { msg } from "../i18n/i18n";
+import { compareText } from "../i18n/format";
 
 export interface SellerRow {
   productId: string;
@@ -41,25 +43,25 @@ export type SellerSort =
 export type StatusFilter = "all" | "AVAILABLE" | "AUCTION" | "OUT_OF_STOCK" | "RETIRED";
 
 export const SORT_LABEL: Record<SellerSort, string> = {
-  featured: "Collections (shop order)",
-  "featured-desc": "Shop order, last first",
-  newest: "Newest first",
-  oldest: "Oldest first",
-  "price-asc": "Price: low to high",
-  "price-desc": "Price: high to low",
-  title: "Title A–Z",
-  "title-desc": "Title Z–A",
-  status: "Status: available first",
-  "status-desc": "Status: retired first",
+  featured: msg("Collections (shop order)"),
+  "featured-desc": msg("Shop order, last first"),
+  newest: msg("Newest first"),
+  oldest: msg("Oldest first"),
+  "price-asc": msg("Price: low to high"),
+  "price-desc": msg("Price: high to low"),
+  title: msg("Title A–Z"),
+  "title-desc": msg("Title Z–A"),
+  status: msg("Status: available first"),
+  "status-desc": msg("Status: retired first"),
 };
 
 /** The list's columns that sort it: the way a first click sorts, and the other way. */
 export const SORT_COLUMNS = {
-  order: { label: "Shop order", first: "featured", second: "featured-desc" },
-  title: { label: "Product", first: "title", second: "title-desc" },
-  price: { label: "Price", first: "price-asc", second: "price-desc" },
-  status: { label: "Status", first: "status", second: "status-desc" },
-  added: { label: "Added", first: "newest", second: "oldest" },
+  order: { label: msg("Shop order ## sequence"), first: "featured", second: "featured-desc" },
+  title: { label: msg("Product"), first: "title", second: "title-desc" },
+  price: { label: msg("Price"), first: "price-asc", second: "price-desc" },
+  status: { label: msg("Status"), first: "status", second: "status-desc" },
+  added: { label: msg("Added ## date"), first: "newest", second: "oldest" },
 } as const satisfies Record<string, { label: string; first: SellerSort; second: SellerSort }>;
 export type SortColumn = keyof typeof SORT_COLUMNS;
 
@@ -153,7 +155,7 @@ export function filterSellerProducts(rows: SellerRow[], filters: SellerFilters, 
         const ta = text(detailsOf(a)?.title);
         const tb = text(detailsOf(b)?.title);
         if (!ta || !tb) return ta ? -1 : tb ? 1 : byCreated(a, b);
-        return way * ta.localeCompare(tb) || byCreated(a, b);
+        return way * compareText(ta, tb) || byCreated(a, b);
       });
     }
     default:

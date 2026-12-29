@@ -36,28 +36,47 @@ import { ShopSearchField, SortFilterRow, SortFilterSheet, type SortFilterProps }
 import { HOME_PAGE_SIZE, useHomeShops, type HomeShops } from "../../discovery/useHomeShops";
 import { SHOP_INDEX_LIMIT, shopKey, type ShopEntry } from "../../discovery/shopIndex";
 import { parsePay, parseShips, parseSort, payLabel, payNeedsDetails, SHOP_SORTS, type PayFilter, type ShopSort } from "../../discovery/sortFilter";
-import { countryName } from "../../constants/shipping";
 import { useBuyerPlace } from "../../delivery/buyerPlace";
 import { setShowSellBanner, useShowSellBanner } from "../../utils/sellBannerSetting";
+import { t, tn, tr } from "../../i18n/i18n";
+import { num, shownCountry } from "../../i18n/format";
 
 /** Shop cards before the new-products strip: two rows on a wide screen. */
 const STRIP_AFTER = 8;
 
-function plural(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
+/** Why the filters leave nothing: whose shops were looked at, and the coin and the country asked for. */
+function noneText(which: "mine" | "found" | "listed", coin: string, country: string): string {
+  if (coin && country) {
+    if (which === "mine") return t("None of your shops take {coin} and ship to {country}.", { coin, country });
+    if (which === "found") return t("None of the shops found take {coin} and ship to {country}.", { coin, country });
+    return t("None of the shops listed take {coin} and ship to {country}.", { coin, country });
+  }
+  if (coin) {
+    if (which === "mine") return t("None of your shops take {coin}.", { coin });
+    if (which === "found") return t("None of the shops found take {coin}.", { coin });
+    return t("None of the shops listed take {coin}.", { coin });
+  }
+  if (which === "mine") return t("None of your shops ship to {country}.", { country });
+  if (which === "found") return t("None of the shops found ship to {country}.", { country });
+  return t("None of the shops listed ship to {country}.", { country });
+}
+
+/** What the shops' details are being read for: the coin, where they ship, or both. */
+function checkingText(coin: string, country: string): string {
+  if (coin && country) return t("Checking which shops take {coin} and ship to {country}…", { coin, country });
+  return coin ? t("Checking which shops take {coin}…", { coin }) : t("Checking which shops ship to {country}…", { country });
 }
 
 /** The count line beside the sort and filters. */
 function statusText(home: HomeShops, q: string): string {
-  if (home.phase === "loading") return "Loading shops…";
+  if (home.phase === "loading") return t("Loading shops…");
   if (home.phase === "error") return "";
-  if (home.searching) return "Searching…";
+  if (home.searching) return t("Searching…");
   if (home.checked && home.checked.done < home.checked.of) {
-    return `${home.total} found · checked ${home.checked.done} of ${home.checked.of}`;
+    return `${tn(home.total, "{n} found", "{n} found ## shops")} · ${t("checked {done} of {total}", { done: num(home.checked.done), total: num(home.checked.of) })}`;
   }
-  const more = home.searchHasMore ? "+" : "";
-  if (q) return `${home.total}${more} ${home.total === 1 && !more ? "shop matches" : "shops match"}`;
-  return plural(home.total, "shop", "shops");
+  if (q) return home.searchHasMore ? t("{count}+ shops match", { count: num(home.total) }) : tn(home.total, "{n} shop matches", "{n} shops match");
+  return tn(home.total, "{n} shop", "{n} shops");
 }
 
 export const StoreList = () => {
@@ -188,57 +207,57 @@ export const StoreList = () => {
     mine && myStores.length === 0
       ? {
           icon: <StorefrontOutlinedIcon />,
-          title: "You don't have a shop yet",
-          description: "Open one to start selling.",
-          actionLabel: "Open your own shop",
+          title: t("You don't have a shop yet"),
+          description: t("Open one to start selling."),
+          actionLabel: t("Open your own shop"),
           onAction: openCreateShop,
         }
       : filtersOn
         ? {
-            title: "No shops match these filters",
+            title: t("No shops match these filters"),
             description:
               pay || ships
-                ? `None of ${mine ? "your shops" : q ? "the shops found" : "the shops listed"} ${[pay && `take ${payLabel(pay)}`, ships && `ship to ${countryName(ships)}`].filter(Boolean).join(" and ")}.`
+                ? noneText(mine ? "mine" : q ? "found" : "listed", pay && payLabel(pay), ships && shownCountry(ships))
                 : q
-                ? "None of your shops match this search."
-                : "None of your shops match.",
-            actionLabel: "Reset filters",
+                ? t("None of your shops match this search.")
+                : t("None of your shops match."),
+            actionLabel: t("Reset filters"),
             onAction: resetFilters,
           }
         : hideEmpty && home.emptyHidden > 0
           ? {
               icon: <StorefrontOutlinedIcon />,
-              title: q ? `No shops with products match "${q}"` : "No shops with products yet",
-              description: `${plural(home.emptyHidden, "shop without products is", "shops without products are")} hidden.`,
-              actionLabel: "Show them",
+              title: q ? t("No shops with products match \"{words}\"", { words: q }) : t("No shops with products yet"),
+              description: tn(home.emptyHidden, "{n} shop without products is hidden.", "{n} shops without products are hidden."),
+              actionLabel: t("Show them"),
               onAction: () => onHideEmpty(false),
             }
         : q
           ? {
               icon: <SearchOffIcon />,
-              title: `No shops match "${q}"`,
-              description: "Try another word, or a seller's name.",
-              actionLabel: "Show all shops",
+              title: t("No shops match \"{words}\"", { words: q }),
+              description: t("Try another word, or a seller's name."),
+              actionLabel: t("Show all shops"),
               onAction: () => onSearch(""),
             }
           : noShop
             ? {
                 icon: <StorefrontOutlinedIcon />,
-                title: "No shops yet",
-                description: "Be the first to sell something.",
-                actionLabel: "Open your own shop",
+                title: t("No shops yet"),
+                description: t("Be the first to sell something."),
+                actionLabel: t("Open your own shop"),
                 onAction: openCreateShop,
               }
             : {
                 icon: <StorefrontOutlinedIcon />,
-                title: "No shops yet",
-                description: "Shops that Qortal names open show up here.",
+                title: t("No shops yet"),
+                description: t("Shops that Qortal names open show up here."),
               };
 
-  // What the shops' details are being read for: the coin, where they ship, or both.
-  const checking = [payNeedsDetails(pay) && `take ${payLabel(pay)}`, ships && `ship to ${countryName(ships)}`].filter(Boolean).join(" and ");
-  const busyText = (home.more === "check" || home.busy) && checking ? `Checking which shops ${checking}…` : "Loading more shops…";
-  const sortLabel = SHOP_SORTS.find((s) => s.value === sort)?.label ?? "Newest";
+  const checkedCoin = payNeedsDetails(pay) ? payLabel(pay) : "";
+  const busyText =
+    (home.more === "check" || home.busy) && (checkedCoin || ships) ? checkingText(checkedCoin, ships && shownCountry(ships)) : t("Loading more shops…");
+  const sortLabel = tr(SHOP_SORTS.find((s) => s.value === sort)?.label ?? SHOP_SORTS[0].label);
   const showList = home.shops.length > 0 || home.more !== null || home.busy;
 
   // My shops before the signed-in name's shops are known: wait, rather than say there are none.
@@ -246,14 +265,14 @@ export const StoreList = () => {
 
   let content;
   if (phase === "loading" || mineLoading) {
-    content = <ShopGridSkeleton count={phone ? 3 : 8} label={sort === "newest" ? "Loading shops" : `Sorting by ${sortLabel}`} />;
+    content = <ShopGridSkeleton count={phone ? 3 : 8} label={sort === "newest" ? t("Loading shops") : t("Sorting by {sort}", { sort: sortLabel })} />;
   } else if (phase === "error") {
     content = (
       <EmptyState
         icon={<ErrorOutlineIcon />}
-        title={home.searchFailed ? "The search didn't work" : "Couldn't load shops"}
-        description="Check that your node is running, then try again."
-        actionLabel="Retry"
+        title={home.searchFailed ? t("The search didn't work") : t("Couldn't load shops")}
+        description={t("Check that your node is running, then try again.")}
+        actionLabel={t("Retry")}
         onAction={home.retry}
       />
     );
@@ -278,9 +297,9 @@ export const StoreList = () => {
     const rest = strip ? home.shops.slice(STRIP_AFTER) : [];
     content = (
       <>
-        {home.searching && <LinearProgress aria-label="Searching" />}
+        {home.searching && <LinearProgress aria-label={t("Searching")} />}
         {first.length > 0 && (
-          <ShopGridList aria-label={q ? `Shops matching ${q}` : "Shops"} aria-busy={home.searching || undefined}>
+          <ShopGridList aria-label={q ? t("Shops matching {words}", { words: q }) : t("Shops")} aria-busy={home.searching || undefined}>
             {first.map(card)}
           </ShopGridList>
         )}
@@ -290,7 +309,7 @@ export const StoreList = () => {
             <NewProductsStrip isListedShop={isListedShop} />
           </LocalBoundary>
         )}
-        {rest.length > 0 && <ShopGridList aria-label="More shops">{rest.map(card)}</ShopGridList>}
+        {rest.length > 0 && <ShopGridList aria-label={t("More shops")}>{rest.map(card)}</ShopGridList>}
         {home.more && !home.busy && (
           <LoadMoreSentinel
             key={`${home.more}:${home.shops.length}:${home.total}:${home.checked?.done ?? 0}`}
@@ -306,7 +325,7 @@ export const StoreList = () => {
               </Typography>
             ) : (
               <Button variant="outlined" onClick={home.loadMore} sx={{ minHeight: 44 }}>
-                {home.more === "check" ? "Check more shops" : "Show more shops"}
+                {home.more === "check" ? t("Check more shops") : t("Show more shops")}
               </Button>
             )}
           </Box>
@@ -314,16 +333,16 @@ export const StoreList = () => {
         {home.pageError && (
           <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 1, py: 2 }}>
             <Typography variant="body2" color="text.secondary">
-              Couldn't load more shops.
+              {t("Couldn't load more shops.")}
             </Typography>
             <Button variant="outlined" onClick={home.retryPage} sx={{ minHeight: 44 }}>
-              Retry
+              {t("Retry")}
             </Button>
           </Box>
         )}
         {home.shops.length > HOME_PAGE_SIZE && home.more === null && !home.busy && !home.pageError && (
           <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center", py: 2 }}>
-            {home.indexIncomplete ? "That's the newest shops. Search to find others." : q ? "That's every match." : "That's every shop."}
+            {home.indexIncomplete ? t("That's the newest shops. Search to find others.") : q ? t("That's every match.") : t("That's every shop.")}
           </Typography>
         )}
       </>
@@ -333,7 +352,7 @@ export const StoreList = () => {
   return (
     <Page>
       {(pull > 0 || refreshing) && <PullIndicator pull={pull} refreshing={refreshing} />}
-      <PageHeader title="Shops" subtitle={`Welcome to ${APP_NAME}: what the Qortal community has for sale.`} />
+      <PageHeader title={t("Shops")} subtitle={t("Welcome to {app}: what the Qortal community has for sale.", { app: APP_NAME })} />
       <Box sx={{ display: "flex", flexDirection: "column", gap: { xs: 1.5, sm: 2 } }}>
         {/* Closed with its X for good on this device; Settings brings it back. */}
         {noShop && showSellBanner && (
@@ -353,18 +372,18 @@ export const StoreList = () => {
               bgcolor: accentWash(theme, 0.08),
             })}
           >
-            <Typography sx={{ flex: "1 1 200px", fontWeight: 600 }}>Have something to sell?</Typography>
+            <Typography sx={{ flex: "1 1 200px", fontWeight: 600 }}>{t("Have something to sell?")}</Typography>
             <Button
               variant="contained"
               startIcon={<StorefrontOutlinedIcon />}
               onClick={openCreateShop}
               sx={{ minHeight: 44 }}
             >
-              Open your own shop
+              {t("Open your own shop")}
             </Button>
-            <Tooltip title="Don't show this again">
+            <Tooltip title={t("Don't show this again")}>
               <IconButton
-                aria-label="Don't show this again"
+                aria-label={t("Don't show this again")}
                 onClick={() => setShowSellBanner(false)}
                 sx={{ position: "absolute", top: 6, right: 6, width: 44, height: 44 }}
               >
@@ -377,32 +396,32 @@ export const StoreList = () => {
         {phone ? <SortFilterSheet {...controls} /> : <SortFilterRow {...controls} />}
         {home.indexIncomplete && !filtersOn && phase === "ready" && (
           <Typography variant="body2" color="text.secondary">
-            Showing the newest {SHOP_INDEX_LIMIT} shops. Search to find others.
+            {t("Showing the newest {count} shops. Search to find others.", { count: num(SHOP_INDEX_LIMIT) })}
           </Typography>
         )}
         {home.sortFailed && (
           <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
             <Typography variant="body2" color="text.secondary" sx={{ flex: "1 1 220px" }}>
-              Couldn't load what {sortLabel} needs, so the list is newest first.
+              {t("Couldn't load what {sort} needs, so the list is newest first.", { sort: sortLabel })}
             </Typography>
             <Button variant="outlined" onClick={home.retrySort} sx={{ minHeight: 44 }}>
-              Retry
+              {t("Retry")}
             </Button>
           </Box>
         )}
         {home.emptyCheckFailed && !home.sortFailed && phase === "ready" && (
           <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
             <Typography variant="body2" color="text.secondary" sx={{ flex: "1 1 220px" }}>
-              Couldn't check which shops have products, so every shop is listed.
+              {t("Couldn't check which shops have products, so every shop is listed.")}
             </Typography>
             <Button variant="outlined" onClick={home.retrySort} sx={{ minHeight: 44 }}>
-              Retry
+              {t("Retry")}
             </Button>
           </Box>
         )}
         {home.filtered.unreadable > 0 && (
           <Typography variant="body2" color="text.secondary">
-            {plural(home.filtered.unreadable, "shop", "shops")} couldn't be checked right now.
+            {tn(home.filtered.unreadable, "{n} shop couldn't be checked right now.", "{n} shops couldn't be checked right now.")}
           </Typography>
         )}
         {content}

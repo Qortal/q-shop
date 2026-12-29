@@ -8,6 +8,7 @@ import FavoriteIcon from "@mui/icons-material/Favorite";
 import FavoriteBorderIcon from "@mui/icons-material/FavoriteBorder";
 import type { Favorite } from "./model";
 import { useFavorites } from "./useFavorites";
+import { t } from "../i18n/i18n";
 
 export function FavoriteButton({
   fav,
@@ -25,7 +26,7 @@ export function FavoriteButton({
   const { isFavorite, toggle } = useFavorites();
   if (!fav) return null;
   const on = isFavorite(fav.identifier);
-  const text = on ? `Remove ${label} from favourites` : `Add ${label} to favourites`;
+  const text = on ? t("Remove {name} from favourites", { name: label }) : t("Add {name} to favourites", { name: label });
   if (variant === "button") {
     return (
       // Its name is its text ("Add to favourites"): the page says what it is for (WCAG 2.5.3, label in name).
@@ -37,12 +38,12 @@ export function FavoriteButton({
         onClick={() => void toggle(fav)}
         sx={{ minHeight: 44, ...sx }}
       >
-        {on ? "In your favourites" : "Add to favourites"}
+        {on ? t("In your favourites") : t("Add to favourites")}
       </Button>
     );
   }
   return (
-    <Tooltip title={on ? "In your favourites" : "Add to favourites"}>
+    <Tooltip title={on ? t("In your favourites") : t("Add to favourites")}>
       <IconButton aria-label={text} onClick={() => void toggle(fav)} sx={{ width: 44, height: 44, color: on ? "error.main" : "text.secondary", ...sx }}>
         {on ? <FavoriteIcon /> : <FavoriteBorderIcon />}
       </IconButton>

@@ -5,6 +5,7 @@
  * (ShowOrder); this holds the draft.
  */
 import { Autocomplete, Box, TextField, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
+import { t, tr } from "../../../i18n/i18n";
 import { ORDER_STATUSES, normalizeStatus } from "../../../orders/status";
 import { CARRIERS, MAX_CARRIER, MAX_TRACKING_NUMBER } from "../../../orders/tracking";
 import { autocompletePaperProps } from "../../../components/common/menuStyle";
@@ -36,7 +37,7 @@ export function StatusEditor({
         onChange={(_, value: string | null) => {
           if (value) onChange({ ...draft, status: value });
         }}
-        aria-label="Order status"
+        aria-label={t("Order status")}
         disabled={disabled}
         sx={{
           "& .MuiToggleButton-root": {
@@ -49,7 +50,7 @@ export function StatusEditor({
       >
         {ORDER_STATUSES.map((status) => (
           <ToggleButton key={status} value={status}>
-            {status}
+            {tr(status)}
           </ToggleButton>
         ))}
       </ToggleButtonGroup>
@@ -64,10 +65,10 @@ export function StatusEditor({
             inputValue={draft.carrier}
             onInputChange={(_, value) => onChange({ ...draft, carrier: value.slice(0, MAX_CARRIER) })}
             disabled={disabled}
-            renderInput={(params) => <TextField {...params} label="Carrier (optional)" />}
+            renderInput={(params) => <TextField {...params} label={t("Carrier (optional)")} />}
           />
           <TextField
-            label="Tracking number (optional)"
+            label={t("Tracking number (optional)")}
             value={draft.trackingNumber}
             onChange={(e) => onChange({ ...draft, trackingNumber: e.target.value })}
             disabled={disabled}
@@ -76,7 +77,7 @@ export function StatusEditor({
         </Box>
       )}
       <TextField
-        label="Note for the buyer"
+        label={t("Note for the buyer")}
         value={draft.note}
         onChange={(e) => onChange({ ...draft, note: e.target.value })}
         multiline
@@ -84,10 +85,10 @@ export function StatusEditor({
         maxRows={6}
         fullWidth
         disabled={disabled}
-        helperText="Delivery details, refund details… Only you and the buyer can read it."
+        helperText={t("Delivery details, refund details… Only you and the buyer can read it.")}
       />
       <Typography variant="body2" color="text.secondary">
-        Updating publishes a small encrypted note under your name. Hub asks you to confirm it and its fee.
+        {t("Updating publishes a small encrypted note under your name. Hub asks you to confirm it and its fee.")}
       </Typography>
     </Box>
   );

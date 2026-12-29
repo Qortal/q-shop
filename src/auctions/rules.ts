@@ -20,6 +20,7 @@
  * - At the end the leading bid wins, if it reaches the reserve (when there is
  *   one; the reserve's amount isn't shown to bidders, only whether it's met).
  */
+import { t, tn } from "../i18n/i18n";
 
 export interface AuctionTerms {
   v: 1;
@@ -49,6 +50,8 @@ export interface Bid {
   created: number;
   /** Changed since it was placed: it doesn't count. */
   edited?: boolean;
+  /** Its transaction: the block that has it says whether it was placed in time (auctions/confirm.ts). */
+  signature?: string;
 }
 
 export type AuctionPhase = "upcoming" | "live" | "ended";
@@ -176,30 +179,30 @@ export function auctionState(terms: AuctionTerms, bids: readonly Bid[], now: num
 
 /** Problems with terms a seller typed (the form's checks), or null. */
 export function auctionTermsProblem(terms: { start: number; end: number; startingBid: number; reserve?: number; buyNow?: number }, now: number): string | null {
-  if (!positive(terms.startingBid)) return "Set a starting bid above 0";
-  if (terms.startingBid > MAX_BID || (terms.reserve ?? 0) > MAX_BID || (terms.buyNow ?? 0) > MAX_BID) return `Prices go up to ${MAX_BID.toLocaleString("en-US")} QORT`;
-  if (!(terms.end > terms.start)) return "The auction must end after it starts";
-  if (terms.end <= now) return "The end must be in the future";
-  if (terms.end - terms.start > MAX_AUCTION_DAYS * 86_400_000) return `An auction runs at most ${MAX_AUCTION_DAYS} days`;
-  if (terms.reserve !== undefined && terms.reserve > 0 && terms.reserve < terms.startingBid) return "The reserve can't be below the starting bid";
-  if (terms.buyNow !== undefined && terms.buyNow > 0 && terms.buyNow <= terms.startingBid) return "Buy now must be above the starting bid";
+  if (!positive(terms.startingBid)) return t("Set a starting bid above 0");
+  if (terms.startingBid > MAX_BID || (terms.reserve ?? 0) > MAX_BID || (terms.buyNow ?? 0) > MAX_BID) return t("Prices go up to {price}", { price: `${MAX_BID.toLocaleString("en-US")} QORT` });
+  if (!(terms.end > terms.start)) return t("The auction must end after it starts");
+  if (terms.end <= now) return t("The end must be in the future");
+  if (terms.end - terms.start > MAX_AUCTION_DAYS * 86_400_000) return tn(MAX_AUCTION_DAYS, "An auction runs at most {n} day", "An auction runs at most {n} days");
+  if (terms.reserve !== undefined && terms.reserve > 0 && terms.reserve < terms.startingBid) return t("The reserve can't be below the starting bid");
+  if (terms.buyNow !== undefined && terms.buyNow > 0 && terms.buyNow <= terms.startingBid) return t("Buy now must be above the starting bid");
   if (terms.buyNow !== undefined && terms.buyNow > 0 && terms.reserve !== undefined && terms.reserve > 0 && terms.buyNow < terms.reserve) {
-    return "Buy now can't be below the reserve";
+    return t("Buy now can't be below the reserve");
   }
   return null;
 }
 
 /** "2d 4h", "3h 12m", "45m", "30s": time left, for countdowns. */
 export function timeLeft(ms: number): string {
-  if (ms <= 0) return "0s";
+  if (ms <= 0) return t("{s}s", { s: 0 });
   const s = Math.floor(ms / 1000);
   const d = Math.floor(s / 86400);
   const h = Math.floor((s % 86400) / 3600);
   const m = Math.floor((s % 3600) / 60);
-  if (d > 0) return `${d}d ${h}h`;
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m`;
-  return `${s}s`;
+  if (d > 0) return t("{d}d {h}h", { d, h });
+  if (h > 0) return t("{h}h {m}m", { h, m });
+  if (m > 0) return t("{m}m", { m });
+  return t("{s}s", { s });
 }
 
 /** An auction product's phase from its terms only (lists, without bids): a buy-now can end it earlier. */

@@ -15,6 +15,7 @@ import { collectionDrafts, collectionsDraftKey } from "./useCollections";
 import { deliveryDrafts, discountDrafts } from "./sellerDrafts";
 import { draftKey } from "./deviceDrafts";
 import { productDraftStore } from "./productDraftsDevice";
+import { t, tn } from "../i18n/i18n";
 
 export type ChangeArea = "products" | "collections" | "delivery" | "discounts";
 
@@ -42,16 +43,16 @@ export function usePendingChanges(): PendingChange[] {
   if (count > 0) {
     out.push({
       area: "products",
-      label: count === 1 ? "1 product" : `${count} products`,
+      label: tn(count, "{n} product", "{n} products"),
       discard: () => {
         dispatch(removeManyFromProductsToSave(Object.keys(products)));
         productDraftStore.set(key, null);
       },
     });
   }
-  if (collections) out.push({ area: "collections", label: "Collections", discard: () => collectionDrafts.set(collectionsKey, null) });
-  if (delivery) out.push({ area: "delivery", label: "Delivery prices", discard: () => deliveryDrafts.set(key, null) });
-  if (discounts) out.push({ area: "discounts", label: "Discount codes", discard: () => discountDrafts.set(key, null) });
+  if (collections) out.push({ area: "collections", label: t("Collections"), discard: () => collectionDrafts.set(collectionsKey, null) });
+  if (delivery) out.push({ area: "delivery", label: t("Delivery prices"), discard: () => deliveryDrafts.set(key, null) });
+  if (discounts) out.push({ area: "discounts", label: t("Discount codes"), discard: () => discountDrafts.set(key, null) });
   return out;
 }
 

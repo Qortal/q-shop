@@ -8,6 +8,7 @@ import { Alert, Box, Button, Typography } from "@mui/material";
 import { ResponsiveDialog } from "../components/common/mobile";
 import { rateToText, type FiatRates, type PriceChange } from "../money/fiatPricing";
 import { formatPrice } from "../money/pricing";
+import { t, tc, tn } from "../i18n/i18n";
 
 /** The coin prices stay as they are (only `fiatPrice` changes). */
 export function sameCoinPrices(c: PriceChange): boolean {
@@ -28,7 +29,7 @@ export const BIG_PRICE_MOVE = 0.5;
 /** "1.50 → 2.00 QORT", "ARRR 0.25 → none (node's rate)". */
 function moveText(before: number | undefined, after: number | undefined, coin: string): string | null {
   if (before === after) return null;
-  const fmt = (v: number | undefined) => (v === undefined ? (coin === "ARRR" ? "the node's rate" : "none") : `${formatPrice(v)} ${coin}`);
+  const fmt = (v: number | undefined) => (v === undefined ? (coin === "ARRR" ? t("the node's rate") : tc("price", "none")) : `${formatPrice(v)} ${coin}`);
   return `${fmt(before)} → ${fmt(after)}`;
 }
 
@@ -56,31 +57,39 @@ export function PriceReviewDialog({
     <ResponsiveDialog
       open
       onClose={onBack}
-      title="Publish new prices?"
+      title={t("Publish new prices?")}
       maxWidth="sm"
       actions={
         <>
           <Button color="inherit" onClick={onBack}>
-            Back
+            {t("Back")}
           </Button>
           <Button variant="contained" onClick={onPublish}>
-            Publish
+            {t("Publish")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
         <Typography>
-          {moved.length === 1 ? "1 product gets a new price" : `${moved.length} products get new prices`}, at 1 QORT ={" "}
-          {rateToText(review.pricing.rates.QORT)} {review.pricing.currency}
-          {review.pricing.rates.ARRR ? ` and 1 ARRR = ${rateToText(review.pricing.rates.ARRR)} ${review.pricing.currency}` : ""}.
+          {review.pricing.rates.ARRR
+            ? tn(
+                moved.length,
+                "{n} product gets a new price, at 1 QORT = {qort} {currency} and 1 ARRR = {arrr} {currency}.",
+                "{n} products get new prices, at 1 QORT = {qort} {currency} and 1 ARRR = {arrr} {currency}.",
+                { qort: rateToText(review.pricing.rates.QORT), arrr: rateToText(review.pricing.rates.ARRR), currency: review.pricing.currency }
+              )
+            : tn(moved.length, "{n} product gets a new price, at 1 QORT = {qort} {currency}.", "{n} products get new prices, at 1 QORT = {qort} {currency}.", {
+                qort: rateToText(review.pricing.rates.QORT),
+                currency: review.pricing.currency,
+              })}
         </Typography>
         {big > 0 && (
           <Alert severity="warning">
-            {big === 1 ? "1 price changes" : `${big} prices change`} by more than half. Check your rates before publishing.
+            {tn(big, "{n} price changes by more than half. Check your rates before publishing.", "{n} prices change by more than half. Check your rates before publishing.")}
           </Alert>
         )}
-        <Box component="ul" aria-label="Price changes" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+        <Box component="ul" aria-label={t("Price changes")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
           {shown.map((c) => (
             <Box component="li" key={c.productId} sx={{ minWidth: 0 }}>
               <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{titleOf(c.productId)}</Typography>
@@ -96,7 +105,7 @@ export function PriceReviewDialog({
         </Box>
         {moved.length > shown.length && (
           <Typography variant="body2" color="text.secondary">
-            {`and ${moved.length - shown.length} more`}
+            {tn(moved.length - shown.length, "and {n} more", "and {n} more")}
           </Typography>
         )}
       </Box>

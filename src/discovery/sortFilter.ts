@@ -10,17 +10,19 @@ import type { ShopEntry } from "./shopIndex";
 import type { FavoriteCounts } from "../favorites/model";
 import { ALL_COUNTRY_CODES, shippingCountriesOf } from "../constants/shipping";
 import { suggestShippingCountries } from "../constants/shippingText";
+import { msg } from "../i18n/i18n";
 
 export type ShopSort = "newest" | "active" | "products" | "rated" | "favorites" | "az";
 
+/** Their labels are shown with tr(). */
 export const SHOP_SORTS: { value: ShopSort; label: string }[] = [
-  { value: "newest", label: "Newest" },
-  { value: "active", label: "Recently active" },
-  { value: "products", label: "Most products" },
-  { value: "rated", label: "Top rated" },
+  { value: "newest", label: msg("Newest") },
+  { value: "active", label: msg("Recently active") },
+  { value: "products", label: msg("Most products") },
+  { value: "rated", label: msg("Top rated") },
   // How many buyers keep the shop as a favourite (favorites/counts.ts).
-  { value: "favorites", label: "Most loved" },
-  { value: "az", label: "A–Z" },
+  { value: "favorites", label: msg("Most loved") },
+  { value: "az", label: msg("A–Z") },
 ];
 
 export function parseSort(value: string | null | undefined): ShopSort {

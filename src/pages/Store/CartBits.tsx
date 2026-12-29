@@ -9,13 +9,14 @@ import { useNavigate } from "react-router-dom";
 import type { RootState } from "../../state/store";
 import { allCartsItemCount } from "../../state/features/cartSlice";
 import { PHONE_MEDIA } from "../../hooks/usePhoneLayout";
+import { t, tn } from "../../i18n/i18n";
 
 export function CartButton() {
   const navigate = useNavigate();
   const count = useSelector((state: RootState) => allCartsItemCount(state.cart.carts));
-  const label = count ? `Cart, ${count} item${count === 1 ? "" : "s"}` : "Cart";
+  const label = count ? tn(count, "Cart, {n} item", "Cart, {n} items") : t("Cart");
   return (
-    <Tooltip title="Cart">
+    <Tooltip title={t("Cart")}>
       <IconButton aria-label={label} onClick={() => navigate("/cart")} sx={{ width: 44, height: 44 }}>
         {/*
           No badge at 0: a hidden MUI badge keeps its last number (a "0") as text, which axe
@@ -52,7 +53,7 @@ export function AddedToCartSnackbar({ notice, onClose }: { notice: AddedNotice |
       onClose={(_event, reason) => {
         if (reason !== "clickaway") onClose();
       }}
-      message={what ? `Added to cart · ${what}` : "Added to cart"}
+      message={what ? `${t("Added to cart")} · ${what}` : t("Added to cart")}
       anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       sx={{
         [`@media ${PHONE_MEDIA}`]: { bottom: "calc(80px + env(safe-area-inset-bottom, 0px))" },
@@ -67,7 +68,7 @@ export function AddedToCartSnackbar({ notice, onClose }: { notice: AddedNotice |
             navigate("/cart");
           }}
         >
-          View cart
+          {t("View cart")}
         </Button>
       }
     />

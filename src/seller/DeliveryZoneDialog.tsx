@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Box, Button, FormControlLabel, InputAdornment, Switch, TextField, Typography } from "@mui/material";
 import { ResponsiveDialog } from "../components/common/mobile";
 import { priceDecimals, sanitizeFiatInput } from "../money/fiatPricing";
-import { deliveryMoney } from "../delivery/model";
+import { deliveryMoney, shownOptionName } from "../delivery/model";
 import { US } from "../constants/shipping";
 import { BASE_OPTION_NAME, type DeliveryOption, type DeliveryRate, type DeliveryZone } from "../delivery/model";
 import { sanitizeAmountInput } from "./productDraft";
@@ -19,13 +19,14 @@ import { ShipsToPicker } from "./ShipsToPicker";
 import { AssetFeeFields, type AssetFeeText } from "./AssetFeeFields";
 import type { ShopAsset } from "../money/coins";
 import type { AssetFee } from "../delivery/model";
+import { t } from "../i18n/i18n";
 
 /** A typed amount, 0 included (free); NaN when it isn't one. */
 export function parseDeliveryAmount(text: string, currency: string): number {
-  const t = text.trim();
+  const typed = text.trim();
   const decimals = currency === "QORT" ? 8 : priceDecimals(currency);
-  if (!t || t === "." || !new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`).test(t)) return NaN;
-  return Number(t);
+  if (!typed || typed === "." || !new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`).test(typed)) return NaN;
+  return Number(typed);
 }
 
 const asText = (value: number | undefined) => (value === undefined ? "" : String(value));
@@ -35,16 +36,20 @@ const rateText = (rate: DeliveryRate | undefined): RateText => ({ first: asText(
 const assetText = (fees: Record<string, AssetFee> | undefined): Record<string, AssetFeeText> =>
   Object.fromEntries(Object.entries(fees ?? {}).map(([id, f]) => [id, { first: asText(f.first), extra: asText(f.extra) }]));
 
-/** The typed asset prices, or a problem; only the shop's assets count. */
-function assetFeesFrom(text: Record<string, AssetFeeText>, assets: readonly ShopAsset[], what: string): Record<string, AssetFee> | string {
+/** The typed asset prices, or a problem; only the shop's assets count. `option`: whose prices they are, when the shop has options. */
+function assetFeesFrom(text: Record<string, AssetFeeText>, assets: readonly ShopAsset[], option: string | undefined): Record<string, AssetFee> | string {
   const out: Record<string, AssetFee> = {};
   for (const asset of assets) {
-    const t = text[String(asset.id)];
-    if (!t || (!t.first.trim() && !t.extra.trim())) continue;
-    const first = parseDeliveryAmount(t.first, "QORT");
-    const extra = t.extra.trim() ? parseDeliveryAmount(t.extra, "QORT") : 0;
-    if (!Number.isFinite(first)) return `Type what ${what} costs for one item in ${asset.name}, or leave both ${asset.name} fields empty.`;
-    if (!Number.isFinite(extra)) return `Check what each extra item adds in ${asset.name}.`;
+    const fee = text[String(asset.id)];
+    if (!fee || (!fee.first.trim() && !fee.extra.trim())) continue;
+    const first = parseDeliveryAmount(fee.first, "QORT");
+    const extra = fee.extra.trim() ? parseDeliveryAmount(fee.extra, "QORT") : 0;
+    if (!Number.isFinite(first)) {
+      return option
+        ? t("Type what {option} costs for one item in {asset}, or leave both {asset} fields empty.", { option: shownOptionName(option), asset: asset.name })
+        : t("Type what delivery costs for one item in {asset}, or leave both {asset} fields empty.", { asset: asset.name });
+    }
+    if (!Number.isFinite(extra)) return t("Check what each extra item adds in {asset}.", { asset: asset.name });
     out[String(asset.id)] = { first, ...(extra > 0 && { extra }) };
   }
   return out;
@@ -114,20 +119,20 @@ export function DeliveryZoneDialog({
   const example =
     Number.isFinite(firstValue) && Number.isFinite(extraValue) && Number.isFinite(freeValue)
       ? [
-          `1 item: ${firstValue > 0 ? money(firstValue) : "free"}`,
-          ...(extraValue > 0 ? [`3 items: ${money(firstValue)} + 2 × ${money(extraValue)} = ${money(firstValue + 2 * extraValue)}`] : []),
-          ...(freeValue > 0 ? [`Free when the items in the order come to ${money(freeValue)} or more`] : []),
+          firstValue > 0 ? t("1 item: {price}", { price: money(firstValue) }) : t("1 item: free"),
+          ...(extraValue > 0 ? [t("3 items: {first} + 2 × {extra} = {total}", { first: money(firstValue), extra: money(extraValue), total: money(firstValue + 2 * extraValue) })] : []),
+          ...(freeValue > 0 ? [t("Free when the items in the order come to {amount} or more", { amount: money(freeValue) })] : []),
         ]
       : null;
 
   const save = () => {
     setError(null);
-    if (countries.length === 0) return setError("Tick where this zone delivers to.");
-    if (!Number.isFinite(firstValue)) return setError(`Type what delivering one item costs, in ${currency} (0 for free).`);
-    if (!Number.isFinite(extraValue)) return setError("Check what each extra item adds.");
-    if (!Number.isFinite(freeValue)) return setError("Check the amount from which delivery is free.");
-    if (countries.includes(US) && states?.length === 0) return setError("Tick the US states this zone delivers to, or untick the United States.");
-    const baseFees = assetFeesFrom(baseAssets, assets, baseName || "delivery");
+    if (countries.length === 0) return setError(t("Tick where this zone delivers to."));
+    if (!Number.isFinite(firstValue)) return setError(t("Type what delivering one item costs, in {currency} (0 for free).", { currency }));
+    if (!Number.isFinite(extraValue)) return setError(t("Check what each extra item adds."));
+    if (!Number.isFinite(freeValue)) return setError(t("Check the amount from which delivery is free."));
+    if (countries.includes(US) && states?.length === 0) return setError(t("Tick the US states this zone delivers to, or untick the United States."));
+    const baseFees = assetFeesFrom(baseAssets, assets, baseName);
     if (typeof baseFees === "string") return setError(baseFees);
     const offered: Record<string, DeliveryRate> = {};
     for (const o of options) {
@@ -136,8 +141,8 @@ export function DeliveryZoneDialog({
       const f = parseDeliveryAmount(text.first, currency);
       const x = text.extra.trim() ? parseDeliveryAmount(text.extra, currency) : 0;
       const fo = text.freeOver.trim() ? parseDeliveryAmount(text.freeOver, currency) : 0;
-      if (!Number.isFinite(f)) return setError(`Type what ${o.name} costs for one item, in ${currency} (0 for free).`);
-      if (!Number.isFinite(x) || !Number.isFinite(fo)) return setError(`Check the ${o.name} prices.`);
+      if (!Number.isFinite(f)) return setError(t("Type what {option} costs for one item, in {currency} (0 for free).", { option: shownOptionName(o.name), currency }));
+      if (!Number.isFinite(x) || !Number.isFinite(fo)) return setError(t("Check the {option} prices.", { option: shownOptionName(o.name) }));
       const fees = assetFeesFrom(optionAssets[o.id] ?? {}, assets, o.name);
       if (typeof fees === "string") return setError(fees);
       offered[o.id] = { first: f, ...(x > 0 && { extra: x }), ...(fo > 0 && { freeOver: fo }), ...(Object.keys(fees).length > 0 && { assets: fees }) };
@@ -158,15 +163,15 @@ export function DeliveryZoneDialog({
     <ResponsiveDialog
       open
       onClose={onClose}
-      title={zone ? "Edit delivery zone" : "New delivery zone"}
+      title={zone ? t("Edit delivery zone") : t("New delivery zone")}
       maxWidth="sm"
       actions={
         <>
           <Button color="inherit" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" onClick={save}>
-            Save zone
+            {t("Save zone")}
           </Button>
         </>
       }
@@ -183,38 +188,38 @@ export function DeliveryZoneDialog({
             setStates(next);
             setError(null);
           }}
-          title="Delivers to"
+          title={t("Delivers to")}
         />
-        <Typography sx={{ fontWeight: 600 }}>{options.length > 0 ? `Price: ${baseName || BASE_OPTION_NAME}` : "Price"}</Typography>
+        <Typography sx={{ fontWeight: 600 }}>{options.length > 0 ? t("Price: {option}", { option: shownOptionName(baseName || BASE_OPTION_NAME) }) : t("Price")}</Typography>
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" } }}>
           <TextField
-            label="First item"
+            label={t("First item")}
             required
             value={first}
             onChange={typed(setFirst)}
             placeholder="0.00"
-            helperText="Delivering one item. 0: free"
+            helperText={t("Delivering one item. 0: free")}
             slotProps={amountField}
           />
           <TextField
-            label="Each extra item"
+            label={t("Each extra item")}
             value={extra}
             onChange={typed(setExtra)}
             placeholder="0.00"
-            helperText="Optional: added for every item after the first"
+            helperText={t("Optional: added for every item after the first")}
             slotProps={amountField}
           />
           <TextField
-            label="Free delivery from"
+            label={t("Free delivery from")}
             value={freeOver}
             onChange={typed(setFreeOver)}
-            placeholder="None"
-            helperText="Optional: when the items come to this much"
+            placeholder={t("None")}
+            helperText={t("Optional: when the items come to this much")}
             slotProps={amountField}
           />
         </Box>
         {example && (
-          <Box role="status" aria-label="Example" sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "action.hover" }}>
+          <Box role="status" aria-label={t("Example")} sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "action.hover" }}>
             {example.map((line) => (
               <Typography key={line} variant="body2" sx={{ overflowWrap: "anywhere" }}>
                 {line}
@@ -231,7 +236,7 @@ export function DeliveryZoneDialog({
           }}
           qortFirst={asQort(firstValue)}
           qortExtra={asQort(extraValue)}
-          label={options.length > 0 ? baseName || BASE_OPTION_NAME : undefined}
+          label={options.length > 0 ? shownOptionName(baseName || BASE_OPTION_NAME) : undefined}
         />
         {options.map((o) => {
           const text = rates[o.id];
@@ -240,7 +245,7 @@ export function DeliveryZoneDialog({
             setError(null);
           };
           return (
-            <Box key={o.id} component="section" aria-label={`${o.name} in this zone`} sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+            <Box key={o.id} component="section" aria-label={t("{option} in this zone", { option: shownOptionName(o.name) })} sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
               <FormControlLabel
                 control={
                   <Switch
@@ -255,14 +260,14 @@ export function DeliveryZoneDialog({
                     }
                   />
                 }
-                label={`Offer ${o.name} here`}
+                label={t("Offer {option} here", { option: shownOptionName(o.name) })}
                 sx={{ m: 0, minHeight: 44 }}
               />
               {text && (
                 <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(3, minmax(0, 1fr))" } }}>
-                  <TextField label="First item" required value={text.first} onChange={set("first")} placeholder="0.00" helperText="0: free (a pickup, say)" slotProps={amountField} />
-                  <TextField label="Each extra item" value={text.extra} onChange={set("extra")} placeholder="0.00" helperText="Optional" slotProps={amountField} />
-                  <TextField label="Free delivery from" value={text.freeOver} onChange={set("freeOver")} placeholder="None" helperText="Optional" slotProps={amountField} />
+                  <TextField label={t("First item")} required value={text.first} onChange={set("first")} placeholder="0.00" helperText={t("0: free (a pickup, say)")} slotProps={amountField} />
+                  <TextField label={t("Each extra item")} value={text.extra} onChange={set("extra")} placeholder="0.00" helperText={t("Optional")} slotProps={amountField} />
+                  <TextField label={t("Free delivery from")} value={text.freeOver} onChange={set("freeOver")} placeholder={t("None")} helperText={t("Optional")} slotProps={amountField} />
                 </Box>
               )}
               {text && (
@@ -275,7 +280,7 @@ export function DeliveryZoneDialog({
                   }}
                   qortFirst={asQort(parseDeliveryAmount(text.first, currency))}
                   qortExtra={asQort(text.extra.trim() ? parseDeliveryAmount(text.extra, currency) : 0)}
-                  label={o.name}
+                  label={shownOptionName(o.name)}
                 />
               )}
             </Box>

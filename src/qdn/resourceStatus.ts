@@ -11,6 +11,8 @@
  * GET_QDN_RESOURCE_STATUS puts it into the URL as it is, so names with a
  * space or `/` failed: https://github.com/SJQortal/Q-Apps-Plus/blob/main/docs/QORTAL.md, pitfall 9).
  */
+import { t } from "../i18n/i18n";
+
 export interface ResourceRef {
   service: "VIDEO" | "FILE";
   name: string;
@@ -107,10 +109,10 @@ export class ResourceUnavailableError extends Error {
   constructor(status: string) {
     super(
       status === "NOT_PUBLISHED"
-        ? "It isn't on QDN (deleted, or never published)."
+        ? t("It isn't on QDN (deleted, or never published).")
         : status === "TIMEOUT"
-          ? "Your node is taking long to get it from peers. Try again later."
-          : `Your node can't get it right now (${status}).`
+          ? t("Your node is taking long to get it from peers. Try again later.")
+          : t("Your node can't get it right now ({status}).", { status })
     );
     this.name = "ResourceUnavailableError";
     this.status = status;

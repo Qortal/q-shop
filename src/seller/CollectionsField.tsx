@@ -7,6 +7,7 @@
 import { Autocomplete, Chip, TextField, Typography } from "@mui/material";
 import type { ShopCollection } from "../qdn/collections";
 import { autocompletePaperProps } from "../components/common/menuStyle";
+import { t } from "../i18n/i18n";
 
 export function CollectionsField({
   collections,
@@ -23,7 +24,7 @@ export function CollectionsField({
   if (status === "ready" && collections.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary">
-        Collections: none yet. Make them in the Collections tab, then add products to them here or there.
+        {t("Collections: none yet. Make them in the Collections tab, then add products to them here or there.")}
       </Typography>
     );
   }
@@ -39,27 +40,27 @@ export function CollectionsField({
       options={collections}
       value={picked}
       onChange={(_, next) => onChange(next.map((c) => c.id))}
-      getOptionLabel={(c) => c.title || "Untitled collection"}
+      getOptionLabel={(c) => c.title || t("Untitled collection")}
       isOptionEqualToValue={(a, b) => a.id === b.id}
       disabled={status !== "ready"}
       slotProps={{ paper: autocompletePaperProps }}
       renderValue={(chosen, getItemProps) =>
         chosen.map((c, index) => {
           const { key, ...itemProps } = getItemProps({ index });
-          return <Chip key={key} {...itemProps} label={c.title || "Untitled collection"} />;
+          return <Chip key={key} {...itemProps} label={c.title || t("Untitled collection")} />;
         })
       }
       renderInput={(params) => (
         <TextField
           {...params}
-          label="Collections"
-          placeholder={picked.length === 0 && status === "ready" ? "Not in a collection" : undefined}
+          label={t("Collections")}
+          placeholder={picked.length === 0 && status === "ready" ? t("Not in a collection") : undefined}
           helperText={
             status === "loading"
-              ? "Reading your collections…"
+              ? t("Reading your collections…")
               : status === "unavailable"
-                ? "Your collections couldn't be read from your node, so this product's stay as they are."
-                : "Where it shows in your shop. Collections publish with your other changes."
+                ? t("Your collections couldn't be read from your node, so this product's stay as they are.")
+                : t("Where it shows in your shop. Collections publish with your other changes.")
           }
         />
       )}

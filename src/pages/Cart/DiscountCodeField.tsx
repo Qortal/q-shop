@@ -7,6 +7,7 @@
 import { useState, type FormEvent } from "react";
 import { Box, Button, TextField, Typography } from "@mui/material";
 import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
+import { t } from "../../i18n/i18n";
 
 export function DiscountCodeField({
   applied,
@@ -44,7 +45,7 @@ export function DiscountCodeField({
           )}
         </Box>
         <Button color="inherit" onClick={onRemove} disabled={disabled} sx={{ minHeight: 44 }}>
-          Remove
+          {t("Remove")}
         </Button>
       </Box>
     );
@@ -53,7 +54,7 @@ export function DiscountCodeField({
     return (
       <Box>
         <Button startIcon={<LocalOfferOutlinedIcon />} onClick={() => setOpen(true)} disabled={disabled} sx={{ minHeight: 44, ml: -1 }}>
-          Have a discount code?
+          {t("Have a discount code?")}
         </Button>
       </Box>
     );
@@ -73,7 +74,7 @@ export function DiscountCodeField({
   return (
     <Box component="form" onSubmit={submit} noValidate sx={{ display: "flex", gap: 1, alignItems: "flex-start", flexWrap: "wrap" }}>
       <TextField
-        label="Discount code"
+        label={t("Discount code")}
         value={text}
         onChange={(e) => {
           setText(e.target.value.toUpperCase());
@@ -86,7 +87,7 @@ export function DiscountCodeField({
         sx={{ flex: "1 1 180px" }}
       />
       <Button type="submit" variant="outlined" disabled={busy || disabled || !text.trim()} sx={{ minHeight: 56 }}>
-        {busy ? "Checking…" : "Apply"}
+        {busy ? t("Checking…") : t("Apply")}
       </Button>
     </Box>
   );

@@ -1,12 +1,30 @@
 import { useEffect, type CSSProperties } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { toast, ToastContainer, Slide } from "react-toastify";
+import { toast, ToastContainer, Slide, type CloseButtonProps } from "react-toastify";
 import { useTheme } from "@mui/material/styles";
 import "react-toastify/dist/ReactToastify.css";
 import { removeNotification } from "../../../state/features/notificationsSlice";
 import type { RootState } from "../../../state/store";
 import { usePhoneLayout } from "../../../hooks/usePhoneLayout";
 import { useBottomChromeHeight } from "../../layout/BottomNav/BottomNav";
+import { t } from "../../../i18n/i18n";
+
+/** react-toastify's own close button, its name in the app's language. */
+const closeButton = ({ closeToast, theme }: CloseButtonProps) => (
+  <button
+    className={`Toastify__close-button Toastify__close-button--${theme}`}
+    type="button"
+    aria-label={t("close")}
+    onClick={(event) => {
+      event.stopPropagation();
+      closeToast(event);
+    }}
+  >
+    <svg aria-hidden="true" viewBox="0 0 14 16">
+      <path fillRule="evenodd" d="M7.71 8.23l3.75 3.75-1.48 1.48-3.75-3.75-3.75 3.75L1 11.98l3.75-3.75L1 4.48 2.48 3l3.75 3.75L9.98 3l1.48 1.48-3.75 3.75z" />
+    </svg>
+  </button>
+);
 
 /**
  * Shows the app's notifications (Redux `notifications.alertTypes`) as toasts,
@@ -67,6 +85,7 @@ const Notification = () => {
       transition={Slide}
       limit={3}
       role="status"
+      closeButton={closeButton}
       closeOnClick
       pauseOnHover
       pauseOnFocusLoss

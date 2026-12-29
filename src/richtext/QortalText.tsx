@@ -10,6 +10,7 @@ import { Link } from "@mui/material";
 import { setNotification } from "../state/features/notificationsSlice";
 import { openNotice, openQortalLink } from "../qdn/openQortalLink";
 import { QORTAL_URL } from "./sanitize";
+import { t } from "../i18n/i18n";
 
 /** A click handler for a qortal:// link: opens it in a new tab, or copies it and says so. */
 export function useOpenQortalLink(): (event: MouseEvent, href: string) => void {
@@ -43,7 +44,7 @@ export function QortalText({ text }: { text: string }) {
         typeof part === "string" ? (
           part
         ) : (
-          <Link key={i} href={part.href} title="Opens in a new tab" onClick={(event) => open(event, part.href)} sx={{ wordBreak: "break-all" }}>
+          <Link key={i} href={part.href} title={t("Opens in a new tab")} onClick={(event) => open(event, part.href)} sx={{ wordBreak: "break-all" }}>
             {part.href}
           </Link>
         )

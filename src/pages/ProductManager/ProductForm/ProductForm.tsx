@@ -59,6 +59,7 @@ import { auctionTermsOf } from "../../../auctions/rules";
 import { VariantsEditor, type RemovedItem } from "../../../variants/VariantsEditor";
 import { everyItemAtProductPrice, formItems, itemExtraCoins, variantPriceUnit } from "../../../variants/drafts";
 import { joinDescription, splitDescription } from "../../../richtext/embeds";
+import { t, tc, tn, tr } from "../../../i18n/i18n";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
 import { usePointerReorder } from "../../../hooks/usePointerReorder";
 
@@ -122,11 +123,22 @@ function coinName(coin: string, shop: ShopCoinSettings | null | undefined): stri
 /** What the price before a sale does, or what's wrong with it. */
 function saleHint(typed: string | undefined, now: number, currency: string): string {
   const was = Number((typed ?? "").trim());
-  if (!(typed ?? "").trim()) return "Putting it on sale? Its old price shows crossed out, with what buyers save.";
-  if (!(was > 0)) return "Type the price it had before.";
-  if (!(now > 0)) return "Set its price first.";
-  if (was <= now) return `Higher than its price (${now} ${currency}), or buyers see no sale.`;
-  return `Buyers see ${percentOff(was, now)}% off.`;
+  if (!(typed ?? "").trim()) return t("Putting it on sale? Its old price shows crossed out, with what buyers save.");
+  if (!(was > 0)) return t("Type the price it had before.");
+  if (!(now > 0)) return t("Set its price first.");
+  if (was <= now) return t("Higher than its price ({price}), or buyers see no sale.", { price: `${now} ${currency}` });
+  return t("Buyers see {percent}% off.", { percent: percentOff(was, now) });
+}
+
+/** What a price in the shop's currency comes to in its coins, at the seller's rates. */
+function ratesHint(fiat: number, pricing: FiatPricing, coins: string[]): string {
+  const qort = `${coinPriceFromFiat(fiat, pricing.rates.QORT)} QORT`;
+  const rate = `${rateToText(pricing.rates.QORT)} ${pricing.currency}`;
+  if (coins.includes("ARRR") && !pricing.rates.ARRR) {
+    return t("= {price} (ARRR at your node's rate) at your rates (1 QORT = {rate}). They follow when you change a rate in Shop Settings → Prices.", { price: qort, rate });
+  }
+  const price = coins.includes("ARRR") && pricing.rates.ARRR ? `${qort} · ${coinPriceFromFiat(fiat, pricing.rates.ARRR)} ARRR` : qort;
+  return t("= {price} at your rates (1 QORT = {rate}). They follow when you change a rate in Shop Settings → Prices.", { price, rate });
 }
 
 export const ProductForm = ({
@@ -183,17 +195,17 @@ export const ProductForm = ({
   };
   const categoryHelp =
     oldCategory && values.category === oldCategory
-      ? `“${oldCategory}” isn't one of the categories every shop uses. Pick one, so buyers find this product with others like it.`
+      ? t("“{category}” isn't one of the categories every shop uses. Pick one, so buyers find this product with others like it.", { category: oldCategory })
       : autoFill && values.category && values.category === autoCategory
-        ? "Suggested from the title. Pick another if it doesn't fit."
-        : "Type what it is (e.g. glasses, ghee, hoodie) or pick one. The same categories in every shop.";
+        ? t("Suggested from the title. Pick another if it doesn't fit.")
+        : t("Type what it is (e.g. glasses, ghee, hoodie) or pick one. The same categories in every shop.");
   const setPrice = (coin: string, text: string) =>
     onChange((prev) => ({
       ...prev,
       // An asset that can't be split takes whole units only.
       prices: { ...prev.prices, [coin]: wholeOnly.includes(coin) ? text.replace(/\D/g, "") : sanitizeAmountInput(text) },
     }));
-  const title = values.title.trim() || "Product";
+  const title = values.title.trim() || t("Product");
   const fiat = typedFiat(values, pricing);
   // A price in the shop's currency gives the QORT and ARRR prices; only asset prices are typed then.
   const otherCoins = coins.filter((c) => c !== "QORT" && !(fiat !== null && c === "ARRR"));
@@ -238,12 +250,12 @@ export const ProductForm = ({
   return (
     // Wide windows: pictures on the left, what it is and its price on the right, the description under both (Simon, 2026-10-24: "wider … nicely and simply arranged").
     <Box sx={{ display: "grid", gap: { xs: 3, md: 2.5 }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 5fr) minmax(0, 7fr)" }, alignItems: "start" }}>
-      <Box component="section" aria-label="Images" sx={[panelSx, { gap: 1.5, gridRow: { md: "span 2" } }]}>
-        <SectionTitle>Images</SectionTitle>
+      <Box component="section" aria-label={t("Images")} sx={[panelSx, { gap: 1.5, gridRow: { md: "span 2" } }]}>
+        <SectionTitle>{t("Images")}</SectionTitle>
         {values.images.length > 0 && (
           <Box
             component="ul"
-            aria-label={`Pictures (${values.images.length} of ${MAX_PRODUCT_IMAGES})`}
+            aria-label={t("Pictures ({count} of {max})", { count: values.images.length, max: MAX_PRODUCT_IMAGES })}
             sx={{ listStyle: "none", m: 0, p: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(30%, 108px), 1fr))", gap: 1 }}
           >
             {values.images.map((img, index) => (
@@ -256,7 +268,7 @@ export const ProductForm = ({
                 <Box
                   component="img"
                   src={img}
-                  alt={`${title}, image ${index + 1}${index === 0 ? " (main)" : ""}`}
+                  alt={index === 0 ? t("{title}, image {number} (main)", { title, number: 1 }) : t("{title}, image {number}", { title, number: index + 1 })}
                   draggable={false}
                   sx={{
                     cursor: picturesLocked ? undefined : reorder.dragging === null ? "grab" : "grabbing",
@@ -274,10 +286,10 @@ export const ProductForm = ({
                 />
                 <Box sx={{ display: "flex", justifyContent: "center", gap: 0.5 }}>
                   {index > 0 && (
-                    <Tooltip title="Make main image">
+                    <Tooltip title={t("Make main image")}>
                       <span>
                         <IconButton
-                          aria-label={`Make image ${index + 1} the main image`}
+                          aria-label={t("Make image {number} the main image", { number: index + 1 })}
                           onClick={() => makeMain(index)}
                           disabled={picturesLocked}
                           sx={{ width: 44, height: 44 }}
@@ -287,9 +299,9 @@ export const ProductForm = ({
                       </span>
                     </Tooltip>
                   )}
-                  <Tooltip title="Remove image">
+                  <Tooltip title={t("Remove image")}>
                     <span>
-                      <IconButton aria-label={`Remove image ${index + 1}`} onClick={() => removeImage(index)} disabled={picturesLocked} sx={{ width: 44, height: 44 }}>
+                      <IconButton aria-label={t("Remove image {number}", { number: index + 1 })} onClick={() => removeImage(index)} disabled={picturesLocked} sx={{ width: 44, height: 44 }}>
                         <DeleteOutlineOutlinedIcon />
                       </IconButton>
                     </span>
@@ -307,31 +319,33 @@ export const ProductForm = ({
         )}
         {picturesLoad?.status === "loading" && (
           <Typography variant="body2" color="text.secondary" role="status">
-            Loading {picturesLoad.count === 1 ? "1 more picture" : `${picturesLoad.count} more pictures`}…
+            {tn(picturesLoad.count, "Loading {n} more picture…", "Loading {n} more pictures…")}
           </Typography>
         )}
         {picturesLoad?.status === "failed" && (
           <Box role="alert" sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
             <Typography variant="body2" sx={{ flex: "1 1 220px" }}>
-              {picturesLoad.count === 1 ? "1 more picture" : `${picturesLoad.count} more pictures`} of this product couldn't be read from
-              your node (or not as last published yet). Its pictures can change once they are in; anything else you change saves, and the
-              pictures stay as they are.
+              {tn(
+                picturesLoad.count,
+                "{n} more picture of this product couldn't be read from your node (or not as last published yet). Its pictures can change once they are in; anything else you change saves, and the pictures stay as they are.",
+                "{n} more pictures of this product couldn't be read from your node (or not as last published yet). Its pictures can change once they are in; anything else you change saves, and the pictures stay as they are."
+              )}
             </Typography>
             <Button variant="outlined" color="inherit" onClick={picturesLoad.onRetry} sx={{ minHeight: 44 }}>
-              Try again
+              {t("Try again")}
             </Button>
           </Box>
         )}
         {!picturesLocked && values.images.length < MAX_PRODUCT_IMAGES && (
           <ImageUploader
-            label={values.images.length === 0 ? "Add images" : "Add another image"}
+            label={values.images.length === 0 ? t("Add images") : t("Add another image")}
             max={MAX_PRODUCT_IMAGES - values.images.length}
             onPick={(img) => onChange((prev) => ({ ...prev, images: [...prev.images, img].slice(0, MAX_PRODUCT_IMAGES) }))}
             onError={onImageError}
           />
         )}
         {/* Videos and files, under the pictures as buyers see them (richtext/MediaFields.tsx); stored in the description. */}
-        <Suspense fallback={<Skeleton variant="rounded" height={44} aria-label="Loading" />}>
+        <Suspense fallback={<Skeleton variant="rounded" height={44} aria-label={t("Loading")} />}>
           <MediaFields
             embeds={media.embeds}
             onChange={(embeds) => onChange((prev) => ({ ...prev, description: joinDescription(embeds, splitDescription(prev.description).text) }))}
@@ -341,15 +355,14 @@ export const ProductForm = ({
           />
         </Suspense>
         <Typography variant="body2" color="text.secondary">
-          Drag a picture to move it (on a phone, press and hold it first). The first is the cover in lists: star another to make it the
-          cover. Q-Shop, the original app, shows the first 3.
+          {t("Drag a picture to move it (on a phone, press and hold it first). The first is the cover in lists: star another to make it the cover. Q-Shop, the original app, shows the first 3.")}
         </Typography>
       </Box>
 
-      <Box component="section" aria-label="Details" sx={panelSx}>
-        <SectionTitle>Details</SectionTitle>
+      <Box component="section" aria-label={t("Details")} sx={panelSx}>
+        <SectionTitle>{t("Details")}</SectionTitle>
         <TextField
-          label="Title"
+          label={t("Title")}
           value={values.title}
           onChange={(e) => setTitle(e.target.value)}
           required
@@ -359,7 +372,7 @@ export const ProductForm = ({
         />
         <Box>
           <Typography id="product-type-label" variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
-            Type
+            {tc("noun", "Type")}
           </Typography>
           <ToggleButtonGroup
             exclusive
@@ -370,12 +383,12 @@ export const ProductForm = ({
           >
             {PRODUCT_TYPES.map((type) => (
               <ToggleButton key={type} value={type}>
-                {TYPE_LABEL[type]}
+                {tr(TYPE_LABEL[type])}
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-            {values.type === "physical" ? "Buyers give a delivery address at checkout." : "No delivery address is asked for."}
+            {values.type === "physical" ? t("Buyers give a delivery address at checkout.") : t("No delivery address is asked for.")}
           </Typography>
         </Box>
         <CategoryField
@@ -394,7 +407,7 @@ export const ProductForm = ({
               startIcon={<CategoryIcon category={suggested} size={24} />}
               sx={{ minHeight: 44, textTransform: "none" }}
             >
-              {`Use ${suggested} (suggested from the title)`}
+              {t("Use {category} (suggested from the title)", { category: tr(suggested) })}
             </Button>
           </Box>
         )}
@@ -402,7 +415,7 @@ export const ProductForm = ({
         {editing && values.sale === "auction" && (
           <Box>
             <Typography id="product-listing-label" variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
-              In the shop
+              {t("In the shop")}
             </Typography>
             {/* An auction is stored out of stock for the original app; it can still be retired (once it has sold, say). */}
             <ToggleButtonGroup
@@ -412,15 +425,15 @@ export const ProductForm = ({
               aria-labelledby="product-listing-label"
               sx={{ flexWrap: "wrap", "& .MuiToggleButton-root": { minHeight: 44, px: 2, textTransform: "none" } }}
             >
-              <ToggleButton value="OUT_OF_STOCK">Listed</ToggleButton>
-              <ToggleButton value="RETIRED">Retired</ToggleButton>
+              <ToggleButton value="OUT_OF_STOCK">{t("Listed")}</ToggleButton>
+              <ToggleButton value="RETIRED">{t("Retired")}</ToggleButton>
             </ToggleButtonGroup>
           </Box>
         )}
         {editing && values.sale !== "auction" && !variantGroup && (
           <Box>
             <Typography id="product-status-label" variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
-              Status
+              {t("Status")}
             </Typography>
             <ToggleButtonGroup
               exclusive
@@ -431,7 +444,7 @@ export const ProductForm = ({
             >
               {PRODUCT_STATUSES.map((status) => (
                 <ToggleButton key={status} value={status}>
-                  {STATUS_LABEL[status]}
+                  {tr(STATUS_LABEL[status])}
                 </ToggleButton>
               ))}
             </ToggleButtonGroup>
@@ -449,13 +462,13 @@ export const ProductForm = ({
         )}
       </Box>
 
-      <Box component="section" aria-label="Price" sx={panelSx}>
-        <SectionTitle>Price</SectionTitle>
+      <Box component="section" aria-label={t("Price")} sx={panelSx}>
+        <SectionTitle>{t("Price")}</SectionTitle>
         {/* A group sells at a price (auctions are one of a kind). */}
         {!variantGroup && (
           <Box>
             <Typography id="product-sale-label" variant="body2" color="text.secondary" sx={{ mb: 0.75 }}>
-              How it sells
+              {t("How it sells")}
             </Typography>
             <ToggleButtonGroup
               exclusive
@@ -476,8 +489,8 @@ export const ProductForm = ({
               aria-labelledby="product-sale-label"
               sx={{ "& .MuiToggleButton-root": { minHeight: 44, px: 2.5, textTransform: "none" } }}
             >
-              <ToggleButton value="fixed">Fixed price</ToggleButton>
-              <ToggleButton value="auction">Auction</ToggleButton>
+              <ToggleButton value="fixed">{t("Fixed price")}</ToggleButton>
+              <ToggleButton value="auction">{t("Auction")}</ToggleButton>
             </ToggleButtonGroup>
           </Box>
         )}
@@ -492,22 +505,16 @@ export const ProductForm = ({
         )}
         {values.sale !== "auction" && pricing && (
           <TextField
-            label={`Price in ${pricing.currency}`}
+            label={t("Price in {coin}", { coin: pricing.currency })}
             value={values.fiat ?? ""}
             onChange={(e) => onChange((prev) => ({ ...prev, fiat: sanitizeFiatInput(e.target.value, priceDecimals(pricing.currency)) }))}
             fullWidth
             helperText={
               fiat !== null
-                ? `= ${coinPriceFromFiat(fiat, pricing.rates.QORT)} QORT${
-                    !coins.includes("ARRR")
-                      ? ""
-                      : pricing.rates.ARRR
-                        ? ` · ${coinPriceFromFiat(fiat, pricing.rates.ARRR)} ARRR`
-                        : " (ARRR at your node's rate)"
-                  } at your rates (1 QORT = ${rateToText(pricing.rates.QORT)} ${pricing.currency}). They follow when you change a rate in Shop Settings → Prices.`
+                ? ratesHint(fiat, pricing, coins)
                 : stale
-                  ? `Its QORT price was changed elsewhere since it was ${formatFiat(stale, pricing.currency)}. Type a price in ${pricing.currency} to follow your rates again.`
-                  : `Its QORT and ARRR prices then follow from your rates. Leave it empty to set them yourself.`
+                  ? t("Its QORT price was changed elsewhere since it was {price}. Type a price in {currency} to follow your rates again.", { price: formatFiat(stale, pricing.currency), currency: pricing.currency })
+                  : t("Its QORT and ARRR prices then follow from your rates. Leave it empty to set them yourself.")
             }
             slotProps={{
               htmlInput: { inputMode: "decimal", autoComplete: "off" },
@@ -517,7 +524,7 @@ export const ProductForm = ({
         )}
         {values.sale !== "auction" && fiat === null && (
         <TextField
-          label="Price in QORT"
+          label={t("Price in {coin}", { coin: "QORT" })}
           value={values.prices.QORT ?? ""}
           onChange={(e) => setPrice("QORT", e.target.value)}
           // In variants, each item can have its own price instead.
@@ -539,7 +546,7 @@ export const ProductForm = ({
         {values.sale !== "auction" && (
           // Shown crossed out to buyers, with what they save (sale/compareAt.ts).
           <TextField
-            label="Price before the sale (optional)"
+            label={t("Price before the sale (optional)")}
             value={values.compareAt ?? ""}
             onChange={(e) =>
               onChange((prev) => ({
@@ -558,8 +565,9 @@ export const ProductForm = ({
         {values.sale !== "auction" && otherCoins.length > 0 && (
           <>
             <Typography variant="body2" color="text.secondary">
-              Your shop also takes {otherCoins.map((c) => coinLabel(c, shop)).join(", ")}. Set your own price in a coin, or
-              leave it empty to convert the QORT price at your node&apos;s rate when the buyer pays.
+              {t("Your shop also takes {coins}. Set your own price in a coin, or leave it empty to convert the QORT price at your node's rate when the buyer pays.", {
+                coins: otherCoins.map((c) => coinLabel(c, shop)).join(", "),
+              })}
             </Typography>
             {otherCoins.map((coin) => {
               const isAsset = assetIdOf(coin) !== null;
@@ -567,14 +575,14 @@ export const ProductForm = ({
               return (
                 <TextField
                   key={coin}
-                  label={`Price in ${coinName(coin, shop)}`}
+                  label={t("Price in {coin}", { coin: coinName(coin, shop) })}
                   value={values.prices[coin] ?? ""}
                   onChange={(e) => setPrice(coin, e.target.value)}
                   fullWidth
                   helperText={
                     isAsset
-                      ? `Buyers can pay in ${label} only when you set a price here.${wholeOnly.includes(coin) ? ` ${label} can't be split: whole units only.` : ""}`
-                      : "Optional. Empty: converted from the QORT price."
+                      ? [t("Buyers can pay in {coin} only when you set a price here.", { coin: label }), wholeOnly.includes(coin) ? t("{coin} can't be split: whole units only.", { coin: label }) : ""].filter(Boolean).join(" ")
+                      : t("Optional. Empty: converted from the QORT price.")
                   }
                   slotProps={{
                     htmlInput: { inputMode: wholeOnly.includes(coin) ? "numeric" : "decimal", autoComplete: "off" },
@@ -596,7 +604,7 @@ export const ProductForm = ({
         {values.sale !== "auction" && values.variants && itemsCount > 0 && (
           <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
             <Typography variant="body2" color="text.secondary" sx={{ flex: "1 1 220px" }}>
-              Each item has its own price, under Variants. The price here is for new items and any left empty.
+              {t("Each item has its own price, under Variants. The price here is for new items and any left empty.")}
             </Typography>
             <Button
               variant="outlined"
@@ -604,7 +612,7 @@ export const ProductForm = ({
               disabled={!canPriceEveryItem}
               sx={{ minHeight: 44 }}
             >
-              Use for every item
+              {t("Use for every item")}
             </Button>
           </Box>
         )}
@@ -612,28 +620,28 @@ export const ProductForm = ({
       <Box component="section" aria-labelledby={descriptionLabel} sx={[panelSx, { gridColumn: "1 / -1" }]}>
         <Box>
           <Typography id={descriptionLabel} component="h3" sx={{ fontWeight: 700, fontSize: 13, letterSpacing: 0.6, textTransform: "uppercase", color: "text.secondary", mb: 1 }}>
-            Description
+            {t("Description")}
           </Typography>
-          <Suspense fallback={<Skeleton variant="rounded" height={208} aria-label="Loading the editor" />}>
+          <Suspense fallback={<Skeleton variant="rounded" height={208} aria-label={t("Loading the editor")} />}>
             <DescriptionEditor
               value={media.text}
               onChange={(html) => onChange((prev) => ({ ...prev, description: joinDescription(splitDescription(prev.description).embeds, html) }))}
               labelId={descriptionLabel}
-              placeholder="What it is, what's included, sizes, care…"
+              placeholder={t("What it is, what's included, sizes, care…")}
             />
           </Suspense>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.75 }}>
-            Format it with the toolbar, or paste formatted text. qortal:// addresses become links by themselves (the link button takes one too). Videos and PDFs go under the pictures.
+            {t("Format it with the toolbar, or paste formatted text. qortal:// addresses become links by themselves (the link button takes one too). Videos and PDFs go under the pictures.")}
           </Typography>
         </Box>
       </Box>
       {/* A product at a price can come in variants, a saved one too (it becomes the first item); a group is edited with all its items. */}
       {values.sale !== "auction" && (
-        <Box component="section" aria-label="Variants" sx={[panelSx, { gridColumn: "1 / -1" }]}>
-          <SectionTitle>Variants</SectionTitle>
+        <Box component="section" aria-label={t("Variants")} sx={[panelSx, { gridColumn: "1 / -1" }]}>
+          <SectionTitle>{t("Variants")}</SectionTitle>
           {saved && !variantGroup && values.variants && (
             <Typography variant="body2" color="text.secondary">
-              This product becomes the first item, so its link, reviews and favourites stay with it; the other items are new products.
+              {t("This product becomes the first item, so its link, reviews and favourites stay with it; the other items are new products.")}
             </Typography>
           )}
           <VariantsEditor

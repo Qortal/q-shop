@@ -7,10 +7,12 @@
 import { Suspense, useState } from "react";
 import { Box, Chip, MenuItem, TextField, Typography } from "@mui/material";
 import { selectMenuProps } from "../components/common/menuStyle";
-import { countryCode, countryName } from "../constants/shipping";
+import { countryCode } from "../constants/shipping";
 import { parseShips } from "../discovery/sortFilter";
 import type { BuyerPlace } from "./buyerPlace";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
+import { t } from "../i18n/i18n";
+import { shownCountry } from "../i18n/format";
 
 const PlacePickerDialog = lazyWithRetry(() => import("./PlacePickerDialog").then((m) => ({ default: m.PlacePickerDialog })));
 
@@ -46,19 +48,19 @@ export function ShipsToSelect({ value, place, onChange, sx }: Props & { sx?: obj
       <TextField
         select
         size="small"
-        label="Ships to"
+        label={t("Ships to")}
         value={value || ANY}
         onChange={(event) => (event.target.value === PICK ? setPicking(true) : onChange(parseShips(event.target.value === ANY ? "" : event.target.value)))}
         slotProps={{ select: { MenuProps: selectMenuProps } }}
         sx={{ minWidth: 190, maxWidth: 260, ...sx }}
       >
-        <MenuItem value={ANY}>Anywhere</MenuItem>
+        <MenuItem value={ANY}>{t("Anywhere")}</MenuItem>
         {choices(value, place).map((code) => (
           <MenuItem key={code} value={code}>
-            {countryName(code)}
+            {shownCountry(code)}
           </MenuItem>
         ))}
-        <MenuItem value={PICK}>Choose a country…</MenuItem>
+        <MenuItem value={PICK}>{t("Choose a country…")}</MenuItem>
       </TextField>
       <Picker place={place} open={picking} onClose={() => setPicking(false)} onChange={onChange} />
     </>
@@ -70,13 +72,13 @@ export function ShipsToChips({ value, place, onChange, chipSx, headingId }: Prop
   return (
     <Box role="group" aria-labelledby={headingId}>
       <Typography id={headingId} sx={{ fontWeight: 700, mb: 1 }}>
-        Ships to
+        {t("Ships to")}
       </Typography>
       <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         {["", ...choices(value, place)].map((code) => (
           <Chip
             key={code || ANY}
-            label={code ? countryName(code) : "Anywhere"}
+            label={code ? shownCountry(code) : t("Anywhere")}
             clickable
             onClick={() => onChange(code)}
             color={value === code ? "primary" : "default"}
@@ -85,7 +87,7 @@ export function ShipsToChips({ value, place, onChange, chipSx, headingId }: Prop
             sx={chipSx}
           />
         ))}
-        <Chip label="Choose a country…" clickable variant="outlined" onClick={() => setPicking(true)} aria-haspopup="dialog" sx={chipSx} />
+        <Chip label={t("Choose a country…")} clickable variant="outlined" onClick={() => setPicking(true)} aria-haspopup="dialog" sx={chipSx} />
       </Box>
       <Picker place={place} open={picking} onClose={() => setPicking(false)} onChange={onChange} />
     </Box>

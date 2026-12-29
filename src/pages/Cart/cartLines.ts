@@ -12,6 +12,7 @@ import { priceCheckout, type CheckoutShop } from "../../money/checkout";
 import { unitPrice } from "../../money/pricing";
 import { shopAssets, type ShopAsset } from "../../money/coins";
 import type { LoadPhase } from "./useRetryingLoads";
+import { t, tn } from "../../i18n/i18n";
 
 export type LineState =
   /** Loaded and for sale: goes to checkout. */
@@ -201,7 +202,7 @@ export function priceLines(
   const missing = lines
     // Checkout stops on a missing or zero price (money/order.ts buildOrderDetails); name those lines.
     .filter((line) => !unitPrice(line.product, coin, rate))
-    .map((line) => String(line.product?.title ?? "An item"));
+    .map((line) => String(line.product?.title ?? t("An item")));
   if (missing.length > 0) return { ok: false, reason: rateLoading ? "rate" : rateError ? "no-rate" : "price", missing };
   try {
     const { amount, details } = priceCheckout(lines, coin, rate);
@@ -223,15 +224,31 @@ export function checkoutBlock(
 ): string | undefined {
   if (gateReason) return gateReason;
   if (!view.shop) {
-    if (view.shopPhase === "gone") return "This shop was deleted.";
-    if (view.shopPhase === "failed") return "This shop couldn't be loaded.";
-    return "Waiting for the shop to load…";
+    if (view.shopPhase === "gone") return t("This shop was deleted.");
+    if (view.shopPhase === "failed") return t("This shop couldn't be loaded.");
+    return t("Waiting for the shop to load…");
   }
-  if (view.lines.some(isLoadingLine)) return "Loading your items…";
-  if (checkoutLinesOf(view.lines).length === 0) return "Nothing here can be bought right now.";
+  if (view.lines.some(isLoadingLine)) return t("Loading your items…");
+  if (checkoutLinesOf(view.lines).length === 0) return t("Nothing here can be bought right now.");
   const over = view.lines.find(isOverStock);
-  if (over) return `Only ${over.stockLeft} of ${over.product?.title?.trim() || "an item"} ${over.stockLeft === 1 ? "is" : "are"} left: lower its quantity.`;
+  if (over) {
+    return tn(over.stockLeft ?? 0, "Only {n} of {item} is left: lower its quantity.", "Only {n} of {item} are left: lower its quantity.", {
+      item: over.product?.title?.trim() || t("an item"),
+    });
+  }
   return undefined;
+}
+
+/** Which items have no price in the coin: "Mug, Poster have no price in ARRR." */
+export function noPriceText(missing: string[], coin: string): string {
+  if (missing.length === 0) return t("An item has no price in {coin}.", { coin });
+  const items = missing.join(", ");
+  return missing.length === 1 ? t("{item} has no price in {coin}.", { item: items, coin }) : t("{items} have no price in {coin}.", { items, coin });
+}
+
+/** A sentence to go inside another one: without its full stop. */
+export function withoutFullStop(sentence: string): string {
+  return sentence.replace(/[.。]\s*$/, "");
 }
 
 /** `ab12cd…9f3c2a`: enough of an address to recognise it. */

@@ -15,6 +15,7 @@ import { Box, IconButton, Typography } from "@mui/material";
 import ZoomInOutlinedIcon from "@mui/icons-material/ZoomInOutlined";
 import ZoomOutOutlinedIcon from "@mui/icons-material/ZoomOutOutlined";
 import FitScreenOutlinedIcon from "@mui/icons-material/FitScreenOutlined";
+import { t } from "../../../i18n/i18n";
 
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 5;
@@ -198,7 +199,7 @@ export function ZoomableImage({
       />
       <Box
         role="group"
-        aria-label="Zoom"
+        aria-label={t("Zoom")}
         sx={{
           position: "absolute",
           right: 8,
@@ -213,17 +214,17 @@ export function ZoomableImage({
           borderColor: "divider",
         }}
       >
-        <IconButton title="Zoom out (−)" aria-label="Zoom out" onClick={() => zoomTo(view.scale / STEP)} disabled={!zoomed} sx={{ width: 44, height: 44 }}>
+        <IconButton title={t("Zoom out (−)")} aria-label={t("Zoom out")} onClick={() => zoomTo(view.scale / STEP)} disabled={!zoomed} sx={{ width: 44, height: 44 }}>
               <ZoomOutOutlinedIcon />
             </IconButton>
         <Typography variant="body2" aria-live="polite" sx={{ minWidth: 44, textAlign: "center", fontVariantNumeric: "tabular-nums" }}>
-          {percent} %
+          {t("{percent} %", { percent })}
         </Typography>
-        <IconButton title="Zoom in (+)" aria-label="Zoom in" onClick={() => zoomTo(view.scale * STEP)} disabled={view.scale >= MAX_ZOOM} sx={{ width: 44, height: 44 }}>
+        <IconButton title={t("Zoom in (+)")} aria-label={t("Zoom in")} onClick={() => zoomTo(view.scale * STEP)} disabled={view.scale >= MAX_ZOOM} sx={{ width: 44, height: 44 }}>
               <ZoomInOutlinedIcon />
             </IconButton>
         {zoomed && (
-          <IconButton title="Fit (0)" aria-label="Fit the picture" onClick={() => setView(FIT)} sx={{ width: 44, height: 44 }}>
+          <IconButton title={t("Fit (0)")} aria-label={t("Fit the picture")} onClick={() => setView(FIT)} sx={{ width: 44, height: 44 }}>
               <FitScreenOutlinedIcon />
             </IconButton>
         )}

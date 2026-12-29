@@ -3,7 +3,7 @@
  * received (pages/Store/orderCount.ts), where it is and ships to, the coins it takes, and what you can do (message the seller, share, see
  * the details; the owner also edits the shop or opens Manage Shop).
  */
-import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, Box, Button, Rating, Skeleton, Typography } from "@mui/material";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
@@ -39,6 +39,9 @@ import { sanitizeDescription } from "../../richtext/sanitize";
 import { RichText, useRichTextLinks } from "../../richtext/RichText";
 import { ShopLinks } from "../../shop/ShopLinks";
 import { shopLinksOf } from "../../shop/links";
+import { t, tc, tn } from "../../i18n/i18n";
+import { T } from "../../i18n/T";
+import { shownShipsTo } from "../../i18n/shipping";
 
 
 const panelSx = {
@@ -48,6 +51,13 @@ const panelSx = {
   bgcolor: "background.paper",
   p: { xs: 2, sm: 2.5 },
 } as const;
+
+/** The words around the owner's name. */
+const softWord = (words: ReactNode) => (
+  <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
+    {words}
+  </Box>
+);
 
 export function ShopHeaderSkeleton() {
   return (
@@ -71,13 +81,17 @@ export function RatingSummaryButton({ reviews, onOpen }: { reviews: ShopReviews;
   const average = summary.average;
   const label =
     average === null
-      ? "No reviews yet"
-      : `${average.toFixed(1)} (${summary.count} review${summary.count === 1 ? "" : "s"})`;
+      ? t("No reviews yet")
+      : tn(summary.count, "{rating} ({n} review)", "{rating} ({n} reviews)", { rating: average.toFixed(1) });
   return (
     <Button
       onClick={onOpen}
       color="inherit"
-      aria-label={average === null ? "No reviews yet: open reviews" : `Rated ${average.toFixed(1)} out of 5 from ${summary.count} review${summary.count === 1 ? "" : "s"}. Open reviews`}
+      aria-label={
+        average === null
+          ? t("No reviews yet: open reviews")
+          : tn(summary.count, "Rated {rating} out of 5 from {n} review. Open reviews", "Rated {rating} out of 5 from {n} reviews. Open reviews", { rating: average.toFixed(1) })
+      }
       // Beside a wide logo on a phone, "4.5 (1 review)" goes under the stars whole, not "4.5 (1" / "review)".
       sx={{ minHeight: 44, px: 1, ml: -1, columnGap: 1, rowGap: 0, flexWrap: "wrap", fontWeight: 600, textTransform: "none", justifyContent: "flex-start", textAlign: "left" }}
     >
@@ -154,7 +168,7 @@ export function ShopDescription({ text }: { text: string }) {
       )}
       {(long || open) && (
         <Button size="small" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={id} sx={{ mt: 0.5, ml: -1, minHeight: 44 }}>
-          {open ? "Show less" : "Show more"}
+          {open ? t("Show less") : t("Show more")}
         </Button>
       )}
     </>
@@ -190,23 +204,23 @@ export function ShopHeader({
 }) {
   const coins = shopCoins(shop);
   const orders = orderCount ? orderCountLabel(orderCount) : null;
-  const title = shop.title || "Shop";
+  const title = shop.title || tc("noun", "Shop");
   const pictures = useLoadedPictures();
   const { isHidden } = useHiddenShops();
   const hidden = !isOwner && isHidden(owner, shortStoreIdOf(storeId));
   return (
-    <Box component="section" aria-label="About this shop" sx={panelSx}>
+    <Box component="section" aria-label={t("About this shop")} sx={panelSx}>
       {hidden && (
         <Alert
           severity="info"
           sx={{ mb: 2 }}
           action={
             <Button color="inherit" onClick={() => showShop(owner, shortStoreIdOf(storeId))} sx={{ minHeight: 44 }}>
-              Show it again
+              {t("Show it again")}
             </Button>
           }
         >
-          You hid this shop: it isn&apos;t listed in Shops or Products on this device.
+          {t("You hid this shop: it isn't listed in Shops or Products on this device.")}
         </Alert>
       )}
       {/*
@@ -229,7 +243,7 @@ export function ShopHeader({
               <Box
                 component="img"
                 src={shop.logo}
-                alt={`${title} logo`}
+                alt={t("{shop} logo", { shop: title })}
                 onLoad={pictures.onLoad(shop.logo)}
                 // The whole logo, never cropped to a square: as wide as it is (a wide logo up to the max), square while it
                 // loads. Its backdrop goes once it is in, so a transparent background shows the panel.
@@ -265,16 +279,7 @@ export function ShopHeader({
               <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0 }}>
                 <NameAvatar name={owner} size={24} eager />
                 <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>
-                  <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                    by{" "}
-                  </Box>
-                  {owner}
-                  {isOwner ? (
-                    <Box component="span" sx={{ color: "text.secondary", fontWeight: 400 }}>
-                      {" "}
-                      (you)
-                    </Box>
-                  ) : null}
+                  <T text={isOwner ? "<soft>by</soft> {name} <soft>(you)</soft>" : "<soft>by</soft> {name}"} tags={{ soft: softWord }} vars={{ name: owner }} />
                 </Typography>
               </Box>
               <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 1.5 }}>
@@ -298,14 +303,14 @@ export function ShopHeader({
             {languagesOf(shop).length > 0 && (
               <Typography variant="body2" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
                 <TranslateOutlinedIcon fontSize="small" aria-hidden />
-                <span>Answers in {languagesText(languagesOf(shop))}</span>
+                <span>{t("Answers in {languages}", { languages: languagesText(languagesOf(shop)) })}</span>
               </Typography>
             )}
             <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
               <Typography variant="body2" color="text.secondary" component="span">
-                Accepts
+                {t("Accepts")}
               </Typography>
-              <Box component="ul" aria-label="Accepted coins" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexWrap: "wrap", gap: 1 }}>
+              <Box component="ul" aria-label={t("Accepted coins")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexWrap: "wrap", gap: 1 }}>
                 {coins.map((coin) => (
                   <Box
                     component="li"
@@ -336,7 +341,7 @@ export function ShopHeader({
               <Typography variant="body2" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
                 <LocalShippingOutlinedIcon fontSize="small" aria-hidden />
                 <span>
-                  Ships to {shop.shipsTo} <ShippingCountriesButton shop={shop} />
+                  {t("Ships to {places}", { places: shownShipsTo(shop) })} <ShippingCountriesButton shop={shop} />
                 </span>
               </Typography>
             ) : null}
@@ -358,7 +363,7 @@ export function ShopHeader({
           <>
             {/* Named and drawn as the header's Manage Shop, where it leads (Simon, 2026-10-23). */}
             <Button variant="contained" startIcon={<SellOutlinedIcon />} onClick={onSellerPage} sx={{ minHeight: 44 }}>
-              Manage Shop
+              {t("Manage Shop")}
             </Button>
             <Button
               variant="outlined"
@@ -368,7 +373,7 @@ export function ShopHeader({
               disabled={!canEdit}
               sx={{ minHeight: 44 }}
             >
-              Edit shop
+              {t("Edit shop")}
             </Button>
           </>
         ) : (
@@ -381,13 +386,13 @@ export function ShopHeader({
             startIcon={<EmailOutlinedIcon />}
             sx={{ minHeight: 44 }}
           >
-            Message seller
+            {t("Message seller")}
           </Button>
         )}
         {!isOwner && <FavoriteButton fav={favoriteShop(owner, storeId)} label={title} variant="button" />}
-        <CopyLinkButton link={storeLink(owner, storeId)} label="Share" />
+        <CopyLinkButton link={storeLink(owner, storeId)} label={t("Share")} />
         <Button variant="outlined" color="inherit" startIcon={<InfoOutlinedIcon />} onClick={onOpenDetails} sx={{ minHeight: 44 }}>
-          Details
+          {t("Details")}
         </Button>
       </Box>
     </Box>

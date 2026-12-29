@@ -5,6 +5,7 @@ import './hub-theme/fonts.css'
 import './index.css'
 import { RouterProvider, createBrowserRouter } from 'react-router-dom'
 import { routerBaseForPage } from './utils/routerBase'
+import { startLanguage, watchHostLanguage } from './i18n/language'
 interface CustomWindow extends Window {
   _qdnBase: any // Replace 'any' with the appropriate type if you know it
 }
@@ -31,6 +32,9 @@ const router = createBrowserRouter(
   ],
   { basename: baseUrl, future: { v7_relativeSplatPath: true } }
 )
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-  <RouterProvider router={router} future={{ v7_startTransition: true }} />
+watchHostLanguage()
+void startLanguage().then(() =>
+  ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+    <RouterProvider router={router} future={{ v7_startTransition: true }} />
+  )
 )

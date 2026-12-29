@@ -6,6 +6,7 @@
 import { Box, Skeleton } from "@mui/material";
 import { styled } from "@mui/material/styles";
 import { LANDSCAPE_PHONE_MEDIA } from "../hooks/usePhoneLayout";
+import { t } from "../i18n/i18n";
 
 /** The logo panel's height; shorter on a phone held sideways (the frame is ~266 px tall in Hub). */
 export const CARD_ART_HEIGHT = { phone: 148, wide: 164, landscape: 104 } as const;
@@ -22,7 +23,7 @@ export const ShopGridList = styled("ul")(({ theme }) => ({
   [theme.breakpoints.up("lg")]: { gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 20 },
 }));
 
-export function ShopGridSkeleton({ count, label = "Loading shops" }: { count: number; label?: string }) {
+export function ShopGridSkeleton({ count, label = t("Loading shops") }: { count: number; label?: string }) {
   return (
     <ShopGridList aria-busy="true" aria-label={label}>
       {Array.from({ length: count }, (_, i) => (

@@ -3,6 +3,7 @@ import { Box, IconButton, InputBase } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import { MAX_QUANTITY } from "../../state/features/cartSlice";
+import { t } from "../../i18n/i18n";
 
 /**
  * − [n] +, with a field for typing a number (numeric keyboard on phones).
@@ -33,7 +34,7 @@ export function QuantityStepper({
   return (
     <Box
       role="group"
-      aria-label={`Quantity of ${itemName}`}
+      aria-label={t("Quantity of {item}", { item: itemName })}
       sx={{
         display: "inline-flex",
         alignItems: "center",
@@ -44,7 +45,7 @@ export function QuantityStepper({
       }}
     >
       <IconButton
-        aria-label={`Fewer ${itemName}`}
+        aria-label={t("Fewer {item}", { item: itemName })}
         onClick={() => onChange(quantity - 1)}
         disabled={disabled || quantity <= 1}
         sx={{ width: 44, height: 44 }}
@@ -65,12 +66,12 @@ export function QuantityStepper({
         inputProps={{
           inputMode: "numeric",
           pattern: "[0-9]*",
-          "aria-label": `Quantity of ${itemName}`,
+          "aria-label": t("Quantity of {item}", { item: itemName }),
           style: { textAlign: "center", width: 32, padding: 0, fontWeight: 600 },
         }}
       />
       <IconButton
-        aria-label={`More ${itemName}`}
+        aria-label={t("More {item}", { item: itemName })}
         onClick={() => onChange(quantity + 1)}
         disabled={disabled || quantity >= MAX_QUANTITY}
         sx={{ width: 44, height: 44 }}

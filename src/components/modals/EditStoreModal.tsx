@@ -15,6 +15,7 @@ import { ShopForm } from "../../seller/ShopForm";
 import { FormError } from "../../seller/FormError";
 import { RecreateShopDataDialog } from "../../seller/RecreateShopDataDialog";
 import { shopFormValues, toStoreFields, validateShopForm, type ShopFormValues } from "../../seller/shopFields";
+import { t } from "../../i18n/i18n";
 
 interface EditShopDialogProps {
   open: boolean;
@@ -42,15 +43,15 @@ const EditStoreModal = ({ open, onClose, storeId }: EditShopDialogProps) => {
 
   if (loading) {
     return (
-      <ResponsiveDialog open={open} onClose={onClose} title="Edit shop" maxWidth="xs">
+      <ResponsiveDialog open={open} onClose={onClose} title={t("Edit shop")} maxWidth="xs">
         {failed ? (
           <Typography role="status" sx={{ py: 2 }}>
-            Couldn&apos;t load this shop from your node. Close this and try again in a moment.
+            {t("Couldn't load this shop from your node. Close this and try again in a moment.")}
           </Typography>
         ) : (
           <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1.5, py: 2 }}>
             <CircularProgress size={22} />
-            <Typography>Loading your shop…</Typography>
+            <Typography>{t("Loading your shop…")}</Typography>
           </Box>
         )}
       </ResponsiveDialog>
@@ -83,7 +84,7 @@ function EditShopForm({
     try {
       if (await editShop(toStoreFields(values))) onClose();
     } catch (e) {
-      setError(e instanceof ShopFormError ? e.message : "Failed to update the shop");
+      setError(e instanceof ShopFormError ? e.message : t("Failed to update the shop"));
     } finally {
       setSaving(false);
     }
@@ -94,14 +95,14 @@ function EditShopForm({
       <ResponsiveDialog
         open={open}
         onClose={saving ? () => {} : onClose}
-        title="Edit shop"
+        title={t("Edit shop")}
         maxWidth="sm"
         dismissible={false}
         busy={saving}
         actions={
           <>
             <Button color="inherit" onClick={onClose} disabled={saving}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button
               variant="contained"
@@ -109,14 +110,14 @@ function EditShopForm({
               disabled={saving}
               startIcon={saving ? <CircularProgress size={18} color="inherit" /> : undefined}
             >
-              {saving ? "Saving…" : "Save changes"}
+              {saving ? t("Saving…") : t("Save changes")}
             </Button>
           </>
         }
       >
         <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
           <ShopForm values={values} onChange={setValues} onImageError={setError} />
-          <Box component="section" aria-label="Advanced" sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+          <Box component="section" aria-label={t("Advanced")} sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
             <Button
               color="inherit"
               onClick={() => setAdvanced((v) => !v)}
@@ -133,16 +134,15 @@ function EditShopForm({
                 color: "text.secondary",
               }}
             >
-              Advanced
+              {t("Advanced")}
             </Button>
             <Collapse in={advanced} unmountOnExit>
               <Box sx={{ display: "flex", flexDirection: "column", gap: 1, alignItems: "flex-start" }}>
                 <Typography variant="body2" color="text.secondary">
-                  If your products don&apos;t load or show wrongly, you can start your product list again. Every product
-                  disappears from your shop.
+                  {t("If your products don't load or show wrongly, you can start your product list again. Every product disappears from your shop.")}
                 </Typography>
                 <Button variant="outlined" color="error" onClick={() => setRecreateOpen(true)} sx={{ minHeight: 44 }}>
-                  Recreate shop data
+                  {t("Recreate shop data")}
                 </Button>
               </Box>
             </Collapse>

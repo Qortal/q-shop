@@ -30,20 +30,24 @@ import { coinRate, needsRate, rateKey } from "../../money/coinRate";
 import { formatPrice, unitPrice } from "../../money/pricing";
 import { paymentRequest, startCheckout, type CheckoutBuyer, type CheckoutStep } from "../../money/checkout";
 import { isDigitalOnly, missingDeliveryFields, type CartLine, type DeliveryInput, type OrderDetails } from "../../money/order";
-import { errorMessage } from "../../qdn/hubErrors";
+import { asSentence, errorMessage } from "../../qdn/hubErrors";
 import { placeNotShipped } from "../../constants/shipping";
 import { LazyDeliveryForm } from "./LazyDeliveryForm";
-import { emptyDelivery, focusFirstMissing, saveDelivery, savedDelivery } from "./delivery";
+import { emptyDelivery, focusFirstMissing, saveDelivery, savedDelivery, shownDeliveryTitle } from "./delivery";
 import { RememberAddress } from "./RememberAddress";
 import { itemCount, priceLines, type CartShop } from "./cartLines";
 import { deliveryCharge, deliveryChoices, loadShopDelivery, withOptionNote, type DeliveryChoice, type DeliveryCharge } from "../../delivery/checkoutDelivery";
 import { DeliveryOptionsPicker } from "./DeliveryOptionsPicker";
 import type { ShopPricing } from "./useCartPricing";
 import { DiscountCodeField } from "./DiscountCodeField";
-import { CODE_PATTERN, codeHash, discountTitle, nameHash, normalizeCode, type Discount } from "../../discounts/model";
+import { CODE_PATTERN, codeHash, nameHash, normalizeCode, shownDiscountTitle, type Discount } from "../../discounts/model";
 import { discountForCode, discountForName, discountLine, discountProblem } from "../../discounts/apply";
 import { loadShopDiscounts, type ShopDiscounts } from "../../discounts/discountsDoc";
 import { assetInfo } from "../../qdn/assets";
+import { countryLabel } from "../../delivery/buyerPlace";
+import { shownPlaceNotShipped } from "../../i18n/shipping";
+import { msg, t, tc, tn, tr } from "../../i18n/i18n";
+import { T } from "../../i18n/T";
 
 type Step = "review" | "delivery" | "confirm" | "running" | "result";
 
@@ -96,6 +100,8 @@ type RunState = "waiting" | CheckoutStep | "done" | "declined" | "failed" | "pen
 interface Run {
   state: RunState;
   message?: string;
+  /** Failed where nobody expected it, maybe after the payment went out: never say that nothing was paid. */
+  unexpected?: boolean;
 }
 
 const DELIVERY_PREFIX = "combined";
@@ -104,11 +110,11 @@ const mailUid = new ShortUniqueId();
 const clock = () => Date.now();
 
 const RUNNING_LABEL: Partial<Record<RunState, string>> = {
-  waiting: "Waiting",
-  seller: "Finding the seller's address",
-  paying: "Payment: confirm it in Hub",
-  recording: "Recording the order: confirm it in Hub",
-  checking: "Recording the order: confirm it in Hub",
+  waiting: msg("Waiting"),
+  seller: msg("Finding the seller's address"),
+  paying: msg("Payment: confirm it in Hub"),
+  recording: msg("Recording the order: confirm it in Hub"),
+  checking: msg("Recording the order: confirm it in Hub"),
 };
 
 function RunIcon({ state }: { state: RunState }) {
@@ -123,18 +129,35 @@ function RunIcon({ state }: { state: RunState }) {
 function resultText(run: Run, title: string): string {
   switch (run.state) {
     case "done":
-      return `Order placed. ${title} has it and a Q-Mail about it.`;
+      return t("Order placed. {shop} has it and a Q-Mail about it.", { shop: title });
     case "pending":
-      return run.message ?? "Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.";
+      return run.message ?? t("Paid, but the order isn't recorded yet: finish it under Orders to finish in your cart. Don't pay again.");
     case "declined":
-      return "You declined the payment. Nothing was paid; it stays in your cart.";
+      return t("You declined the payment. Nothing was paid; it stays in your cart.");
     case "failed":
-      return `${run.message ?? "It failed."} Nothing was paid; it stays in your cart.`;
+      return `${asSentence(run.message ?? t("It failed."))} ${
+        run.unexpected
+          ? t("If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart, and in My orders.")
+          : t("Nothing was paid; it stays in your cart.")
+      }`;
     case "skipped":
-      return "Not paid: it stays in your cart.";
+      return t("Not paid: it stays in your cart.");
     default:
-      return RUNNING_LABEL[run.state] ?? "";
+      return tr(RUNNING_LABEL[run.state] ?? "");
   }
+}
+
+/** The shops that don't ship to the address: left out while others do, else the buyer picks another one. */
+function notShippingText(titles: string[], place: string, othersShip: boolean): string {
+  const shops = titles.join(", ");
+  if (titles.length === 1) {
+    return othersShip
+      ? t("{shop} doesn't ship to {place}, so they're left out of this checkout and stay in your cart.", { shop: shops, place })
+      : t("{shop} doesn't ship to {place}. Pick another address, or ask the sellers.", { shop: shops, place });
+  }
+  return othersShip
+    ? t("{shops} don't ship to {place}, so they're left out of this checkout and stay in your cart.", { shops, place })
+    : t("{shops} don't ship to {place}. Pick another address, or ask the sellers.", { shops, place });
 }
 
 function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -203,24 +226,24 @@ export function CombinedCheckoutDialog({
   };
   const applyCode = async (p: Payment, typed: string): Promise<string | null> => {
     const code = normalizeCode(typed);
-    if (!CODE_PATTERN.test(code)) return "A code is 3 to 24 letters or digits.";
+    if (!CODE_PATTERN.test(code)) return t("A code is 3 to 24 letters or digits.");
     let found = discountsOf[p.key];
     if (!found) {
       try {
         found = await loadShopDiscounts(p.shop.owner, p.shop.id);
       } catch {
-        return "The shop's codes couldn't be read from your node right now. Try again.";
+        return t("The shop's codes couldn't be read from your node right now. Try again.");
       }
       setDiscountsOf((prev) => ({ ...prev, [p.key]: found }));
     }
-    if (!found.doc) return `${p.title} has no discount codes.`;
+    if (!found.doc) return t("{shop} has no discount codes.", { shop: p.title });
     const discount = discountForCode(found.doc, await codeHash(p.shop.id, code));
-    if (!discount) return `${code} isn't a code at ${p.title}.`;
+    if (!discount) return t("{code} isn't a code at {shop}.", { code, shop: p.title });
     const buyerHash = buyer.name ? await nameHash(p.shop.id, buyer.name) : null;
     const problem = discountProblem({ discount, doc: found.doc, lines: p.baseLines, buyerNameHash: buyerHash, now: clock(), pricing: found.pricing, hasDeliveryFee: !!p.delivery });
     if (problem) return problem;
     if (!discountLine({ discount, code, lines: p.baseLines, deliveryLine: p.delivery, coin: p.coin, rate: p.rate, digital: p.digital, wholeUnits: p.wholeUnits })) {
-      return `${code} takes less than one whole ${coinLabel(p.coin, p.shop)} off this order.`;
+      return t("{code} takes less than one whole {coin} off this order.", { code, coin: coinLabel(p.coin, p.shop) });
     }
     setDiscount(p.key, { discount, code });
     return null;
@@ -249,7 +272,7 @@ export function CombinedCheckoutDialog({
   // Shops that don't ship to the address are left out (constants/shipping.ts).
   const notShipping = needsAddress && delivery.country ? physical.filter((s) => s.shop && placeNotShipped(s.shop, delivery.country, delivery.state)) : [];
   // The place they don't ship to: the country, or the state in it when that is what's out.
-  const notShippedPlace = notShipping.length ? placeNotShipped(notShipping[0].shop, delivery.country, delivery.state) : null;
+  const notShippedPlace = (notShipping.length ? shownPlaceNotShipped(notShipping[0].shop, delivery.country, delivery.state) : null) ?? "";
   const included = shops.filter((s) => !notShipping.includes(s));
   const busy = step === "running";
 
@@ -307,7 +330,7 @@ export function CombinedCheckoutDialog({
       let offered: DeliveryChoice[] = [];
       if (!digital) {
         const read = deliveryOf.get(s.view.key);
-        if (!read) charge = { ok: false, message: `${s.title}'s delivery prices couldn't be read from your node right now.` };
+        if (!read) charge = { ok: false, message: t("{shop}'s delivery prices couldn't be read from your node right now.", { shop: s.title }) };
         else {
           const options = deliveryChoices({ shop: s.shop, delivery: read, lines: s.lines, address: delivery, coin: s.coin, rate });
           offered = options.ok ? options.choices : [];
@@ -382,7 +405,7 @@ export function CombinedCheckoutDialog({
       paymentRequest(p.coin, p.amount, "", p.shop);
       return null;
     } catch (error) {
-      return errorMessage(error, `This shop has no address for ${coinLabel(p.coin, p.shop)}`);
+      return errorMessage(error, t("This shop has no address for {coin}", { coin: coinLabel(p.coin, p.shop) }));
     }
   };
   const payable = payments.filter((p) => payoutProblem(p) === null);
@@ -435,15 +458,12 @@ export function CombinedCheckoutDialog({
             state: "pending",
             message:
               result.kind === "not-recorded"
-                ? `Paid, but ${result.message.replace(/\.$/, "")}. Finish it under Orders to finish in your cart. Don't pay again.`
+                ? t("Paid. {message} You'll find it under Orders to finish in your cart. Don't pay again.", { message: asSentence(result.message) })
                 : undefined,
           });
         }
       } catch (error) {
-        set(p.key, {
-          state: "failed",
-          message: `${errorMessage(error, "Something went wrong")}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.`,
-        });
+        set(p.key, { state: "failed", message: errorMessage(error, t("Something went wrong")), unexpected: true });
         stop = true;
       }
       if (stop) {
@@ -457,14 +477,14 @@ export function CombinedCheckoutDialog({
 
   const title =
     step === "review"
-      ? `Check out ${shops.length} shops`
+      ? tn(shops.length, "Check out {n} shop", "Check out {n} shops")
       : step === "delivery"
-        ? "Delivery address"
+        ? t("Delivery address")
         : step === "confirm"
-          ? "Confirm and pay"
+          ? t("Confirm and pay")
           : step === "running"
-            ? "Placing your orders"
-            : "Your orders";
+            ? t("Placing your orders")
+            : t("Your orders");
 
   let body: ReactNode = null;
   let actions: ReactNode = null;
@@ -472,7 +492,7 @@ export function CombinedCheckoutDialog({
   if (step === "review") {
     body = (
       <Stack sx={{ gap: 1.5 }}>
-        <Box component="ul" aria-label="Shops" sx={{ m: 0, p: 0, listStyle: "none" }}>
+        <Box component="ul" aria-label={t("Shops")} sx={{ m: 0, p: 0, listStyle: "none" }}>
           {shops.map((s, i) => (
             <Box component="li" key={s.view.key} sx={{ borderTop: i === 0 ? 0 : 1, borderColor: "divider" }}>
               <Row
@@ -480,8 +500,8 @@ export function CombinedCheckoutDialog({
                   <>
                     <Typography sx={{ fontWeight: 700 }}>{s.title}</Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {itemCount(s.lines) === 1 ? "1 item" : `${itemCount(s.lines)} items`} · {isDigitalOnly(s.lines) ? "digital" : "shipped"}
-                      {s.leftOut > 0 ? ` · ${s.leftOut} left out` : ""}
+                      {tn(itemCount(s.lines), "{n} item", "{n} items")} · {isDigitalOnly(s.lines) ? tc("order", "digital") : tc("order", "shipped")}
+                      {s.leftOut > 0 ? ` · ${tn(s.leftOut, "{n} left out", "{n} left out")}` : ""}
                     </Typography>
                   </>
                 }
@@ -492,20 +512,24 @@ export function CombinedCheckoutDialog({
           ))}
         </Box>
         <Alert severity="info">
-          Each shop is paid on its own, in the coin its cart shows, and gets its own order: Hub asks you to confirm {shops.length * 2} times (a payment and an order for each shop).
+          {tn(
+            shops.length * 2,
+            "Each shop is paid on its own, in the coin its cart shows, and gets its own order: Hub asks you to confirm {n} time (a payment and an order for each shop).",
+            "Each shop is paid on its own, in the coin its cart shows, and gets its own order: Hub asks you to confirm {n} times (a payment and an order for each shop)."
+          )}
         </Alert>
         <Typography variant="body2" color="text.secondary">
           {needsAddress
-            ? "Next: the delivery address, once for every shop that ships. Shops that price delivery add it for your address."
-            : "Digital orders: nothing is shipped."}
+            ? t("Next: the delivery address, once for every shop that ships. Shops that price delivery add it for your address.")
+            : t("Digital orders: nothing is shipped.")}
         </Typography>
       </Stack>
     );
     actions = (
       <>
-        <Button onClick={close}>Cancel</Button>
+        <Button onClick={close}>{t("Cancel")}</Button>
         <Button variant="contained" onClick={() => (needsAddress ? setStep("delivery") : void toConfirm())} disabled={gettingRates}>
-          {gettingRates ? "Getting rates…" : "Continue"}
+          {gettingRates ? t("Getting rates…") : t("Continue")}
         </Button>
       </>
     );
@@ -524,17 +548,16 @@ export function CombinedCheckoutDialog({
         <RememberAddress checked={remember} onChange={setRemember} />
         {notShipping.length > 0 && (
           <Alert severity="warning" role="alert">
-            {notShipping.map((s) => s.title).join(", ")} {notShipping.length === 1 ? "doesn't" : "don't"} ship to {notShippedPlace}
-            {included.length > 0 ? ", so they're left out of this checkout and stay in your cart." : ". Pick another address, or ask the sellers."}
+            {notShippingText(notShipping.map((s) => s.title), notShippedPlace, included.length > 0)}
           </Alert>
         )}
       </Stack>
     );
     actions = (
       <>
-        <Button onClick={() => setStep("review")}>Back</Button>
+        <Button onClick={() => setStep("review")}>{t("Back")}</Button>
         <Button variant="contained" onClick={fromDelivery} disabled={included.length === 0 || gettingRates}>
-          {gettingRates ? "Working out prices…" : "Continue"}
+          {gettingRates ? t("Working out prices…") : t("Continue")}
         </Button>
       </>
     );
@@ -543,9 +566,9 @@ export function CombinedCheckoutDialog({
     body = (
       <Stack sx={{ gap: 1.5 }}>
         <Typography color="text.secondary">
-          {payable.length === 1 ? "You make 1 payment:" : `You make ${payable.length} payments, one after another:`}
+          {tn(payable.length, "You make {n} payment:", "You make {n} payments, one after another:")}
         </Typography>
-        <Box component="ol" aria-label="Payments" sx={{ m: 0, p: 0, listStyle: "none" }}>
+        <Box component="ol" aria-label={t("Payments")} sx={{ m: 0, p: 0, listStyle: "none" }}>
           {payable.map((p, i) => (
             <Box component="li" key={p.key} sx={{ borderTop: i === 0 ? 0 : 1, borderColor: "divider" }}>
               <Row
@@ -555,18 +578,23 @@ export function CombinedCheckoutDialog({
                       {i + 1}. {p.title}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      to {p.shop.owner} · {p.items === 1 ? "1 item" : `${p.items} items`}
-                      {p.deliveryFree ? " · free delivery" : ""}
+                      {t("to {seller}", { seller: p.shop.owner })} · {tn(p.items, "{n} item", "{n} items")}
+                      {p.deliveryFree ? ` · ${t("free delivery")}` : ""}
                     </Typography>
                     {p.delivery && (
                       <Typography variant="body2" color="text.secondary" component="div" sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", alignItems: "baseline" }}>
-                        With {String(p.delivery.product?.title ?? "delivery")}:
-                        <AmountTag value={unitPrice(p.delivery.product, p.coin, p.rate)} coin={p.coin} shop={p.shop} size="small" />
+                        <T
+                          text="With {delivery}: {amount}"
+                          vars={{
+                            delivery: shownDeliveryTitle(p.delivery, delivery.country),
+                            amount: <AmountTag value={unitPrice(p.delivery.product, p.coin, p.rate)} coin={p.coin} shop={p.shop} size="small" />,
+                          }}
+                        />
                       </Typography>
                     )}
                     {p.discount && (
                       <Typography variant="body2" color="text.secondary">
-                        {`${discountTitle(p.discount.applied.discount, p.discount.applied.code)}: −${formatPrice(p.discount.amount)} ${coinLabel(p.coin, p.shop)}`}
+                        {`${shownDiscountTitle(p.discount.applied.discount, p.discount.applied.code)}: −${formatPrice(p.discount.amount)} ${coinLabel(p.coin, p.shop)}`}
                       </Typography>
                     )}
                   </>
@@ -583,14 +611,14 @@ export function CombinedCheckoutDialog({
                     coin={p.coin}
                     rate={p.rate}
                     shop={p.shop}
-                    label={`Delivery from ${p.title}`}
+                    label={t("Delivery from {shop}", { shop: p.title })}
                   />
                 </Box>
               )}
               <Box sx={{ pb: 1 }}>
                 <DiscountCodeField
-                  applied={appliedOf[p.key] ? { label: appliedOf[p.key].code ? `Code ${appliedOf[p.key].code} at ${p.title}` : `Your discount from ${p.title}` } : null}
-                  idle={appliedOf[p.key] && !p.discount ? "It takes nothing off this order now." : null}
+                  applied={appliedOf[p.key] ? { label: appliedOf[p.key].code ? t("Code {code} at {shop}", { code: appliedOf[p.key].code ?? "", shop: p.title }) : t("Your discount from {shop}", { shop: p.title }) } : null}
+                  idle={appliedOf[p.key] && !p.discount ? t("It takes nothing off this order now.") : null}
                   onApply={(code) => applyCode(p, code)}
                   onRemove={() => removeDiscount(p)}
                 />
@@ -605,47 +633,47 @@ export function CombinedCheckoutDialog({
         </Box>
         {problems.map((p) => (
           <Alert key={p.key} severity="warning">
-            {p.title}: {payoutProblem(p)}. It stays in your cart.
+            {t("{shop}: {reason}. It stays in your cart.", { shop: p.title, reason: payoutProblem(p) ?? "" })}
           </Alert>
         ))}
         {notShipping.length > 0 && (
           <Typography variant="body2" color="text.secondary">
-            Left out (they don&apos;t ship to {notShippedPlace}): {notShipping.map((s) => s.title).join(", ")}.
+            {t("Left out (they don't ship to {place}): {shops}.", { place: notShippedPlace, shops: notShipping.map((s) => s.title).join(", ") })}
           </Typography>
         )}
         {undelivered.map((u) => (
           <Alert key={u.key} severity="warning">
-            Left out: {u.message} It stays in your cart.
+            {t("Left out: {reason} It stays in your cart.", { reason: u.message })}
           </Alert>
         ))}
         {unpriced.length > 0 && (
           <Alert severity="warning">
-            Left out, as your node has no rate for their coin right now: {unpriced.join(", ")}. They stay in your cart.
+            {t("Left out, as your node has no rate for their coin right now: {shops}. They stay in your cart.", { shops: unpriced.join(", ") })}
           </Alert>
         )}
         {needsAddress && (
           <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-            Deliver to {[delivery.customerName, delivery.streetAddress, delivery.city, delivery.country].filter(Boolean).join(", ")}
+            {t("Deliver to {address}", { address: [delivery.customerName, delivery.streetAddress, delivery.city, countryLabel(delivery.country)].filter(Boolean).join(", ") })}
           </Typography>
         )}
         <Divider />
         <Alert severity="info">
-          For each shop, Hub asks you to confirm the payment, then to record the order. If you decline one, the shops after it aren&apos;t paid and stay in your cart.
+          {t("For each shop, Hub asks you to confirm the payment, then to record the order. If you decline one, the shops after it aren't paid and stay in your cart.")}
         </Alert>
       </Stack>
     );
     actions = (
       <>
-        <Button onClick={() => setStep(needsAddress ? "delivery" : "review")}>Back</Button>
+        <Button onClick={() => setStep(needsAddress ? "delivery" : "review")}>{t("Back")}</Button>
         <Button variant="contained" onClick={() => void payAll()} disabled={payable.length === 0}>
-          {payable.length === 1 ? "Pay" : `Pay ${payable.length} shops`}
+          {payable.length === 1 ? tc("verb", "Pay") : tn(payable.length, "Pay {n} shop", "Pay {n} shops")}
         </Button>
       </>
     );
   } else {
     body = (
       <Stack sx={{ gap: 1 }} aria-live="polite">
-        <Box component="ol" aria-label="Orders" sx={{ m: 0, p: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 1.5 }}>
+        <Box component="ol" aria-label={t("Orders")} sx={{ m: 0, p: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 1.5 }}>
           {payable.map((p) => {
             const run = runs[p.key] ?? { state: "waiting" };
             return (
@@ -668,12 +696,12 @@ export function CombinedCheckoutDialog({
         </Box>
         {step === "running" && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Keep this window open until Hub has finished.
+            {t("Keep this window open until Hub has finished.")}
           </Typography>
         )}
         {step === "result" && payable.some((p) => runs[p.key]?.state === "done") && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            My orders shows each order&apos;s status, and its tracking number when the seller adds one. When one arrives, mark it delivered, then review the shop.
+            {t("My orders shows each order's status, and its tracking number when the seller adds one. When one arrives, mark it delivered, then review the shop.")}
           </Typography>
         )}
       </Stack>
@@ -681,10 +709,10 @@ export function CombinedCheckoutDialog({
     actions =
       step === "running" ? null : (
         <>
-          <Button onClick={onClose}>Close</Button>
-          {payable.some((p) => runs[p.key]?.state === "done" || runs[p.key]?.state === "pending") && (
+          <Button onClick={onClose}>{t("Close")}</Button>
+          {payable.some((p) => runs[p.key]?.state === "done" || runs[p.key]?.state === "pending" || runs[p.key]?.unexpected) && (
             <Button variant="contained" onClick={() => navigate("/my-orders")}>
-              View my orders
+              {t("View my orders")}
             </Button>
           )}
         </>

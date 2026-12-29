@@ -19,6 +19,7 @@ import { LANDSCAPE_PHONE_MEDIA } from "../../../hooks/usePhoneLayout";
 import { useLoadedPictures } from "../useLoadedPictures";
 import { ProductImage } from "../ProductImage";
 import { ZoomableImage } from "./ZoomableImage";
+import { t } from "../../../i18n/i18n";
 
 export const MAX_GALLERY_IMAGES = 10;
 const SWIPE_PX = 40;
@@ -149,19 +150,33 @@ export function ImageGallery({
         }}
       >
         <ImageOutlinedIcon sx={{ fontSize: 48 }} />
-        <Typography variant="body2">No pictures</Typography>
+        <Typography variant="body2">{t("No pictures")}</Typography>
       </Box>
     );
   }
 
   const caption = (i: number) => captions?.[i];
-  const label = (i: number) => (caption(i) ? `${title}, ${caption(i)}, picture ${i + 1} of ${count}` : `${title}, picture ${i + 1} of ${count}`);
+  const label = (i: number) => {
+    const of = caption(i);
+    return of
+      ? t("{title}, {caption}, picture {n} of {count}", { title, caption: of, n: i + 1, count })
+      : t("{title}, picture {n} of {count}", { title, n: i + 1, count });
+  };
+  const showLabel = (i: number) => {
+    const of = caption(i);
+    return of ? t("Show picture {n} of {count}: {caption}", { n: i + 1, count, caption: of }) : t("Show picture {n} of {count}", { n: i + 1, count });
+  };
+  const viewerTitle = () => {
+    if (count < 2) return title;
+    const of = caption(at);
+    return of ? t("{title}, {caption} ({n} of {count})", { title, caption: of, n: at + 1, count }) : t("{title} ({n} of {count})", { title, n: at + 1, count });
+  };
 
   return (
     <Box
       role="region"
-      aria-roledescription="carousel"
-      aria-label={`${title}: pictures`}
+      aria-roledescription={t("carousel")}
+      aria-label={t("{title}: pictures", { title })}
       onKeyDown={onKeyDown}
       sx={{ minWidth: 0, [LANDSCAPE]: { width: GALLERY_LANDSCAPE_WIDTH } }}
     >
@@ -171,17 +186,17 @@ export function ImageGallery({
       >
         <ButtonBase
           onClick={() => setViewerOpen(true)}
-          aria-label={`Open picture ${at + 1} of ${count} full screen`}
+          aria-label={t("Open picture {n} of {count} full screen", { n: at + 1, count })}
           sx={{ width: "100%", height: "100%", display: "block", "&:focus-visible": { outline: 2, outlineColor: "text.primary", outlineOffset: -2 } }}
         >
           <Box component="img" src={list[at]} alt={label(at)} onLoad={pictures.onLoad(list[at])} sx={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }} />
         </ButtonBase>
         {count > 1 && (
           <>
-            <IconButton aria-label="Previous picture" onClick={() => go(-1)} sx={arrowSx("left")}>
+            <IconButton aria-label={t("Previous picture")} onClick={() => go(-1)} sx={arrowSx("left")}>
               <ChevronLeftIcon />
             </IconButton>
-            <IconButton aria-label="Next picture" onClick={() => go(1)} sx={arrowSx("right")}>
+            <IconButton aria-label={t("Next picture")} onClick={() => go(1)} sx={arrowSx("right")}>
               <ChevronRightIcon />
             </IconButton>
             <Typography
@@ -195,12 +210,12 @@ export function ImageGallery({
         )}
       </Box>
       {count > 1 && (
-        <Box role="group" aria-label="Pictures" sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
+        <Box role="group" aria-label={t("Pictures")} sx={{ display: "flex", flexWrap: "wrap", gap: 1, mt: 1 }}>
           {list.map((src, i) => (
             <ButtonBase
               key={i}
               onClick={() => show(i)}
-              aria-label={caption(i) ? `Show picture ${i + 1} of ${count}: ${caption(i)}` : `Show picture ${i + 1} of ${count}`}
+              aria-label={showLabel(i)}
               aria-current={i === at ? "true" : undefined}
               sx={{
                 width: 64,
@@ -224,17 +239,17 @@ export function ImageGallery({
         <ResponsiveDialog
           open
           onClose={() => setViewerOpen(false)}
-          title={count > 1 ? `${caption(at) ? `${title}, ${caption(at)}` : title} (${at + 1} of ${count})` : title}
+          title={viewerTitle()}
           maxWidth="lg"
         >
           <Box {...(viewerZoomed ? {} : swipe)} sx={{ position: "relative", display: "flex", justifyContent: "center" }}>
             <ZoomableImage key={list[at]} src={list[at]} alt={label(at)} onZoomedChange={setViewerZoomed} />
             {count > 1 && (
               <>
-                <IconButton aria-label="Previous picture" onClick={() => go(-1)} sx={arrowSx("left")}>
+                <IconButton aria-label={t("Previous picture")} onClick={() => go(-1)} sx={arrowSx("left")}>
                   <ChevronLeftIcon />
                 </IconButton>
-                <IconButton aria-label="Next picture" onClick={() => go(1)} sx={arrowSx("right")}>
+                <IconButton aria-label={t("Next picture")} onClick={() => go(1)} sx={arrowSx("right")}>
                   <ChevronRightIcon />
                 </IconButton>
               </>

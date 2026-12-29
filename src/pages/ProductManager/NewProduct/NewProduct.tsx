@@ -17,6 +17,7 @@ import { Box, Button, IconButton, Skeleton, Tooltip, Typography, type SxProps, t
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import ShortUniqueId from "short-unique-id";
+import { t, tc, tn } from "../../../i18n/i18n";
 import type { RootState } from "../../../state/store";
 import { removeFromProductsToSave, setProductsToSave } from "../../../state/features/globalSlice";
 import { ResponsiveDialog } from "../../../components/common/mobile";
@@ -102,7 +103,7 @@ export interface ProductDialogProps {
 }
 
 /**
- * A copy's values: "(copy)" after the title, at a fixed price, on its own (not
+ * A copy's values: "(copy)" after the title (published, so in English), at a fixed price, on its own (not
  * in a variant group), for sale, and in a category from the list (a new
  * product's must be: an old one gives way to the title's suggestion).
  */
@@ -147,26 +148,26 @@ function GroupDialog(props: ProductDialogProps & { product: Base; variant: Produ
     <ResponsiveDialog
       open={props.open}
       onClose={props.onClose}
-      title="Edit product"
+      title={t("Edit product")}
       maxWidth="sm"
       actions={
         <>
           <Button color="inherit" onClick={props.onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           {group.status === "failed" && (
             <Button variant="contained" onClick={group.retry}>
-              Try again
+              {t("Try again")}
             </Button>
           )}
         </>
       }
     >
       {group.status === "failed" ? (
-        <Typography role="alert">Some of {variant.title}&apos;s items couldn&apos;t be read from your node, so they can&apos;t be edited together yet.</Typography>
+        <Typography role="alert">{t("Some of {title}'s items couldn't be read from your node, so they can't be edited together yet.", { title: variant.title })}</Typography>
       ) : (
         <Box role="status" sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-          <Typography>Reading all of {variant.title}&apos;s items…</Typography>
+          <Typography>{t("Reading all of {title}'s items…", { title: variant.title })}</Typography>
           <Skeleton variant="rounded" height={120} />
         </Box>
       )}
@@ -270,9 +271,9 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
 
   const submit = () => {
     setError(null);
-    if (!name) return setError("Sign in with your Qortal name to add products.");
+    if (!name) return setError(t("Sign in with your Qortal name to add products."));
     if (!currentStore?.id || !dataContainer || dataContainer.storeId !== currentStore.id) {
-      return setError("Your shop's product list isn't loaded yet. Close this and try again in a moment.");
+      return setError(t("Your shop's product list isn't loaded yet. Close this and try again in a moment."));
     }
     const now = Date.now();
     const inVariants = !!values.variants && values.sale !== "auction";
@@ -283,7 +284,7 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
     const trimmed = { ...form, title: values.title.trim(), category: values.category.trim() };
     // A group: a draft for each item, new ones too; those taken out retired, or dropped while only drafts.
     if (group && variants) {
-      if (picturesPending) return setError("The product's pictures are still being read from your node. Save once they are in.");
+      if (picturesPending) return setError(t("The product's pictures are still being read from your node. Save once they are in."));
       const problem = variantFormProblem(variants, trimmed, pricing, coinChecks);
       if (problem) return setError(problem);
       const { drafts, dropped } = groupEditDrafts({
@@ -308,7 +309,7 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
     // A saved product given variants: it becomes the first item, keeping its id (its link, reviews,
     // favourites, collections and orders), and the other items are new (variants/drafts.ts groupEditDrafts).
     if (product && inVariants && variants) {
-      if (picturesPending) return setError("The product's pictures are still being read from your node. Save once they are in.");
+      if (picturesPending) return setError(t("The product's pictures are still being read from your node. Save once they are in."));
       const problem = variantFormProblem(variants, trimmed, pricing, coinChecks);
       if (problem) return setError(problem);
       const first = formItems(variants)[0]?.key;
@@ -346,14 +347,14 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
       <ResponsiveDialog
         open={open}
         onClose={requestClose}
-        title={product ? "Edit product" : "Add product"}
+        title={product ? t("Edit product") : t("Add product")}
         maxWidth="md"
         dismissible={false}
         actions={
           <>
             {onDelete && listedProducts.length > 0 && (
               <ActionButton
-                label={group && listedProducts.length > 1 ? `Delete all ${listedProducts.length}` : "Delete"}
+                label={group && listedProducts.length > 1 ? tn(listedProducts.length, "Delete all {n}", "Delete all {n}") : t("Delete")}
                 icon={<DeleteOutlineOutlinedIcon />}
                 color="error"
                 iconOnly={phone}
@@ -371,7 +372,7 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
             )}
             {onDuplicate && product && !group && !picturesPending && (
               <ActionButton
-                label="Duplicate"
+                label={tc("verb", "Duplicate")}
                 icon={<ContentCopyOutlinedIcon />}
                 iconOnly={phone}
                 onClick={() => onDuplicate(copyValues(values))}
@@ -379,10 +380,10 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
               />
             )}
             <Button color="inherit" onClick={requestClose}>
-              Cancel
+              {t("Cancel")}
             </Button>
             <Button variant="contained" onClick={submit}>
-              {product ? "Save to drafts" : "Add to drafts"}
+              {product ? t("Save to drafts") : t("Add to drafts")}
             </Button>
           </>
         }
@@ -390,8 +391,8 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <Typography variant="body2" color="text.secondary">
             {editingPublished
-              ? "Changes wait in Ready to publish until you publish them."
-              : "New products wait in Ready to publish, so you can add several and publish them together."}
+              ? t("Changes wait until you press Publish changes.")
+              : t("New products wait until you press Publish changes, so you can add several and publish them together.")}
           </Typography>
           <ProductForm
             values={values}
@@ -420,12 +421,12 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
       <ResponsiveDialog
         open={confirmDiscard}
         onClose={() => setConfirmDiscard(false)}
-        title="Discard changes?"
+        title={t("Discard changes?")}
         maxWidth="xs"
         actions={
           <>
             <Button color="inherit" onClick={() => setConfirmDiscard(false)}>
-              Keep editing
+              {t("Keep editing")}
             </Button>
             <Button
               variant="contained"
@@ -435,12 +436,12 @@ function ProductEditor({ open, onClose, product, onDelete, initialValues = null,
                 onClose();
               }}
             >
-              Discard
+              {t("Discard")}
             </Button>
           </>
         }
       >
-        <Typography>What you typed in this form will be lost.</Typography>
+        <Typography>{t("What you typed in this form will be lost.")}</Typography>
       </ResponsiveDialog>
     </>
   );

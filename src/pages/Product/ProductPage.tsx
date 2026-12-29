@@ -71,11 +71,12 @@ import { MAX_GROUP_PICTURES, groupPictures, itemForPicture, pictureCaption, show
 import { VariantPicker } from "../../variants/VariantPicker";
 import { lazyWithRetry } from "../../utils/lazyWithRetry";
 import { namedAfterOwner } from "../../shop/owner";
+import { t, tn, tr } from "../../i18n/i18n";
+import { T } from "../../i18n/T";
+import { shownShipsTo } from "../../i18n/shipping";
 
 // Only auction products need it (bids, countdown, the winner's checkout).
 const AuctionPanel = lazyWithRetry(() => import("../../auctions/AuctionPanel").then((m) => ({ default: m.AuctionPanel })));
-
-const FETCHING_NOTE = "Fetching from peers…";
 
 /** The quantity a typed value stands for: a whole number from 1 to 99 (or to `max`, the units left). */
 export function clampQuantity(value: string | number, max: number = MAX_QUANTITY): number {
@@ -90,10 +91,10 @@ function QuantityStepper({ value, onChange, max = MAX_QUANTITY }: { value: strin
   return (
     <Box
       role="group"
-      aria-label="Quantity"
+      aria-label={t("Quantity")}
       sx={{ display: "inline-flex", alignItems: "center", border: 1, borderColor: "divider", borderRadius: 2, flexShrink: 0 }}
     >
-      <IconButton aria-label="Decrease quantity" onClick={() => onChange(String(clampQuantity(quantity - 1, max)))} disabled={quantity <= 1} sx={{ width: 44, height: 44 }}>
+      <IconButton aria-label={t("Decrease quantity")} onClick={() => onChange(String(clampQuantity(quantity - 1, max)))} disabled={quantity <= 1} sx={{ width: 44, height: 44 }}>
         <RemoveIcon />
       </IconButton>
       <InputBase
@@ -103,13 +104,13 @@ function QuantityStepper({ value, onChange, max = MAX_QUANTITY }: { value: strin
         inputProps={{
           inputMode: "numeric",
           pattern: "[0-9]*",
-          "aria-label": "Quantity",
+          "aria-label": t("Quantity"),
           enterKeyHint: "done",
           style: { textAlign: "center", width: 36, fontWeight: 600 },
         }}
       />
       <IconButton
-        aria-label="Increase quantity"
+        aria-label={t("Increase quantity")}
         onClick={() => onChange(String(clampQuantity(quantity + 1, max)))}
         disabled={quantity >= Math.min(max, MAX_QUANTITY)}
         sx={{ width: 44, height: 44 }}
@@ -178,16 +179,16 @@ function ProductSkeleton({ note }: { note?: string }) {
 
 /** `left`: the units left of a counted product (stock/model.ts); undefined when it isn't counted, or while they are read. */
 function stockLine(status: string | undefined, left?: number) {
-  if (status === AVAILABLE && left === 0) return <Alert severity="warning">Sold out: every unit has been ordered.</Alert>;
+  if (status === AVAILABLE && left === 0) return <Alert severity="warning">{t("Sold out: every unit has been ordered.")}</Alert>;
   if (status === AVAILABLE)
     return (
       <Typography sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, fontWeight: 600 }}>
         <CheckCircleOutlinedIcon fontSize="small" color="success" aria-hidden />
-        {left === undefined ? "In stock" : `In stock · ${left.toLocaleString("en-US")} left`}
+        {left === undefined ? t("In stock") : `${t("In stock")} · ${tn(left, "{n} left", "{n} left ## in stock")}`}
       </Typography>
     );
-  if (status === OUT_OF_STOCK) return <Alert severity="warning">Out of stock: it can't be ordered right now.</Alert>;
-  if (status === RETIRED) return <Alert severity="info">This product is retired and no longer for sale.</Alert>;
+  if (status === OUT_OF_STOCK) return <Alert severity="warning">{t("Out of stock: it can't be ordered right now.")}</Alert>;
+  if (status === RETIRED) return <Alert severity="info">{t("This product is retired and no longer for sale.")}</Alert>;
   return null;
 }
 
@@ -306,7 +307,7 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
   // Its description's text, and its videos and attachments (shown under the pictures).
   const descriptionParts = useDescriptionParts((product ?? {}) as { description?: unknown; htmlDescription?: unknown });
   const shopPath = storePath(owner, storeId);
-  const shopName = shop?.title || "the shop";
+  const shopName = shop?.title || t("the shop");
 
   // Recently viewed (discovery/recentlyViewed.ts): a product someone else sells, once it shows.
   const shownToBuyer = !!product && !isOwner && status === "ready";
@@ -316,16 +317,16 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
 
   // Catalogues are JSON any seller writes: only text is shown as a title.
   const productTitle = typeof product?.title === "string" ? product.title.trim() : "";
-  let title: ReactNode = (variant?.title ?? productTitle) || "Product";
+  let title: ReactNode = (variant?.title ?? productTitle) || t("Product");
   let content: ReactNode;
   if (shopStatus === "deleted") {
-    title = "Shop deleted";
+    title = t("Shop deleted");
     content = (
       <EmptyState
         icon={<StorefrontOutlinedIcon />}
-        title="This shop was deleted"
-        description={`${owner} deleted this shop and its products. Orders you placed there stay in My orders.`}
-        actionLabel="Browse shops"
+        title={t("This shop was deleted")}
+        description={t("{name} deleted this shop and its products. Orders you placed there stay in My orders.", { name: owner })}
+        actionLabel={t("Browse shops")}
         onAction={() => navigate("/")}
       />
     );
@@ -333,35 +334,35 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
     title = (
       <>
         <Box component="span" sx={visuallyHiddenSx}>
-          Loading product
+          {t("Loading product")}
         </Box>
         <Skeleton aria-hidden width="min(70%, 360px)" />
       </>
     );
-    content = <ProductSkeleton note={status === "fetching" ? FETCHING_NOTE : undefined} />;
+    content = <ProductSkeleton note={status === "fetching" ? t("Fetching from peers…") : undefined} />;
   } else if (status === "unavailable") {
     content = (
       <EmptyState
         icon={<CloudOffOutlinedIcon />}
-        title="Not available on your node right now"
-        description="This product hasn't reached your node yet."
-        actionLabel="Retry"
+        title={t("Not available on your node right now")}
+        description={t("This product hasn't reached your node yet.")}
+        actionLabel={t("Retry")}
         onAction={retry}
       />
     );
   } else if (!product) {
-    title = "Product not found";
+    title = t("Product not found");
     content = (
       <EmptyState
         icon={<SearchOffOutlinedIcon />}
-        title="This product isn't in the shop any more"
-        description="The seller may have removed it, or the link is incomplete."
-        actionLabel="Go to the shop"
+        title={t("This product isn't in the shop any more")}
+        description={t("The seller may have removed it, or the link is incomplete.")}
+        actionLabel={t("Go to the shop")}
         onAction={() => navigate(shopPath)}
       />
     );
   } else {
-    const name = productTitle || "Product";
+    const name = productTitle || t("Product");
     const available = product.status === AVAILABLE && unitsLeft !== 0;
     const maxQuantity = unitsLeft ?? MAX_QUANTITY;
     const quantity = clampQuantity(quantityText, maxQuantity);
@@ -391,23 +392,23 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
               sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, [`@media ${LANDSCAPE_PHONE_MEDIA}`]: { maxWidth: GALLERY_LANDSCAPE_WIDTH } }}
             >
               <Typography variant="body2" color="text.secondary" sx={{ flex: "1 1 160px" }}>
-                {morePictures.count === 1 ? "1 more picture" : `${morePictures.count} more pictures`} couldn't be loaded from your node.
+                {tn(morePictures.count, "{n} more picture couldn't be loaded from your node.", "{n} more pictures couldn't be loaded from your node.")}
               </Typography>
               <Button variant="outlined" color="inherit" size="small" onClick={morePictures.retry} sx={{ minHeight: 44 }}>
-                Try again
+                {t("Try again")}
               </Button>
             </Box>
           )}
         </Box>
         <Box sx={{ gridArea: "details", display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-            {product.type && <Chip size="small" variant="outlined" label={product.type === "physical" ? "Physical" : "Digital"} />}
+            {product.type && <Chip size="small" variant="outlined" label={product.type === "physical" ? t("Physical") : t("Digital")} />}
             {product.category && (
-              <Chip size="small" variant="outlined" label={product.category} icon={<CategoryIcon category={product.category} size={18} round />} sx={{ "& .MuiChip-icon": { ml: "3px", mr: "-2px" } }} />
+              <Chip size="small" variant="outlined" label={typeof product.category === "string" ? tr(product.category) : product.category} icon={<CategoryIcon category={product.category} size={18} round />} sx={{ "& .MuiChip-icon": { ml: "3px", mr: "-2px" } }} />
             )}
           </Box>
           {auctionTerms ? (
-            <Suspense fallback={<Skeleton variant="rounded" height={220} aria-label="Loading the auction" />}>
+            <Suspense fallback={<Skeleton variant="rounded" height={220} aria-label={t("Loading the auction")} />}>
               <AuctionPanel
                 key={productId}
                 terms={auctionTerms}
@@ -439,9 +440,9 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
             />
           )}
           {inCollections.length > 0 && (
-            <Box component="nav" aria-label="Collections" sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
+            <Box component="nav" aria-label={t("Collections")} sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1 }}>
               <Typography variant="body2" color="text.secondary">
-                In:
+                {t("In:")}
               </Typography>
               {inCollections.map((c) => (
                 <Chip
@@ -472,15 +473,15 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
                     onClick={() => navigate(`/product-manager/${encodeURIComponent(storeId)}?tab=products&edit=${encodeURIComponent(productId)}`)}
                     sx={{ minHeight: 44 }}
                   >
-                    Edit product
+                    {t("Edit product")}
                   </Button>
                   <Button color="inherit" startIcon={<VisibilityOutlinedIcon />} onClick={() => setCustomerView(true)} sx={{ minHeight: 44 }}>
-                    View as customer
+                    {t("View as customer")}
                   </Button>
                 </Box>
               }
             >
-              This is your product.
+              {t("This is your product.")}
             </Alert>
           ) : auctionTerms ? null : available ? (
             <Box inert={asCustomer} sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1.5 }}>
@@ -492,7 +493,7 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
                 onClick={addToCart}
                 sx={{ minHeight: 48, flex: "1 1 180px" }}
               >
-                Add to cart
+                {t("Add to cart")}
               </Button>
             </Box>
           ) : null}
@@ -511,25 +512,25 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
             <Typography variant="body2" color="text.secondary" sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap" }}>
               <LocalShippingOutlinedIcon fontSize="small" aria-hidden />
               <span>
-                Ships to {shop.shipsTo} <ShippingCountriesButton shop={shop as { shippingCountries?: unknown; shippingStates?: unknown; title?: string }} />
+                {t("Ships to {places}", { places: shownShipsTo(shop) })} <ShippingCountriesButton shop={shop as { shippingCountries?: unknown; shippingStates?: unknown; title?: string }} />
               </span>
             </Typography>
           )}
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
             {!ownerView && (
               <Box component="span" inert={asCustomer} sx={{ display: "contents" }}>
-                <FavoriteButton fav={favoriteProduct(owner, storeId, productId, catalogueId)} label={productTitle || "this product"} variant="button" />
+                <FavoriteButton fav={favoriteProduct(owner, storeId, productId, catalogueId)} label={productTitle || t("this product")} variant="button" />
               </Box>
             )}
-            <CopyLinkButton link={productLink(owner, storeId, productId, catalogueId)} label="Share" />
+            <CopyLinkButton link={productLink(owner, storeId, productId, catalogueId)} label={t("Share")} />
             <Button component={RouterLink} to={shopPath} variant="outlined" color="inherit" startIcon={<StorefrontOutlinedIcon />} sx={{ minHeight: 44 }}>
-              Visit shop
+              {t("Visit shop")}
             </Button>
           </Box>
           <Divider />
           <Box component="section" aria-labelledby="product-description-heading">
             <Typography id="product-description-heading" component="h2" sx={{ fontSize: 18, fontWeight: 700, mb: 1 }}>
-              Description
+              {t("Description")}
             </Typography>
             <ProductDescription parts={descriptionParts} />
           </Box>
@@ -558,13 +559,17 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
           backTo={shopPath}
           title={title}
           subtitle={
-            <>
-              From{" "}
-              <Link component={RouterLink} to={shopPath} color="inherit" underline="always">
-                {shopName}
-              </Link>
-              {!namedAfterOwner(shopName, owner) && ` by ${owner}`}
-            </>
+            <T
+              text={namedAfterOwner(shopName, owner) ? "From <shop>{shopName}</shop>" : "From <shop>{shopName}</shop> by {owner}"}
+              tags={{
+                shop: (name) => (
+                  <Link component={RouterLink} to={shopPath} color="inherit" underline="always">
+                    {name}
+                  </Link>
+                ),
+              }}
+              vars={{ shopName, owner }}
+            />
           }
           actions={!ownerView ? <CartButton /> : undefined}
         />
@@ -574,12 +579,12 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
             role="status"
             action={
               <Button color="inherit" startIcon={<ArrowBackOutlinedIcon />} onClick={() => setCustomerView(false)} sx={{ minHeight: 44 }}>
-                Back to your view
+                {t("Back to your view")}
               </Button>
             }
             sx={{ mb: 2 }}
           >
-            This is how buyers see your product. Their buttons are shown but don&apos;t work here.
+            {t("This is how buyers see your product. Their buttons are shown but don't work here.")}
           </Alert>
         )}
         {/* A product with data this page can't show leaves the header and navigation in place. */}
@@ -590,9 +595,9 @@ function ProductView({ owner, storeId, productId, catalogueId }: { owner: string
           fallback={
             <EmptyState
               icon={<SearchOffOutlinedIcon />}
-              title="This product couldn't be shown"
-              description="Its listing has data this app can't read."
-              actionLabel="Go to the shop"
+              title={t("This product couldn't be shown")}
+              description={t("Its listing has data this app can't read.")}
+              actionLabel={t("Go to the shop")}
               onAction={() => navigate(shopPath)}
             />
           }

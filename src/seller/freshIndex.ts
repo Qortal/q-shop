@@ -22,33 +22,34 @@ import {
   mergeProductIndexes,
 } from "./productIndex";
 import { CATALOGUE_CONCURRENCY, fetchCatalogue, isOwnCatalogue } from "./useCatalogueLoader";
+import { msg, tr } from "../i18n/i18n";
 
 /** Stops a publish or a delete before anything is sent, with the message to show. */
 export class PrepareError extends Error {}
 
 export const INDEX_UNREADABLE_TEXT =
-  "Couldn't read your product list from your node, so nothing was published. It may still be on its way from peers: try again in a minute.";
+  msg("Couldn't read your product list from your node, so nothing was published. It may still be on its way from peers: try again in a minute.");
 export const INDEX_CHANGED_TEXT =
-  "Your product list on QDN changed since this page loaded, perhaps from another device. It's updated here now: check your products, then publish again.";
+  msg("Your product list on QDN changed since this page loaded, perhaps from another device. It's updated here now: check your products, then publish again.");
 export const DELETE_INDEX_UNREADABLE_TEXT =
-  "Couldn't read your product list from your node, so nothing was deleted. It may still be on its way from peers: try again in a minute.";
+  msg("Couldn't read your product list from your node, so nothing was deleted. It may still be on its way from peers: try again in a minute.");
 export const DELETE_INDEX_CHANGED_TEXT =
-  "Your product list on QDN changed since this page loaded, perhaps from another device. It's updated here now: check your products, then delete again.";
+  msg("Your product list on QDN changed since this page loaded, perhaps from another device. It's updated here now: check your products, then delete again.");
 
 /**
  * The product index as the node serves it now, or null when the node can't
  * be asked at all (no answer). Throws PrepareError(`unreadable`) when the
  * node answers but can't serve it (not on the node yet, or not an index).
  */
-export async function readFreshIndex(name: string, storeId: string, unreadable = INDEX_UNREADABLE_TEXT): Promise<DataContainerDoc | null> {
+export async function readFreshIndex(name: string, storeId: string, unreadable: string = INDEX_UNREADABLE_TEXT): Promise<DataContainerDoc | null> {
   let body: unknown;
   try {
     body = await fetchQdnJson("DOCUMENT", name, dataContainerIdentifier(storeId), { fresh: true });
   } catch (error) {
-    if (error instanceof QdnFetchError) throw new PrepareError(unreadable);
+    if (error instanceof QdnFetchError) throw new PrepareError(tr(unreadable));
     return null;
   }
-  if (!isProductIndexDoc(body)) throw new PrepareError(unreadable);
+  if (!isProductIndexDoc(body)) throw new PrepareError(tr(unreadable));
   return body;
 }
 
@@ -67,7 +68,7 @@ export async function indexOnQdn(
   name: string,
   storeId: string,
   seen: DataContainerDoc,
-  unreadable = INDEX_UNREADABLE_TEXT
+  unreadable: string = INDEX_UNREADABLE_TEXT
 ): Promise<IndexOnQdn> {
   const seenKey = indexKey(seen);
   const fresh = await readFreshIndex(name, storeId, unreadable);

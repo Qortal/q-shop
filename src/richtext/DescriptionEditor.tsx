@@ -31,6 +31,7 @@ import { usePhoneLayout } from "../hooks/usePhoneLayout";
 import { EMBED_CLASS, embedData, embedFromData, embedLabel, type QortalEmbed } from "./embeds";
 import { QORTAL_URL } from "./sanitize";
 import { hasFormatting, looksLikeMarkdown, markdownToHtml } from "./markdown";
+import { msg, t, tc, tr } from "../i18n/i18n";
 
 // ---------------------------------------------------------------- Quill setup (once)
 
@@ -107,16 +108,19 @@ const DESKTOP_TOOLBAR = [
 ];
 const PHONE_TOOLBAR = [["bold", "italic"], [{ list: "bullet" }], ["link"]];
 
-/** Names for the toolbar's buttons (Quill names them by format, in English or not at all). */
+/** Names for the toolbar's buttons (Quill names them by format, in English or not at all), shown with tr(). */
 const BUTTON_NAMES: Record<string, string> = {
-  "ql-bold": "Bold",
-  "ql-italic": "Italic",
-  "ql-underline": "Underline",
-  "ql-strike": "Strikethrough",
-  "ql-blockquote": "Quote",
-  "ql-link": "Link (select text first)",
-  "ql-clean": "Clear formatting",
+  "ql-bold": msg("Bold"),
+  "ql-italic": msg("Italic"),
+  "ql-underline": msg("Underline"),
+  "ql-strike": msg("Strikethrough"),
+  "ql-blockquote": msg("Quote ## text"),
+  "ql-link": msg("Link (select text first)"),
+  "ql-clean": msg("Clear formatting"),
 };
+
+/** A text as a CSS `content`. */
+const cssText = (text: string) => JSON.stringify(text);
 
 export interface DescriptionEditorProps {
   value: string;
@@ -197,13 +201,13 @@ export default function DescriptionEditor({ value, onChange, placeholder, labelI
     root.querySelectorAll<HTMLElement>(".ql-toolbar button").forEach((button) => {
       const key = Array.from(button.classList).find((c) => BUTTON_NAMES[c]);
       if (key) {
-        button.setAttribute("aria-label", BUTTON_NAMES[key]);
-        button.setAttribute("title", BUTTON_NAMES[key]);
+        button.setAttribute("aria-label", tr(BUTTON_NAMES[key]));
+        button.setAttribute("title", tr(BUTTON_NAMES[key]));
       } else if (button.classList.contains("ql-header")) {
         const level = button.getAttribute("value");
-        button.setAttribute("aria-label", `Heading ${level === "2" ? "1" : "2"}`);
+        button.setAttribute("aria-label", t("Heading {n}", { n: level === "2" ? 1 : 2 }));
       } else if (button.classList.contains("ql-list")) {
-        button.setAttribute("aria-label", button.getAttribute("value") === "ordered" ? "Numbered list" : "Bulleted list");
+        button.setAttribute("aria-label", button.getAttribute("value") === "ordered" ? t("Numbered list") : t("Bulleted list"));
       }
     });
     const editor = root.querySelector<HTMLElement>(".ql-editor");
@@ -262,6 +266,12 @@ export default function DescriptionEditor({ value, onChange, placeholder, labelI
           color: theme.palette.text.primary,
           borderColor: theme.palette.divider,
         },
+        // The words of Quill's link box, which its stylesheet has in English.
+        "& .ql-snow .ql-tooltip::before": { content: cssText(t("Visit URL:")) },
+        "& .ql-snow .ql-tooltip[data-mode=link]::before": { content: cssText(t("Enter link:")) },
+        "& .ql-snow .ql-tooltip a.ql-action::after": { content: cssText(tc("verb", "Edit")) },
+        "& .ql-snow .ql-tooltip.ql-editing a.ql-action::after": { content: cssText(t("Save")) },
+        "& .ql-snow .ql-tooltip a.ql-remove::before": { content: cssText(t("Remove")) },
         "& .ql-snow .ql-editor a": { color: theme.palette.primary.main },
         [`& .ql-editor .${EMBED_CLASS}`]: {
           margin: "8px 0",
@@ -276,15 +286,15 @@ export default function DescriptionEditor({ value, onChange, placeholder, labelI
         // A video's thumbnail is added or changed by clicking it (the hint isn't stored: it's CSS).
         [`& .ql-editor .${EMBED_CLASS}[data-kind="video"]`]: { cursor: "pointer" },
         [`& .ql-editor .${EMBED_CLASS}[data-kind="video"]::after`]: {
-          content: '"  ·  thumbnail: click to add"',
+          content: cssText(`  ·  ${t("thumbnail: click to add")}`),
           fontWeight: 400,
           color: theme.palette.text.secondary,
         },
         // A Q-Tube video shows Q-Tube's thumbnail (richtext/qortalSources.ts qtubeDocumentOf).
         [`& .ql-editor .${EMBED_CLASS}[data-kind="video"][data-link^="qortal://APP/Q-Tube/"]::after, & .ql-editor .${EMBED_CLASS}[data-kind="video"][data-identifier^="qtube_vid_"]::after`]: {
-          content: '"  ·  Q-Tube\'s thumbnail (click to change)"',
+          content: cssText(`  ·  ${t("Q-Tube's thumbnail (click to change)")}`),
         },
-        [`& .ql-editor .${EMBED_CLASS}[data-kind="video"][data-thumb-identifier]::after`]: { content: '"  ·  has a thumbnail (click to change)"' },
+        [`& .ql-editor .${EMBED_CLASS}[data-kind="video"][data-thumb-identifier]::after`]: { content: cssText(`  ·  ${t("has a thumbnail (click to change)")}`) },
         [`& .ql-editor .${EMBED_CLASS}[data-kind="video"]::before`]: { content: '"▶ "', color: theme.palette.primary.main },
         [`& .ql-editor .${EMBED_CLASS}[data-kind="file"]::before`]: { content: '"📄 "' },
       })}

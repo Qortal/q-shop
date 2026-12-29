@@ -1,7 +1,7 @@
 {
   "name": "q-shop",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:marked": "vitest run --config vitest.marked.config.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --max-warnings 0"
   },

@@ -1,13 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { getContrastRatio } from "@mui/material/styles";
 import { createAppTheme, UI_THEME_IDS, type ColorMode } from "../hub-theme";
-import { themeConfig } from "./qplus-theme";
+import { themeOptions } from "../hub-theme/tokens";
+import { KIT_THEME_TEXTS, themeConfig } from "./qplus-theme";
 
 const MODES: ColorMode[] = ["light", "dark"];
 
 /** Paper and page colours as painted (the kit's surfaces can be translucent; these are not). */
 const surfaces = (theme: ReturnType<typeof createAppTheme>) =>
   [theme.palette.background.default, theme.palette.background.paper].filter((c) => c.startsWith("#"));
+
+it("marks every text of the kit's own themes for translation", () => {
+  const texts = themeOptions(themeConfig.hub20).flatMap(({ id, name, description }) => (id === "hub20" ? [] : [name, description]));
+  expect([...KIT_THEME_TEXTS, "Hub 3.0"].sort()).toEqual(texts.sort());
+});
 
 describe("Q-Shop Classic (Hub 2.0) contrast", () => {
   for (const mode of MODES) {

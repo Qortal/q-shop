@@ -33,6 +33,8 @@ import { CARD_ART_HEIGHT } from "../../../discovery/ShopGrid";
 import { visuallyHidden } from "../../../discovery/a11y";
 import { LocalBoundary, UnavailableCard } from "../LocalBoundary";
 import { useLoadedPictures } from "../../../components/common/useLoadedPictures";
+import { t, tc, tn } from "../../../i18n/i18n";
+import { num } from "../../../i18n/format";
 
 /** Coin marks shown before "+N". */
 const MAX_COINS = 5;
@@ -160,9 +162,9 @@ function CardArt({ shop, details, onLogoLoad }: { shop: ShopEntry; details: Shop
   if (logo) return <Logo data-logo src={logo} alt={shop.title} decoding="async" onLoad={onLogoLoad} />;
   const caption =
     details?.status === "retrying"
-      ? "Fetching from peers…"
+      ? t("Fetching from peers…")
       : details?.status === "failed" && details.final
-        ? "Logo not available right now"
+        ? t("Logo not available right now")
         : null;
   return (
     <>
@@ -225,12 +227,12 @@ function StoreCardView({ shop, mine, rating, favorites = 0, onOpen, onMenu, prod
   const shownCoins = coins.slice(0, MAX_COINS);
   const moreCoins = coins.length - shownCoins.length;
   const summary = [
-    `By ${shop.owner}.`,
-    rating ? `Rated ${formatRating(rating.average)} out of 5 from ${rating.count} ${rating.count === 1 ? "review" : "reviews"}.` : "",
-    favorites > 0 ? `${favorites === 1 ? "1 buyer keeps it" : `${favorites} buyers keep it`} as a favourite.` : "",
-    `Pays in ${labels.join(", ")}.`,
-    away ? "Its seller is away." : "",
-    mine ? "Your shop." : "",
+    t("By {name}.", { name: shop.owner }),
+    rating ? tn(rating.count, "Rated {rating} out of 5 from {n} review.", "Rated {rating} out of 5 from {n} reviews.", { rating: formatRating(rating.average) }) : "",
+    favorites > 0 ? tn(favorites, "{n} buyer keeps it as a favourite.", "{n} buyers keep it as a favourite.") : "",
+    t("Pays in {coins}.", { coins: labels.join(", ") }),
+    away ? t("Its seller is away.") : "",
+    mine ? t("Your shop.") : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -262,7 +264,7 @@ function StoreCardView({ shop, mine, rating, favorites = 0, onOpen, onMenu, prod
                 color: "primary.contrastText",
               }}
             >
-              Yours
+              {tc("shop", "Yours")}
             </Box>
           )}
           {away && (
@@ -281,7 +283,7 @@ function StoreCardView({ shop, mine, rating, favorites = 0, onOpen, onMenu, prod
                 color: "text.primary",
               }}
             >
-              Away
+              {tc("seller", "Away")}
             </Box>
           )}
         </Art>
@@ -323,7 +325,7 @@ function StoreCardView({ shop, mine, rating, favorites = 0, onOpen, onMenu, prod
               <Box sx={{ display: "flex", alignItems: "center", gap: 0.25, flexShrink: 0 }}>
                 <FavoriteIcon sx={{ fontSize: 16, color: "error.main" }} />
                 <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                  {favorites}
+                  {num(favorites)}
                 </Typography>
               </Box>
             )}
@@ -344,7 +346,7 @@ function StoreCardView({ shop, mine, rating, favorites = 0, onOpen, onMenu, prod
         </Box>
       </CardBox>
       <IconButton
-        aria-label={`More for ${shop.title}`}
+        aria-label={t("More for {shop}", { shop: shop.title })}
         aria-haspopup="menu"
         onClick={(event) => onMenu(shop, event.currentTarget)}
         sx={{
@@ -378,10 +380,10 @@ function SafeStoreCard(props: StoreCardProps) {
         <UnavailableCard
           component="li"
           heading={shop.title}
-          text="This shop's card couldn't be shown."
+          text={t("This shop's card couldn't be shown.")}
           action={
             <Button component={RouterLink} to={storePath(shop.owner, shop.id)} sx={{ minHeight: 44, alignSelf: "flex-start" }}>
-              Open shop
+              {t("Open shop")}
             </Button>
           }
         />

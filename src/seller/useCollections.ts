@@ -44,6 +44,7 @@ import { indexKey, notePublishedIndex } from "./productIndex";
 import { INDEX_CHANGED_TEXT, INDEX_UNREADABLE_TEXT, PrepareError, indexOnQdn, useShowNewerIndex } from "./freshIndex";
 import { LIST_BUSY_TEXT, LIST_CHANGED_TEXT, releaseListWrite, takeListWrite, useListWriteOwner } from "./listWrite";
 import { sameContent } from "./sameContent";
+import { msg, t, tn, tr } from "../i18n/i18n";
 
 export type CollectionsLoad = "loading" | "ready" | "unavailable";
 
@@ -63,9 +64,9 @@ export interface CollectionsJob {
 }
 
 export const COLLECTIONS_CHANGED_TEXT =
-  "Your collections changed on QDN since this page loaded, perhaps from another device. They're shown as they are now: make your changes again.";
+  msg("Your collections changed on QDN since this page loaded, perhaps from another device. They're shown as they are now: make your changes again.");
 export const COLLECTIONS_UNREADABLE_TEXT =
-  "Couldn't read your collections from your node, so nothing was published. Try again in a minute.";
+  msg("Couldn't read your collections from your node, so nothing was published. Try again in a minute.");
 
 /**
  * The collections as QDN serves them now: [] when there is no document (or
@@ -217,18 +218,18 @@ export function useCollections() {
     setError(null);
     setNotice(null);
     if (!name) {
-      setError("Sign in with your Qortal name to publish collections.");
+      setError(t("Sign in with your Qortal name to publish collections."));
       return false;
     }
     if (!storeId || !dataContainer?.products || dataContainer.storeId !== storeId) {
-      setError("Your shop's product list isn't loaded yet. Try again in a moment.");
+      setError(t("Your shop's product list isn't loaded yet. Try again in a moment."));
       return false;
     }
     const seen = dataContainer as unknown as DataContainerDoc;
     const working = collections;
     const needsPointer = working.length > 0 && !collectionsPointer(seen, storeId);
     if (needsPointer && !takeListWrite(lock)) {
-      setError(LIST_BUSY_TEXT);
+      setError(tr(LIST_BUSY_TEXT));
       return false;
     }
     let handedOver = false;
@@ -236,28 +237,28 @@ export function useCollections() {
     try {
       // Never over another device's changes: the document must be what this page loaded.
       const now = await readPublished(name, docId);
-      if (!now) throw new PrepareError(COLLECTIONS_UNREADABLE_TEXT);
+      if (!now) throw new PrepareError(tr(COLLECTIONS_UNREADABLE_TEXT));
       if (!same(now, published) && !isOwnPublishNotServedYet(docId, now, published)) {
         setLoaded({ key, status: "ready", published: now });
         setDraftFor(draftKey, null);
-        setNotice(COLLECTIONS_CHANGED_TEXT);
+        setNotice(tr(COLLECTIONS_CHANGED_TEXT));
         return false;
       }
       // The product list as QDN has it now, before anything is left out against it.
       const onQdn = await indexOnQdn(name, storeId, seen);
       if (onQdn.kind === "newer") {
         await showNewerIndex(seen, onQdn.merged, storeId, name);
-        setNotice(INDEX_CHANGED_TEXT);
+        setNotice(tr(INDEX_CHANGED_TEXT));
         return false;
       }
-      if (onQdn.kind === "unknown") throw new PrepareError(INDEX_UNREADABLE_TEXT);
+      if (onQdn.kind === "unknown") throw new PrepareError(tr(INDEX_UNREADABLE_TEXT));
       // Same, or behind this tab's own last publish: the page's copy is the newest.
-      if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(LIST_CHANGED_TEXT);
+      if (store.getState().global.dataContainer !== dataContainer) throw new PrepareError(tr(LIST_CHANGED_TEXT));
       const toPublish = pruneCollections(working, (id) => !!seen.products[id]);
       const built = buildCollectionsPublish({ name, storeId, collections: toPublish, dataContainer: needsPointer ? seen : null });
       const labels: Record<string, string> = {
-        [built.identifier]: toPublish.length === 1 ? "Collections · 1 collection" : `Collections · ${toPublish.length} collections`,
-        [dataContainerIdentifier(storeId)]: "Product list (points at your collections)",
+        [built.identifier]: `${t("Collections")} · ${tn(toPublish.length, "{n} collection", "{n} collections")}`,
+        [dataContainerIdentifier(storeId)]: t("Product list (points at your collections)"),
       };
       setJob({
         resources: built.resources,
@@ -273,7 +274,7 @@ export function useCollections() {
       handedOver = true;
       return true;
     } catch (e) {
-      setError(e instanceof PrepareError ? e.message : errorMessage(e, "Couldn't prepare the publish. Try again."));
+      setError(e instanceof PrepareError ? e.message : errorMessage(e, t("Couldn't prepare the publish. Try again.")));
       return false;
     } finally {
       setPreparing(false);
@@ -308,7 +309,7 @@ export function useCollections() {
   const done = useCallback(() => {
     if (!job) return;
     apply(job, new Set(job.resources.map((r) => r.identifier)));
-    dispatch(setNotification({ msg: "Collections published", alertType: "success" }));
+    dispatch(setNotification({ msg: t("Collections published"), alertType: "success" }));
     setJob(null);
     releaseListWrite(lock);
   }, [job, apply, dispatch, lock]);
@@ -318,7 +319,7 @@ export function useCollections() {
     (sent: string[]) => {
       if (job && sent.length > 0) {
         apply(job, new Set(sent));
-        dispatch(setNotification({ msg: "Not everything was published. Publish again to finish.", alertType: "info" }));
+        dispatch(setNotification({ msg: t("Not everything was published. Publish again to finish."), alertType: "info" }));
       }
       setJob(null);
       releaseListWrite(lock);

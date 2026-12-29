@@ -21,8 +21,8 @@ import { fiatPricingOf } from "../money/fiatPricing";
 import { assetCoinId, shopAssets, type ShopAsset } from "../money/coins";
 import { CoinIcon } from "../components/money/CoinIcon";
 import { formatPrice } from "../money/pricing";
-import { US, shippingCountriesOf, shippingStatesOf, shippingSummaryWithStates } from "../constants/shipping";
-import { BASE_OPTION_NAME, MAX_OPTIONS, MAX_PROFILES, MAX_ZONES, deliveryMoney as money, type DeliveryDoc, type DeliveryOption, type DeliveryProfile, type DeliveryRate, type DeliveryZone } from "../delivery/model";
+import { US, shippingCountriesOf, shippingStatesOf } from "../constants/shipping";
+import { BASE_OPTION_NAME, MAX_OPTIONS, MAX_PROFILES, MAX_ZONES, OPTION_IDEAS, PICKUP_OPTION_NAME, deliveryMoney as money, shownOptionName, type DeliveryDoc, type DeliveryOption, type DeliveryProfile, type DeliveryRate, type DeliveryZone } from "../delivery/model";
 import { fetchDeliveryDoc } from "../delivery/deliveryDoc";
 import { deliveryDraftProblem, deliveryDrafts, publishDeliveryDraft } from "./sellerDrafts";
 import { usePublishAsk, type PublishAsk } from "./usePendingChanges";
@@ -34,6 +34,9 @@ import type { SellerRow } from "./productList";
 import { NEW_PICKUP_PLACE, PickupPlaceFields } from "./PickupPlaceFields";
 import { sameDelivery } from "./sameContent";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
+import { locale, t, tc, tn } from "../i18n/i18n";
+import { shownShippingSummaryWithStates } from "../i18n/shipping";
+import { T } from "../i18n/T";
 
 const uid = new ShortUniqueId({ length: 8 });
 const clock = () => Date.now();
@@ -41,18 +44,17 @@ const newId = () => uid();
 
 /** "$5.00 · $1.00 each extra item · free from $100.00 · 30 BHC Coin + 5 each extra" */
 export function zonePrice(zone: DeliveryRate, currency: string, assets: readonly ShopAsset[] = []): string {
-  const parts = [zone.first > 0 ? money(zone.first, currency) : "Free"];
-  if (zone.extra) parts.push(`${money(zone.extra, currency)} each extra item`);
-  if (zone.freeOver) parts.push(`free from ${money(zone.freeOver, currency)}`);
+  const parts = [zone.first > 0 ? money(zone.first, currency) : tc("price", "Free")];
+  if (zone.extra) parts.push(t("{amount} each extra item", { amount: money(zone.extra, currency) }));
+  if (zone.freeOver) parts.push(t("free from {amount}", { amount: money(zone.freeOver, currency) }));
   for (const asset of assets) {
     const fee = zone.assets?.[String(asset.id)];
-    if (fee) parts.push(`${formatPrice(fee.first)} ${asset.name}${fee.extra ? ` + ${formatPrice(fee.extra)} each extra` : ""}`);
+    if (!fee) continue;
+    const first = `${formatPrice(fee.first)} ${asset.name}`;
+    parts.push(fee.extra ? t("{amount} + {extra} each extra", { amount: first, extra: formatPrice(fee.extra) }) : first);
   }
   return parts.join(" · ");
 }
-
-/** Ideas for a new option's name, the most asked for first. */
-const OPTION_IDEAS = ["Express", "Tracked", "Economy"];
 
 /** A pickup point (collected by the buyer) rather than a way of sending. */
 const isPickup = (o: DeliveryOption) => !!o.pickup || !!o.place;
@@ -114,26 +116,27 @@ function OptionsCard({ doc, onChange, disabled }: { doc: DeliveryDoc; onChange: 
     <Paper component="section" aria-labelledby="delivery-options-title" variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2, display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Box>
         <Typography id="delivery-options-title" component="h3" sx={{ fontWeight: 700, fontSize: 17 }}>
-          Delivery options
+          {t("Delivery options")}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Buyers pick one at checkout. Your zones&apos; prices below are the first option: buyers see it by your shipping profile&apos;s name
-          (Posturin, say), or by this name for the General prices. Add others, like Express or Tracked, and price them in each zone that offers them.
+          {t(
+            "Buyers pick one at checkout. Your zones' prices below are the first option: buyers see it by your shipping profile's name (Posturin, say), or by this name for the General prices. Add others, like Express or Tracked, and price them in each zone that offers them."
+          )}
         </Typography>
       </Box>
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "minmax(0, 1fr) minmax(0, 1.4fr) 44px" }, alignItems: "start" }}>
         <TextField
-          label="First option"
+          label={t("First option")}
           value={doc.base?.name ?? ""}
-          placeholder={BASE_OPTION_NAME}
+          placeholder={shownOptionName(BASE_OPTION_NAME)}
           onChange={(e) => setBase({ name: e.target.value })}
           disabled={disabled}
           slotProps={{ htmlInput: { maxLength: 40 }, inputLabel: { shrink: true } }}
         />
         <TextField
-          label="Note (optional)"
+          label={t("Note (optional)")}
           value={doc.base?.note ?? ""}
-          placeholder="5–10 days"
+          placeholder={t("5–10 days")}
           onChange={(e) => setBase({ note: e.target.value })}
           disabled={disabled}
           slotProps={{ htmlInput: { maxLength: 80 }, inputLabel: { shrink: true } }}
@@ -142,23 +145,23 @@ function OptionsCard({ doc, onChange, disabled }: { doc: DeliveryDoc; onChange: 
         {sending.map((o, i) => (
           <Box key={o.id} sx={{ display: "contents" }}>
             <TextField
-              label={`Option ${i + 2}`}
+              label={t("Option {number}", { number: i + 2 })}
               value={o.name}
               onChange={(e) => setOption(o.id, { name: e.target.value })}
               disabled={disabled}
               error={!o.name.trim()}
-              helperText={!o.name.trim() ? "Name it, or remove it" : undefined}
+              helperText={!o.name.trim() ? t("Name it, or remove it") : undefined}
               slotProps={{ htmlInput: { maxLength: 40 }, inputLabel: { shrink: true } }}
             />
             <TextField
-              label="Note (optional)"
+              label={t("Note (optional)")}
               value={o.note ?? ""}
-              placeholder="1–3 days"
+              placeholder={t("1–3 days")}
               onChange={(e) => setOption(o.id, { note: e.target.value })}
               disabled={disabled}
               slotProps={{ htmlInput: { maxLength: 80 }, inputLabel: { shrink: true } }}
             />
-            <IconButton aria-label={`Remove the option ${o.name || i + 2}`} onClick={() => removeOption(o.id)} disabled={disabled} sx={{ width: 44, height: 44, mt: 0.5 }}>
+            <IconButton aria-label={t("Remove the option {name}", { name: shownOptionName(o.name) || i + 2 })} onClick={() => removeOption(o.id)} disabled={disabled} sx={{ width: 44, height: 44, mt: 0.5 }}>
               <DeleteOutlineOutlinedIcon />
             </IconButton>
           </Box>
@@ -166,19 +169,19 @@ function OptionsCard({ doc, onChange, disabled }: { doc: DeliveryDoc; onChange: 
       </Box>
       {!full && (
         <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-          <Button startIcon={<AddIcon />} onClick={() => addOption({ name: ideas[0] ?? `Option ${sending.length + 2}` })} disabled={disabled} sx={{ minHeight: 44 }}>
-            Add an option
+          <Button startIcon={<AddIcon />} onClick={() => addOption({ name: ideas[0] ?? `Option ${sending.length + 2}` /* published: in English, as its ideas are */ })} disabled={disabled} sx={{ minHeight: 44 }}>
+            {t("Add an option")}
           </Button>
           {ideas.slice(0, 3).map((idea) => (
             <Button key={idea} variant="outlined" color="inherit" size="small" onClick={() => addOption({ name: idea })} disabled={disabled} sx={{ minHeight: 36 }}>
-              {idea}
+              {shownOptionName(idea)}
             </Button>
           ))}
         </Box>
       )}
       {sending.length > 0 && (
         <Typography variant="body2" color="text.secondary">
-          Open a zone to price each option there. An option a zone doesn&apos;t price isn&apos;t offered for it.
+          {t("Open a zone to price each option there. An option a zone doesn't price isn't offered for it.")}
         </Typography>
       )}
     </Paper>
@@ -199,37 +202,36 @@ function PickupPointsCard({ doc, onChange, disabled }: { doc: DeliveryDoc; onCha
     <Paper component="section" aria-labelledby="pickup-points-title" variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2, display: "flex", flexDirection: "column", gap: 1.5 }}>
       <Box>
         <Typography id="pickup-points-title" component="h3" sx={{ fontWeight: 700, fontSize: 17 }}>
-          Pickup points
+          {t("Pickup points")}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Places buyers collect their order themselves. They&apos;re free for buyers in their country, and checkout asks who collects it and how to reach
-          them instead of an address.
+          {t("Places buyers collect their order themselves. They're free for buyers in their country, and checkout asks who collects it and how to reach them instead of an address.")}
         </Typography>
       </Box>
       {points.map((o, i) => (
         <Box key={o.id} sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr) 44px", sm: "minmax(0, 1fr) minmax(0, 1.4fr) 44px" }, alignItems: "start" }}>
           <TextField
-            label={points.length > 1 ? `Pickup point ${i + 1}` : "Pickup point"}
+            label={points.length > 1 ? t("Pickup point {number}", { number: i + 1 }) : t("Pickup point")}
             value={o.name}
             onChange={(e) => setOption(o.id, { name: e.target.value })}
             disabled={disabled}
             error={!o.name.trim()}
-            helperText={!o.name.trim() ? "Name it, or remove it" : undefined}
-            placeholder="Pick up at the market"
+            helperText={!o.name.trim() ? t("Name it, or remove it") : undefined}
+            placeholder={t("Pick up at the market")}
             slotProps={{ htmlInput: { maxLength: 40 }, inputLabel: { shrink: true } }}
             sx={{ gridColumn: { xs: "1", sm: "auto" } }}
           />
           <TextField
-            label="Note (optional)"
+            label={t("Note (optional)")}
             value={o.note ?? ""}
-            placeholder="Ring at the side door"
+            placeholder={t("Ring at the side door")}
             onChange={(e) => setOption(o.id, { note: e.target.value })}
             disabled={disabled}
             slotProps={{ htmlInput: { maxLength: 80 }, inputLabel: { shrink: true } }}
             sx={{ gridColumn: { xs: "1", sm: "auto" }, gridRow: { xs: 2, sm: "auto" } }}
           />
           <IconButton
-            aria-label={`Remove the pickup point ${o.name || i + 1}`}
+            aria-label={t("Remove the pickup point {name}", { name: shownOptionName(o.name) || i + 1 })}
             onClick={() => removeOption(o.id)}
             disabled={disabled}
             sx={{ width: 44, height: 44, mt: 0.5, gridColumn: { xs: 2, sm: "auto" }, gridRow: { xs: 1, sm: "auto" } }}
@@ -237,11 +239,11 @@ function PickupPointsCard({ doc, onChange, disabled }: { doc: DeliveryDoc; onCha
             <DeleteOutlineOutlinedIcon />
           </IconButton>
           {o.place ? (
-            <PickupPlaceFields place={o.place} onChange={(place) => setOption(o.id, { place })} disabled={disabled} name={o.name} />
+            <PickupPlaceFields place={o.place} onChange={(place) => setOption(o.id, { place })} disabled={disabled} name={shownOptionName(o.name)} />
           ) : (
             <Box sx={{ gridColumn: "1 / -1", mt: -1 }}>
               <Button size="small" onClick={() => setOption(o.id, { place: { ...NEW_PICKUP_PLACE } })} disabled={disabled} sx={{ minHeight: 44 }}>
-                Add the pickup address, days and hours
+                {t("Add the pickup address, days and hours")}
               </Button>
             </Box>
           )}
@@ -249,16 +251,16 @@ function PickupPointsCard({ doc, onChange, disabled }: { doc: DeliveryDoc; onCha
       ))}
       {full ? (
         <Typography variant="body2" color="text.secondary">
-          A shop has up to {MAX_OPTIONS + 1} delivery options and pickup points in all.
+          {tn(MAX_OPTIONS + 1, "A shop has up to {n} delivery option or pickup point in all.", "A shop has up to {n} delivery options and pickup points in all.")}
         </Typography>
       ) : (
         <Button
           startIcon={<StorefrontOutlinedIcon />}
-          onClick={() => addOption({ name: points.length ? `Pick up ${points.length + 1}` : "Pick up", pickup: true, place: { ...NEW_PICKUP_PLACE } })}
+          onClick={() => addOption({ name: points.length ? `${PICKUP_OPTION_NAME} ${points.length + 1}` : PICKUP_OPTION_NAME, pickup: true, place: { ...NEW_PICKUP_PLACE } })}
           disabled={disabled}
           sx={{ alignSelf: "flex-start", minHeight: 44 }}
         >
-          Add a pickup point
+          {t("Add a pickup point")}
         </Button>
       )}
     </Paper>
@@ -275,26 +277,25 @@ function ProfileNameDialog({ name: initial, onSave, onClose }: { name: string; o
     <ResponsiveDialog
       open
       onClose={onClose}
-      title="Name the shipping profile"
+      title={t("Name the shipping profile")}
       maxWidth="xs"
       actions={
         <>
           <Button color="inherit" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button variant="contained" disabled={!clean} onClick={() => onSave(clean)}>
-            Save name
+            {t("Save name")}
           </Button>
         </>
       }
     >
       {/* Simon: "explain that it is what the customer will see". */}
       <Typography variant="body2" color="text.secondary" sx={{ pt: 1 }}>
-        Buyers see this name at checkout when they choose how it&apos;s delivered, with its price, and on their order. Call it what it is to them: the
-        service, or the kind of delivery.
+        {t("Buyers see this name at checkout when they choose how it's delivered, with its price, and on their order. Call it what it is to them: the service, or the kind of delivery.")}
       </Typography>
       <TextField
-        label="Name buyers see"
+        label={t("Name buyers see")}
         value={name}
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => {
@@ -302,7 +303,7 @@ function ProfileNameDialog({ name: initial, onSave, onClose }: { name: string; o
         }}
         autoFocus
         fullWidth
-        helperText="Postbox, Tracked post, DHL Express, Courier…"
+        helperText={t("Postbox, Tracked post, DHL Express, Courier…")}
         slotProps={{ htmlInput: { maxLength: 60 } }}
         sx={{ mt: 2 }}
       />
@@ -332,36 +333,36 @@ function ZoneRows({
   if (zones.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary">
-        No zones yet: delivery is free wherever the shop ships. Add a zone to charge for it.
+        {t("No zones yet: delivery is free wherever the shop ships. Add a zone to charge for it.")}
       </Typography>
     );
   }
   return (
     <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none" }}>
       {zones.map((zone, i) => {
-        const where = shippingSummaryWithStates(zone.countries, zone.states ?? null);
+        const where = shownShippingSummaryWithStates(zone.countries, zone.states ?? null);
         // A zone is called by where it goes ("The United States: Oregon"): zones have no names of their own (Simon, 2026-10-25).
-        const title = where.charAt(0).toUpperCase() + where.slice(1);
+        const title = where.charAt(0).toLocaleUpperCase(locale()) + where.slice(1);
         return (
           <Box component="li" key={zone.id} sx={{ display: "flex", alignItems: "center", gap: 1, py: 1, borderTop: i === 0 ? 0 : 1, borderColor: "divider" }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{title}</Typography>
               <Typography variant="body2">
-                {options.length > 0 ? `${baseName || BASE_OPTION_NAME}: ` : ""}
+                {options.length > 0 ? `${shownOptionName(baseName || BASE_OPTION_NAME)}: ` : ""}
                 {zonePrice(zone, currency, assets)}
               </Typography>
               {options
                 .filter((o) => zone.rates?.[o.id])
                 .map((o) => (
                   <Typography key={o.id} variant="body2">
-                    {o.name}: {zonePrice(zone.rates![o.id], currency, assets)}
+                    {shownOptionName(o.name)}: {zonePrice(zone.rates![o.id], currency, assets)}
                   </Typography>
                 ))}
             </Box>
-            <IconButton aria-label={`Edit zone: ${title}`} onClick={() => onEdit(zone)} disabled={disabled} sx={{ width: 44, height: 44 }}>
+            <IconButton aria-label={t("Edit zone: {zone}", { zone: title })} onClick={() => onEdit(zone)} disabled={disabled} sx={{ width: 44, height: 44 }}>
               <EditOutlinedIcon />
             </IconButton>
-            <IconButton aria-label={`Remove zone: ${title}`} onClick={() => onRemove(zone)} disabled={disabled} sx={{ width: 44, height: 44 }}>
+            <IconButton aria-label={t("Remove zone: {zone}", { zone: title })} onClick={() => onRemove(zone)} disabled={disabled} sx={{ width: 44, height: 44 }}>
               <DeleteOutlineOutlinedIcon />
             </IconButton>
           </Box>
@@ -378,33 +379,37 @@ function ZoneRows({
  */
 function AssetsCard({ assets, onEditShop }: { assets: readonly ShopAsset[]; onEditShop?: () => void }) {
   if (assets.length === 0) return null;
-  const otherwise = (asset: ShopAsset) =>
-    asset.price?.from === "market"
-      ? "converts at the Q-Assets trade portal price"
-      : asset.price?.from === "seller"
-        ? `converts at your rate, 1 ${asset.name} = ${formatPrice(asset.price.qort)} QORT`
-        : `can't be paid in ${asset.name}`;
   return (
-    <Paper component="section" aria-label="Delivery in Q-Assets" variant="outlined" sx={{ p: 2, borderRadius: 2, display: "flex", flexDirection: "column", gap: 1 }}>
+    <Paper component="section" aria-label={t("Delivery in Q-Assets")} variant="outlined" sx={{ p: 2, borderRadius: 2, display: "flex", flexDirection: "column", gap: 1 }}>
       <Typography component="h3" sx={{ fontWeight: 700 }}>
-        Delivery in Q-Assets
+        {t("Delivery in Q-Assets")}
       </Typography>
       <Typography variant="body2" color="text.secondary">
-        Give a zone its own price in a Q-Asset (Edit zone → In Q-Assets), or fill it from the trade portal. Delivery without one:
+        {t("Give a zone its own price in a Q-Asset (Edit zone → In Q-Assets), or fill it from the trade portal. Delivery without one:")}
       </Typography>
       <Box component="ul" sx={{ m: 0, pl: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 0.75 }}>
         {assets.map((asset) => (
           <Box component="li" key={asset.id} sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <CoinIcon coin={assetCoinId(asset.id)} size={20} label={asset.name} />
             <Typography variant="body2">
-              <strong>{asset.name}</strong>: {otherwise(asset)}.
+              <T
+                text={
+                  asset.price?.from === "market"
+                    ? "<b>{asset}</b>: converts at the Q-Assets trade portal price."
+                    : asset.price?.from === "seller"
+                      ? "<b>{asset}</b>: converts at your rate, 1 {asset} = {qort} QORT."
+                      : "<b>{asset}</b>: can't be paid in {asset}."
+                }
+                tags={{ b: (x) => <strong>{x}</strong> }}
+                vars={{ asset: asset.name, qort: asset.price?.from === "seller" ? formatPrice(asset.price.qort) : "" }}
+              />
             </Typography>
           </Box>
         ))}
       </Box>
       {onEditShop && (
         <Button onClick={onEditShop} sx={{ alignSelf: "flex-start", minHeight: 44 }}>
-          Change in Edit shop
+          {t("Change in Edit shop")}
         </Button>
       )}
     </Paper>
@@ -471,7 +476,7 @@ export function DeliveryTab({
   const known = useMemo(() => new Set(rows.map((r) => r.productId)), [rows]);
   const productCount = (profile: DeliveryProfile) => {
     const n = rows.length ? profile.products.filter((id) => known.has(id)).length : profile.products.length;
-    return n === 1 ? "1 product" : `${n} products`;
+    return tn(n, "{n} product", "{n} products");
   };
 
   const saveZone = (profileId: string | null, zone: DeliveryZone) => {
@@ -495,7 +500,7 @@ export function DeliveryTab({
     setChoosing(null);
   };
   const addProfile = () => {
-    const profile: DeliveryProfile = { id: newId(), name: `Profile ${doc.profiles.length + 1}`, products: [], zones: [] };
+    const profile: DeliveryProfile = { id: newId(), name: `Profile ${doc.profiles.length + 1}` /* published: in English */, products: [], zones: [] };
     change({ ...doc, profiles: [...doc.profiles, profile] });
     setRenaming({ id: profile.id, name: profile.name });
   };
@@ -511,7 +516,7 @@ export function DeliveryTab({
     if (outcome.kind === "done" && outcome.doc) {
       setLoad({ key, status: "ready", doc: outcome.doc });
       deliveryDrafts.set(dKey, null);
-      dispatch(setNotification({ alertType: "success", msg: "Delivery prices published" }));
+      dispatch(setNotification({ alertType: "success", msg: t("Delivery prices published") }));
     } else if (outcome.kind === "failed") setError(outcome.message);
   };
   // The page's Publish changes bar asked for it.
@@ -519,7 +524,7 @@ export function DeliveryTab({
 
   if (!ready || current.status === "loading") {
     return (
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }} aria-busy="true" aria-label="Loading delivery prices">
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }} aria-busy="true" aria-label={t("Loading delivery prices")}>
         <Skeleton variant="rounded" height={120} />
         <Skeleton variant="rounded" height={120} />
       </Box>
@@ -531,11 +536,11 @@ export function DeliveryTab({
         severity="warning"
         action={
           <Button color="inherit" onClick={() => setRetry((n) => n + 1)} sx={{ minHeight: 44 }}>
-            Try again
+            {t("Try again")}
           </Button>
         }
       >
-        Your delivery prices couldn&apos;t be read from your node right now.
+        {t("Your delivery prices couldn't be read from your node right now.")}
       </Alert>
     );
   }
@@ -543,8 +548,8 @@ export function DeliveryTab({
   const busy = publishing;
   const currencyNote =
     doc.currency === "QORT"
-      ? "Prices are in QORT (buyers paying in ARRR pay them at the node's rate)."
-      : `Prices are in ${doc.currency}, your shop's currency (QORT and ARRR follow from your rates).`;
+      ? t("Prices are in QORT (buyers paying in ARRR pay them at the node's rate).")
+      : t("Prices are in {currency}, your shop's currency (QORT and ARRR follow from your rates).", { currency: doc.currency });
 
   // Where the shop ships (Edit shop), for a first zone in one step.
   const everywhere = shippingCountriesOf(store);
@@ -552,28 +557,28 @@ export function DeliveryTab({
   const profileCard = (profile: DeliveryProfile | null) => {
     const zones = profile ? profile.zones : doc.general.zones;
     const id = profile?.id ?? null;
-    const title = profile ? profile.name : "General";
+    const title = profile ? profile.name : t("General");
     return (
-      <Paper key={profile?.id ?? "general"} component="section" aria-label={`Shipping profile: ${title}`} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2, display: "flex", flexDirection: "column", gap: 1 }}>
+      <Paper key={profile?.id ?? "general"} component="section" aria-label={t("Shipping profile: {name}", { name: title })} variant="outlined" sx={{ p: { xs: 1.5, sm: 2 }, borderRadius: 2, display: "flex", flexDirection: "column", gap: 1 }}>
         <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1, flexWrap: "wrap" }}>
           <Box sx={{ flex: "1 1 220px", minWidth: 0 }}>
             <Typography component="h3" sx={{ fontWeight: 700, fontSize: 17, overflowWrap: "anywhere" }}>
               {title}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {profile ? productCount(profile) : "Every product not in another profile"}
+              {profile ? productCount(profile) : t("Every product not in another profile")}
             </Typography>
           </Box>
           {profile && (
             <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
               <Button variant="outlined" color="inherit" onClick={() => setChoosing(profile.id)} disabled={busy} sx={{ minHeight: 44 }}>
-                Choose products
+                {t("Choose products")}
               </Button>
               <Button color="inherit" onClick={() => setRenaming({ id: profile.id, name: profile.name })} disabled={busy} sx={{ minHeight: 44 }}>
-                Rename
+                {t("Rename")}
               </Button>
               <Button color="error" onClick={() => change({ ...doc, profiles: doc.profiles.filter((p) => p.id !== profile.id) })} disabled={busy} sx={{ minHeight: 44 }}>
-                Delete
+                {t("Delete")}
               </Button>
             </Box>
           )}
@@ -597,11 +602,11 @@ export function DeliveryTab({
               disabled={busy}
               sx={{ minHeight: 44 }}
             >
-              One price everywhere you ship
+              {t("One price everywhere you ship")}
             </Button>
           )}
           <Button startIcon={<AddIcon />} onClick={() => setEditing({ profile: id, zone: null })} disabled={busy || zones.length >= MAX_ZONES} sx={{ minHeight: 44 }}>
-            Add a zone
+            {t("Add a zone")}
           </Button>
         </Box>
       </Paper>
@@ -614,11 +619,11 @@ export function DeliveryTab({
         <LocalShippingOutlinedIcon sx={{ mt: 0.25, color: "text.secondary" }} aria-hidden />
         <Box>
           <Typography component="h2" sx={{ fontSize: 18, fontWeight: 700 }}>
-            Delivery
+            {t("Delivery")}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Buyers pay delivery at checkout, as one more line of their order. {currencyNote} Which countries you ship to at all is set under Shop
-            Settings → Edit shop.
+            {t("Buyers pay delivery at checkout, as one more line of their order.")} {currencyNote}{" "}
+            {t("Which countries you ship to at all is set under Shop Settings → Edit shop.")}
           </Typography>
         </Box>
       </Box>
@@ -627,12 +632,14 @@ export function DeliveryTab({
           severity="warning"
           action={
             <Button color="inherit" onClick={() => change({ ...doc, currency: shopCurrency })} sx={{ minHeight: 44 }}>
-              Use {shopCurrency}
+              {t("Use {currency}", { currency: shopCurrency })}
             </Button>
           }
         >
-          These prices are in {doc.currency}, but the shop now prices in {shopCurrency}, so buyers can&apos;t be charged for delivery until you check
-          them in {shopCurrency} and publish.
+          {t("These prices are in {old}, but the shop now prices in {currency}, so buyers can't be charged for delivery until you check them in {currency} and publish.", {
+            old: doc.currency,
+            currency: shopCurrency,
+          })}
         </Alert>
       )}
       <OptionsCard doc={doc} onChange={change} disabled={busy} />
@@ -641,17 +648,17 @@ export function DeliveryTab({
       {profileCard(null)}
       {doc.profiles.map((p) => profileCard(p))}
       <Button variant="outlined" startIcon={<AddIcon />} onClick={addProfile} disabled={busy || doc.profiles.length >= MAX_PROFILES} sx={{ alignSelf: "flex-start", minHeight: 44 }}>
-        Add a shipping profile
+        {t("Add a shipping profile")}
       </Button>
       <Typography variant="body2" color="text.secondary">
-        A shipping profile gives some products their own prices, under the name buyers choose at checkout: Postbox or DHL Express, say.
+        {t("A shipping profile gives some products their own prices, under the name buyers choose at checkout: Postbox or DHL Express, say.")}
       </Typography>
       {error && <Alert severity="error">{error}</Alert>}
       {/* Publishing and discarding are the Publish changes button's (seller/PublishBar.tsx). */}
       {busy && (
         <Box role="status" sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           <CircularProgress size={18} />
-          <Typography variant="body2">Publishing your delivery prices: Hub asks you to confirm.</Typography>
+          <Typography variant="body2">{t("Publishing your delivery prices: Hub asks you to confirm.")}</Typography>
         </Box>
       )}
 

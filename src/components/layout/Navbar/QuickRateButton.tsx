@@ -11,6 +11,7 @@ import CurrencyExchangeOutlinedIcon from "@mui/icons-material/CurrencyExchangeOu
 import type { RootState } from "../../../state/store";
 import { fiatPricingOf, rateToText } from "../../../money/fiatRates";
 import { lazyWithRetry } from "../../../utils/lazyWithRetry";
+import { t } from "../../../i18n/i18n";
 
 const QuickRateDialog = lazyWithRetry(() => import("../../../seller/QuickRateDialog").then((m) => ({ default: m.QuickRateDialog })));
 
@@ -25,13 +26,13 @@ export function QuickRateButton({ phone }: { phone: boolean }) {
   const rate = `${rateToText(pricing.rates.QORT)} ${pricing.currency}`;
   return (
     <>
-      <Tooltip title="Change the QORT rate">
+      <Tooltip title={t("Change the QORT rate")}>
         <Button
           variant="outlined"
           color="inherit"
           className="qp-quick-rate"
           onClick={() => setOpen(true)}
-          aria-label={`QORT rate: 1 QORT = ${rate}. Change it`}
+          aria-label={t("QORT rate: 1 QORT = {rate}. Change it", { rate })}
           startIcon={<CurrencyExchangeOutlinedIcon aria-hidden />}
           sx={{
             flexShrink: 0,

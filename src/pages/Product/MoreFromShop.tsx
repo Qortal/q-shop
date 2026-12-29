@@ -12,6 +12,7 @@ import { productRowsFromContainer, type ProductRow } from "../Store/shopData";
 import { useCatalogueLoader } from "../../seller/useCatalogueLoader";
 import { ProductTile, Row } from "../../discovery/NewProductsStrip";
 import { storePath } from "../../qdn/links";
+import { t } from "../../i18n/i18n";
 
 export const MORE_FROM_SHOP = 8;
 
@@ -72,7 +73,7 @@ export function MoreFromShop({
     <Box component="section" ref={ref} aria-labelledby={headingId} sx={{ display: "flex", flexDirection: "column", gap: 1.5, minWidth: 0, mt: 2 }}>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
         <Typography id={headingId} component="h2" sx={{ fontSize: 18, fontWeight: 700, overflowWrap: "anywhere" }}>
-          More from {shopTitle}
+          {t("More from {shop}", { shop: shopTitle })}
         </Typography>
         <Link
           component={RouterLink}
@@ -80,7 +81,7 @@ export function MoreFromShop({
           underline="hover"
           sx={{ fontSize: 14, fontWeight: 600, minHeight: 44, display: "inline-flex", alignItems: "center", px: 0.5, flexShrink: 0 }}
         >
-          See the shop
+          {t("See the shop")}
         </Link>
       </Box>
       {items.length > 0 && (

@@ -34,6 +34,7 @@ import { ShopCart, type CheckoutGate } from "./ShopCart";
 import { useCartData, type ShopCartView } from "./useCartData";
 import { usePendingOrders } from "./usePendingOrders";
 import { itemCount, type CartShop, type CartViewLine } from "./cartLines";
+import { t, tn } from "../../i18n/i18n";
 
 interface OpenCheckout {
   /** The cart being checked out: a shop is its owner plus its shop id. */
@@ -75,15 +76,15 @@ export function Cart() {
   const buyer: CheckoutBuyer | null =
     user?.name && user.address && user.publicKey ? { name: user.name, address: user.address, publicKey: user.publicKey } : null;
   const gate: CheckoutGate = !user
-    ? { allowed: false, reason: "Sign in to check out." }
+    ? { allowed: false, reason: t("Sign in to check out.") }
     : !buyer
-      ? { allowed: false, reason: "Orders are published under your Qortal name: register one in Hub to check out." }
+      ? { allowed: false, reason: t("Orders are published under your Qortal name: register one in Hub to check out.") }
       : { allowed: true };
 
   const items = views.reduce((sum, view) => sum + itemCount(Object.values(view.cart.orders)), 0);
   const subtitle =
     views.length > 0
-      ? `${items} ${items === 1 ? "item" : "items"} from ${views.length} ${views.length === 1 ? "shop" : "shops"}`
+      ? tn(views.length, "{items} from {n} shop", "{items} from {n} shops", { items: tn(items, "{n} item", "{n} items") })
       : undefined;
 
   const changeQuantity = (view: ShopCartView, line: CartViewLine, quantity: number) => {
@@ -99,7 +100,7 @@ export function Cart() {
       order: { ...order },
       index: Object.keys(view.cart.orders).indexOf(line.productId),
       lastUpdated: view.cart.lastUpdated,
-      title: line.product?.title || "Item",
+      title: line.product?.title || t("Item"),
     });
     dispatch(removeProductFromCart({ storeId: view.storeId, storeOwner: view.owner, productId: line.productId }));
   };
@@ -175,7 +176,7 @@ export function Cart() {
 
   return (
     <>
-      <PageHeader title="Cart" subtitle={subtitle} />
+      <PageHeader title={t("Cart")} subtitle={subtitle} />
 
       {!user && (
         <Alert
@@ -183,11 +184,11 @@ export function Cart() {
           sx={{ mb: 2 }}
           action={
             <Button color="inherit" size="small" onClick={signIn} disabled={authenticating} sx={{ minHeight: 40 }}>
-              {authenticating ? "Signing in…" : "Sign in"}
+              {authenticating ? t("Signing in…") : t("Sign in")}
             </Button>
           }
         >
-          Sign in to check out. Your cart stays on this device.
+          {t("Sign in to check out. Your cart stays on this device.")}
         </Alert>
       )}
 
@@ -198,11 +199,11 @@ export function Cart() {
           onClose={() => setRecorded(null)}
           action={
             <Button color="inherit" onClick={() => navigate("/my-orders")} sx={{ minHeight: 44 }}>
-              View my orders
+              {t("View my orders")}
             </Button>
           }
         >
-          Order recorded{recorded.store.title ? ` for ${recorded.store.title}` : ""}.
+          {recorded.store.title ? t("Order recorded for {shop}.", { shop: recorded.store.title }) : t("Order recorded.")}
         </Alert>
       )}
 
@@ -211,9 +212,9 @@ export function Cart() {
       {views.length === 0 ? (
         <EmptyState
           icon={<ShoppingCartOutlinedIcon />}
-          title="Your cart is empty"
-          description="Add products from any shop: they stay here until you check out."
-          actionLabel="Browse shops"
+          title={t("Your cart is empty")}
+          description={t("Add products from any shop: they stay here until you check out.")}
+          actionLabel={t("Browse shops")}
           onAction={() => navigate("/")}
         />
       ) : (
@@ -259,10 +260,10 @@ export function Cart() {
         onClose={(_, reason) => {
           if (reason !== "clickaway") setRemoved(null);
         }}
-        message={removed ? `${removed.title} removed` : ""}
+        message={removed ? t("{name} removed", { name: removed.title }) : ""}
         action={
           <Button color="inherit" onClick={undoRemove} sx={{ minHeight: 44, fontWeight: 700 }}>
-            Undo
+            {t("Undo")}
           </Button>
         }
         // Above the phone's bottom bar (https://github.com/SJQortal/Q-Apps-Plus/blob/main/docs/QORTAL.md → pitfall 6).

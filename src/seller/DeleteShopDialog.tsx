@@ -20,6 +20,8 @@ import { collectionsPointer } from "../qdn/collections";
 import { FormError } from "./FormError";
 import { PublishProductsDialog } from "./PublishProductsDialog";
 import { useDeleteShop } from "./useDeleteShop";
+import { t, tn } from "../i18n/i18n";
+import { T } from "../i18n/T";
 
 export function DeleteShopDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
@@ -39,15 +41,23 @@ export function DeleteShopDialog({ onClose }: { onClose: () => void }) {
   const [sending, setSending] = useState(false);
   const shortId = currentStore?.id ? shortStoreIdOf(currentStore.id) : "";
   const instructionId = useId();
-  const title = currentStore?.title || "your shop";
+  const title = currentStore?.title || t("your shop");
   const ownList = dataContainer && currentStore && dataContainer.storeId === currentStore.id ? dataContainer : null;
   const products = ownList ? Object.keys(ownList.products ?? {}).length : null;
   const hasCollections = !!ownList && !!currentStore && !!collectionsPointer(ownList, currentStore.id);
-  const parts = [
-    products === null ? "all its products" : products === 1 ? "its product" : products > 1 ? `its ${products} products` : null,
-    hasCollections ? "its collections" : null,
-  ].filter(Boolean) as string[];
-  const what = parts.length > 0 ? ` and ${parts.join(" and ")}` : "";
+  // What goes, for "This deletes …".
+  const what =
+    products === null
+      ? hasCollections
+        ? t("{shop} and all its products and its collections", { shop: title })
+        : t("{shop} and all its products", { shop: title })
+      : products === 0
+        ? hasCollections
+          ? t("{shop} and its collections", { shop: title })
+          : title
+        : hasCollections
+          ? tn(products, "{shop} and its product and its collections", "{shop} and its {n} products and its collections", { shop: title })
+          : tn(products, "{shop} and its product", "{shop} and its {n} products", { shop: title });
   const confirmed = shortId !== "" && typed.trim() === shortId;
 
   const run = async () => {
@@ -63,7 +73,7 @@ export function DeleteShopDialog({ onClose }: { onClose: () => void }) {
         publicKey={publicKey}
         order="given"
         verb="delete"
-        settledNote="Your shop leaves every list as soon as the shop itself is sent."
+        settledNote={t("Your shop leaves every list as soon as the shop itself is sent.")}
         onDone={() => {
           del.done();
           onClose();
@@ -83,14 +93,14 @@ export function DeleteShopDialog({ onClose }: { onClose: () => void }) {
     <ResponsiveDialog
       open
       onClose={working ? () => {} : onClose}
-      title="Delete shop?"
+      title={t("Delete shop?")}
       maxWidth="xs"
       dismissible={!working}
       busy={working}
       actions={
         <>
           <Button color="inherit" onClick={onClose} disabled={working}>
-            Cancel
+            {t("Cancel")}
           </Button>
           <Button
             variant="contained"
@@ -99,37 +109,41 @@ export function DeleteShopDialog({ onClose }: { onClose: () => void }) {
             disabled={!confirmed || working}
             startIcon={working ? <CircularProgress size={18} color="inherit" /> : <DeleteOutlineOutlinedIcon />}
           >
-            Delete shop
+            {t("Delete shop")}
           </Button>
         </>
       }
     >
       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         <Alert severity="warning">
-          This deletes {title}
-          {what}: buyers can no longer find, open or order anything from it, here or in Q-Shop. It can&apos;t be undone.
+          {t("This deletes {what}: buyers can no longer find, open or order anything from it, here or in Q-Shop. It can't be undone.", { what })}
         </Alert>
         <Typography variant="body2" color="text.secondary">
-          Orders and reviews stay: buyers keep their orders in My orders, and you keep the order mails in Q-Mail. This shop&apos;s orders
-          no longer show on a seller page, so handle open orders first.
+          {t("Orders and reviews stay: buyers keep their orders in My orders, and you keep the order mails in Q-Mail. This shop's orders no longer show on a seller page, so handle open orders first.")}
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          If you open a shop with the same id later, it starts empty, and this shop&apos;s orders and reviews show there again.
+          {t("If you open a shop with the same id later, it starts empty, and this shop's orders and reviews show there again.")}
         </Typography>
         <Typography id={instructionId}>
-          To go ahead, type your shop id,{" "}
-          <Box component="strong" sx={{ fontFamily: "monospace", overflowWrap: "anywhere" }}>
-            {shortId}
-          </Box>
-          .
+          <T
+            text="To go ahead, type your shop id, <id>{id}</id>."
+            tags={{
+              id: (id) => (
+                <Box component="strong" sx={{ fontFamily: "monospace", overflowWrap: "anywhere" }}>
+                  {id}
+                </Box>
+              ),
+            }}
+            vars={{ id: shortId }}
+          />
         </Typography>
         <TextField
-          label="Shop id"
+          label={t("Shop id")}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
           fullWidth
           disabled={working}
-          helperText={`Type ${shortId} to confirm.`}
+          helperText={t("Type {id} to confirm.", { id: shortId })}
           slotProps={{
             htmlInput: {
               autoComplete: "off",
@@ -141,8 +155,9 @@ export function DeleteShopDialog({ onClose }: { onClose: () => void }) {
           }}
         />
         <Typography variant="body2" color="text.secondary">
-          Hub asks you to confirm: one publish for the shop, its product list{hasCollections ? ", its collections" : ""} and each
-          catalogue, with a small fee each.
+          {hasCollections
+            ? t("Hub asks you to confirm: one publish for the shop, its product list, its collections and each catalogue, with a small fee each.")
+            : t("Hub asks you to confirm: one publish for the shop, its product list and each catalogue, with a small fee each.")}
         </Typography>
         <FormError message={del.error} />
       </Box>

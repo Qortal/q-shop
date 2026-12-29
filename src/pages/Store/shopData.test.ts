@@ -16,6 +16,7 @@ import {
   type CatalogueMap,
   type ProductRow,
 } from "./shopData";
+import { setTexts } from "../../i18n/i18n";
 import { CATALOGUE_ID, catalogue, chair, dataContainer, mug, poster } from "../../test/fixtures/shop";
 
 const row = (over: Partial<ProductRow> & { productId: string }): ProductRow => ({
@@ -189,6 +190,14 @@ describe("search", () => {
     expect(matchesSearch(mug, ["a", "kitchen"])).toBe(true);
     expect(matchesSearch(mug, ["mug", "poster"])).toBe(false);
     expect(matchesSearch(undefined, ["mug"])).toBe(false);
+  });
+
+  it("finds a category by its name in the app's language too", () => {
+    setTexts("de", { Kitchen: "Küche" });
+    expect(matchesSearch(mug, ["küche"])).toBe(true);
+    expect(matchesSearch(mug, ["kitchen"])).toBe(true);
+    setTexts("en");
+    expect(matchesSearch(mug, ["küche"])).toBe(false);
   });
 
   it("reads at most 30 catalogues, in list order, and says when it stopped", () => {

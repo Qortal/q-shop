@@ -27,6 +27,8 @@ import type { FavoriteProduct, FavoriteShop } from "../../favorites/model";
 import { productPath, storePath } from "../../qdn/links";
 import { qortPrice } from "../../money/pricing";
 import { useCatalogue } from "../Store/useShopData";
+import { t } from "../../i18n/i18n";
+import { num } from "../../i18n/format";
 
 type TabKey = "shops" | "products";
 
@@ -57,7 +59,7 @@ function FavoriteProductDetails({ fav, shopTitle }: { fav: FavoriteProduct; shop
             {title}
           </Link>
         ) : gone ? (
-          <Typography color="text.secondary">{status === "unavailable" ? "Not available on your node right now" : "No longer in its shop"}</Typography>
+          <Typography color="text.secondary">{status === "unavailable" ? t("Not available on your node right now") : t("No longer in its shop")}</Typography>
         ) : (
           <Skeleton width="50%" />
         )}
@@ -68,7 +70,7 @@ function FavoriteProductDetails({ fav, shopTitle }: { fav: FavoriteProduct; shop
         </Typography>
       </Box>
       {product && <AmountTag value={qortPrice(product as never)} coin="QORT" size="small" />}
-      <FavoriteButton fav={fav} label={title || "this product"} />
+      <FavoriteButton fav={fav} label={title || t("this product")} />
     </>
   );
 }
@@ -81,7 +83,7 @@ function MissingShopRow({ fav }: { fav: FavoriteShop }) {
           {fav.shortStoreId}
         </Link>
         <Typography variant="body2" color="text.secondary">
-          by {fav.owner} · not in the shops list now
+          {t("by {name}", { name: fav.owner })} · {t("not in the shops list now")}
         </Typography>
       </Box>
       <FavoriteButton fav={fav} label={fav.shortStoreId} />
@@ -124,12 +126,12 @@ export function FavoritesPage() {
   if (!name) {
     return (
       <Page width="list">
-        <PageHeader title="Favourites" />
+        <PageHeader title={t("Favourites")} />
         <EmptyState
           icon={<FavoriteBorderIcon />}
-          title={address ? "Favourites need a Qortal name" : "Sign in to see your favourites"}
-          description={address ? "Register a name in Hub: your favourites are kept under it." : "Shops and products you keep show here, on every device."}
-          actionLabel={!address && !authenticating ? "Sign in" : undefined}
+          title={address ? t("Favourites need a Qortal name") : t("Sign in to see your favourites")}
+          description={address ? t("Register a name in Hub: your favourites are kept under it.") : t("Shops and products you keep show here, on every device.")}
+          actionLabel={!address && !authenticating ? t("Sign in") : undefined}
           onAction={!address ? signIn : undefined}
         />
       </Page>
@@ -139,31 +141,31 @@ export function FavoritesPage() {
   const loading = status === "loading" || status === "idle";
   return (
     <Page width="grid">
-      <PageHeader title="Favourites" subtitle="The shops and products you keep. Others can see them too: they count towards Most loved." />
+      <PageHeader title={t("Favourites")} subtitle={t("The shops and products you keep. Others can see them too: they count towards Most loved.")} />
       <Box sx={{ borderBottom: 1, borderColor: "divider", mb: 2 }}>
         <Tabs
           value={tab}
           onChange={(_, next: TabKey) => setParams(next === "shops" ? {} : { tab: next }, { replace: true })}
-          aria-label="Favourites"
+          aria-label={t("Favourites")}
           sx={{ "& .MuiTab-root": { minHeight: 48, textTransform: "none", fontWeight: 600 } }}
         >
-          <Tab value="shops" label={`Shops (${shops.length})`} id="favorites-tab-shops" aria-controls="favorites-panel-shops" />
-          <Tab value="products" label={`Products (${products.length})`} id="favorites-tab-products" aria-controls="favorites-panel-products" />
+          <Tab value="shops" label={`${t("Shops")} (${num(shops.length)})`} id="favorites-tab-shops" aria-controls="favorites-panel-shops" />
+          <Tab value="products" label={`${t("Products")} (${num(products.length)})`} id="favorites-tab-products" aria-controls="favorites-panel-products" />
         </Tabs>
       </Box>
       <Box role="tabpanel" id={`favorites-panel-${tab}`} aria-labelledby={`favorites-tab-${tab}`}>
         {status === "error" && list.length === 0 ? (
-          <EmptyState title="Your favourites couldn't be read from your node" actionLabel="Try again" onAction={() => void reload()} />
+          <EmptyState title={t("Your favourites couldn't be read from your node")} actionLabel={t("Try again")} onAction={() => void reload()} />
         ) : tab === "shops" ? (
           shops.length === 0 ? (
             loading ? (
-              <ShopGridSkeleton count={4} label="Loading your favourite shops" />
+              <ShopGridSkeleton count={4} label={t("Loading your favourite shops")} />
             ) : (
-              <EmptyState icon={<FavoriteBorderIcon />} title="No favourite shops yet" description="Add one with the heart on its page, or from its card's menu." actionLabel="Browse shops" onAction={() => navigate("/")} />
+              <EmptyState icon={<FavoriteBorderIcon />} title={t("No favourite shops yet")} description={t("Add one with the heart on its page, or from its card's menu.")} actionLabel={t("Browse shops")} onAction={() => navigate("/")} />
             )
           ) : (
             <>
-              <ShopGridList aria-label="Favourite shops">
+              <ShopGridList aria-label={t("Favourite shops")}>
                 {shops.map((fav) => {
                   const shop = shopOf(fav.owner, fav.shortStoreId);
                   if (shop) return <StoreCard key={fav.identifier} shop={shop} mine={false} onOpen={() => {}} onMenu={(s, anchor) => setMenu({ shop: s, anchor })} />;
@@ -177,10 +179,10 @@ export function FavoritesPage() {
           loading ? (
             <Skeleton variant="rounded" height={88} />
           ) : (
-            <EmptyState icon={<FavoriteBorderIcon />} title="No favourite products yet" description="Add one with the heart on its page." actionLabel="Browse products" onAction={() => navigate("/products")} />
+            <EmptyState icon={<FavoriteBorderIcon />} title={t("No favourite products yet")} description={t("Add one with the heart on its page.")} actionLabel={t("Browse products")} onAction={() => navigate("/products")} />
           )
         ) : (
-          <Box component="ul" aria-label="Favourite products" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+          <Box component="ul" aria-label={t("Favourite products")} sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1 }}>
             {products.map((fav) => (
               <FavoriteProductRow key={fav.identifier} fav={fav} shopTitle={shopOf(fav.owner, fav.shortStoreId)?.title ?? ""} />
             ))}

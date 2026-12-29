@@ -3,8 +3,11 @@
  * apart from the form itself so the form (and its country lists) loads only
  * when a physical order needs it.
  */
-import { US, missingDeliveryFields, type DeliveryInput } from "../../money/order";
+import { US, missingDeliveryFields, type CartLine, type DeliveryInput } from "../../money/order";
 import { STORAGE_PREFIX } from "../../constants/plus";
+import { countryLabel } from "../../delivery/buyerPlace";
+import { shownOptionName } from "../../delivery/model";
+import { t } from "../../i18n/i18n";
 
 /**
  * Delivery addresses buyers chose to keep for their next checkout, per
@@ -87,6 +90,22 @@ export function missingPickupFields(input: DeliveryInput, contact: string): Deli
 export function pickupDelivery(input: DeliveryInput, contact: string): DeliveryInput {
   const note = input.deliveryNote.trim();
   return { ...input, streetAddress: "", city: "", region: "", zipCode: "", deliveryNote: `Contact: ${contact.trim()}.${note ? ` ${note}` : ""}` };
+}
+
+/**
+ * The delivery fee line's title on screen ("Delivery to Portugal, Express"):
+ * the line itself (delivery/model.ts quoteDelivery) goes into the order, in
+ * English. `country` is the address's.
+ */
+export function shownDeliveryTitle(line: CartLine, country: string): string {
+  const title = String(line.product?.title ?? "Delivery");
+  if (title === "Delivery") return t("Delivery");
+  const start = `Delivery to ${country}`;
+  if (!country || !title.startsWith(start)) return title;
+  const option = (line.product as { delivery?: { option?: { name?: unknown } } } | null)?.delivery?.option?.name;
+  const rest = title.slice(start.length);
+  const shown = typeof option === "string" && option ? rest.replace(`, ${option}`, () => `, ${shownOptionName(option)}`) : rest;
+  return t("Delivery to {place}", { place: `${countryLabel(country)}${shown}` });
 }
 
 /** The id of a field's input, so a failed Continue can move focus to the first one to fix. */
