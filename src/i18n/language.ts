@@ -73,6 +73,8 @@ export function hostLanguage(): AppLanguage {
 export function isPageBusy(waited = 0): boolean {
   if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return true;
   const typed = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("textarea, input, .ql-editor")].some((el) => {
+    // A select keeps its value in a hidden text field: nobody typed that.
+    if (el.closest('[aria-hidden="true"]')) return false;
     if (el.classList.contains("ql-editor")) return (el.textContent ?? "").trim() !== "";
     return (el.tagName === "TEXTAREA" || ["text", "search", "number", "tel", "url", "email"].includes(el.type)) && !el.readOnly && el.value.trim() !== "";
   });

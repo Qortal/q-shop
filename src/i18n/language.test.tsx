@@ -75,7 +75,13 @@ describe('the language the app is in', () => {
     document.body.append(field);
     expect(isPageBusy()).toBe(true);
     field.remove();
+    // MUI's select: a value nobody typed, in a hidden field.
+    const select = document.createElement('input');
+    select.value = 'newest';
+    select.setAttribute('aria-hidden', 'true');
+    document.body.append(select);
     expect(isPageBusy()).toBe(false);
+    select.remove();
     await waitFor(() => expect(screen.getByText('de: Sprache')).toBeInTheDocument());
   });
 });
