@@ -72,7 +72,8 @@ const Item = styled("button", {
   background: "transparent",
   cursor: "pointer",
   flex: "1 1 0",
-  minWidth: 44,
+  // Equal widths, but a longer word (a language's) takes the room it needs.
+  minWidth: "min-content",
   minHeight: 44,
   display: "flex",
   // Compact: icon and label side by side, so the bar can be 48 px tall.
