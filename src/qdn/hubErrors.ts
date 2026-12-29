@@ -14,6 +14,12 @@ export function errorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+/** An error's words as a sentence, so another can follow: Hub's and Core's often end without a full stop. */
+export function asSentence(text: string): string {
+  const trimmed = text.trim();
+  return /[.!?…。！？؟]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
 // Hub's user_declined_* strings in all twelve of its languages share these
 // roots (checked against Hub's locales, 108 strings), plus English "cancel".
 const DECLINE = /declin|cancel|rechaz|refus|ablehn|abgelehnt|отклон|拒否|拒绝|kieltäyt|keeldus|rifiut|recus|رفض/i;

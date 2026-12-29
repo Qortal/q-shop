@@ -30,7 +30,7 @@ import { coinRate, needsRate, rateKey } from "../../money/coinRate";
 import { formatPrice, unitPrice } from "../../money/pricing";
 import { paymentRequest, startCheckout, type CheckoutBuyer, type CheckoutStep } from "../../money/checkout";
 import { isDigitalOnly, missingDeliveryFields, type CartLine, type DeliveryInput, type OrderDetails } from "../../money/order";
-import { errorMessage } from "../../qdn/hubErrors";
+import { asSentence, errorMessage } from "../../qdn/hubErrors";
 import { placeNotShipped } from "../../constants/shipping";
 import { LazyDeliveryForm } from "./LazyDeliveryForm";
 import { emptyDelivery, focusFirstMissing, saveDelivery, savedDelivery } from "./delivery";
@@ -96,6 +96,8 @@ type RunState = "waiting" | CheckoutStep | "done" | "declined" | "failed" | "pen
 interface Run {
   state: RunState;
   message?: string;
+  /** Failed where nobody expected it, maybe after the payment went out: never say that nothing was paid. */
+  unexpected?: boolean;
 }
 
 const DELIVERY_PREFIX = "combined";
@@ -129,7 +131,9 @@ function resultText(run: Run, title: string): string {
     case "declined":
       return "You declined the payment. Nothing was paid; it stays in your cart.";
     case "failed":
-      return `${run.message ?? "It failed."} Nothing was paid; it stays in your cart.`;
+      return `${asSentence(run.message ?? "It failed.")} ${
+        run.unexpected ? "If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart, and in My orders." : "Nothing was paid; it stays in your cart."
+      }`;
     case "skipped":
       return "Not paid: it stays in your cart.";
     default:
@@ -435,15 +439,12 @@ export function CombinedCheckoutDialog({
             state: "pending",
             message:
               result.kind === "not-recorded"
-                ? `Paid, but ${result.message.replace(/\.$/, "")}. Finish it under Orders to finish in your cart. Don't pay again.`
+                ? `Paid. ${asSentence(result.message)} You'll find it under Orders to finish in your cart. Don't pay again.`
                 : undefined,
           });
         }
       } catch (error) {
-        set(p.key, {
-          state: "failed",
-          message: `${errorMessage(error, "Something went wrong")}. If Hub showed the payment as sent, don't pay again: look under Orders to finish in your cart.`,
-        });
+        set(p.key, { state: "failed", message: errorMessage(error, "Something went wrong"), unexpected: true });
         stop = true;
       }
       if (stop) {
@@ -682,7 +683,7 @@ export function CombinedCheckoutDialog({
       step === "running" ? null : (
         <>
           <Button onClick={onClose}>Close</Button>
-          {payable.some((p) => runs[p.key]?.state === "done" || runs[p.key]?.state === "pending") && (
+          {payable.some((p) => runs[p.key]?.state === "done" || runs[p.key]?.state === "pending" || runs[p.key]?.unexpected) && (
             <Button variant="contained" onClick={() => navigate("/my-orders")}>
               View my orders
             </Button>
