@@ -15,7 +15,7 @@ export function NextSteps({ shop, digital }: { shop: { title?: string; owner?: s
   const steps = digital
     ? [t("{shop} sends it as the shop says (by Q-Mail, often).", { shop: name }), t("Mark it received in My orders once you have it, then review the shop.")]
     : [
-        away ? awayText(away, shop.title) : dispatch ? `${dispatch}.` : t("{shop} sends it and marks it Shipped.", { shop: name }),
+        away ? awayText(away, shop.title) : dispatch ? t("{sentence}.", { sentence: dispatch }) : t("{shop} sends it and marks it Shipped.", { shop: name }),
         t("My orders shows its status, and the tracking number when the seller adds one."),
         t("When it arrives, mark it delivered, then review the shop."),
       ];

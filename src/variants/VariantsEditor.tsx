@@ -204,7 +204,8 @@ function ValuesField({ label, values, onChange }: { label: string; values: Varia
   const add = () => {
     const next = [...values];
     for (const part of text
-      .split(",")
+      // The Arabic, Chinese and Japanese commas too.
+      .split(/[,،，、]/)
       .map((v) => v.trim().slice(0, MAX_OPTION_TEXT))
       .filter(Boolean)) {
       if (!next.some((v) => v.name.toLowerCase() === part.toLowerCase()) && next.length < MAX_OPTION_VALUES) next.push({ name: part });

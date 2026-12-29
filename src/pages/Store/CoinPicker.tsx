@@ -46,7 +46,7 @@ export function RateNote({ shopCoin, shop }: { shopCoin: ShopCoin; shop?: ShopCo
   if (rateError) {
     return (
       <Typography variant="body2" color="text.secondary" role="status">
-        {noRateText(coin, label)}. {t("Prices the seller set in {coin} still show.", { coin: label })}
+        {t("{sentence}.", { sentence: noRateText(coin, label) })} {t("Prices the seller set in {coin} still show.", { coin: label })}
       </Typography>
     );
   }
