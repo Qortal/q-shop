@@ -5,7 +5,7 @@
  * QORT; the seller sees who won and can message them.
  */
 import { Suspense, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import ShortUniqueId from "short-unique-id";
 import { Alert, Box, Button, Chip, CircularProgress, Collapse, InputAdornment, Link, Skeleton, TextField, Typography } from "@mui/material";
@@ -14,6 +14,7 @@ import HistoryOutlinedIcon from "@mui/icons-material/HistoryOutlined";
 import MailOutlinedIcon from "@mui/icons-material/MailOutlined";
 import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
 import type { RootState } from "../state/store";
+import { setCatalogueHashMap } from "../state/features/globalSlice";
 import { useShellActions } from "../components/layout/shellState";
 import { AmountTag } from "../components/money/PriceTag";
 import { CoinIcon } from "../components/money/CoinIcon";
@@ -31,8 +32,9 @@ import { LeftOutNote, SettlingNote, UntoldNote } from "./ResultNotes";
 import { placeBid, TOO_MANY_BIDS } from "./placeBid";
 import { auctionCheckoutShop, wonLine } from "./auctionCheckout";
 import { isAuctionPaid, noteAuctionPaid } from "./paid";
-import { MAX_BID, timeLeft, type AuctionTerms, type Bid } from "./rules";
+import { auctionTermsOf, MAX_BID, timeLeft, type AuctionTerms, type Bid } from "./rules";
 import { whenText } from "./format";
+import { fetchCatalogue } from "../utils/fetchCatalogues";
 import { lazyWithRetry } from "../utils/lazyWithRetry";
 
 const CheckoutDialog = lazyWithRetry(() => import("../pages/Cart/CheckoutDialog").then((m) => ({ default: m.CheckoutDialog })));
@@ -67,6 +69,7 @@ export function AuctionPanel({
   preview?: boolean;
 }) {
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const user = useSelector((state: RootState) => state.auth.user);
   const { signIn, authenticating } = useShellActions();
   const auction = useAuction(productId, terms, owner);
@@ -146,7 +149,8 @@ export function AuctionPanel({
     void submit(amount);
   };
 
-  // The winner pays what the latest bids say, never what the page showed earlier.
+  // The winner pays what the latest bids say, never what the page showed earlier; by the auction's terms
+  // as they are now, too, as the seller can have voided the bid or moved the end since it was opened.
   const pay = async () => {
     if (checking || !winner) return;
     if (!buyer) {
@@ -155,10 +159,14 @@ export function AuctionPanel({
     }
     setChecking(true);
     setNotice(null);
-    const read = await auction.refresh();
+    const [read, catalogue] = await Promise.all([auction.refresh(), fetchCatalogue(owner, catalogueId, { fresh: true }).catch(() => null)]);
     setChecking(false);
     if (read && !read.complete) return setNotice({ severity: "error", text: TOO_MANY_BIDS });
-    if (!read?.told) return setNotice({ severity: "error", text: "Couldn't confirm the result with your node. Try again in a moment." });
+    if (!read?.told || !catalogue) return setNotice({ severity: "error", text: "Couldn't confirm the result with your node. Try again in a moment." });
+    if (JSON.stringify(auctionTermsOf(catalogue.products[productId])) !== JSON.stringify(terms)) {
+      dispatch(setCatalogueHashMap(catalogue));
+      return setNotice({ severity: "warning", text: "The seller has changed this auction since you opened it. Check it again." });
+    }
     const latest = read.state.winner;
     if (!latest || !isSameBid(latest, winner)) return setNotice({ severity: "warning", text: "The result changed with the latest bids. Check it again." });
     setCheckout(latest);

@@ -363,6 +363,32 @@ describe("who won an auction", { timeout: 20_000 }, () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("lets nobody pay by terms the seller has changed since the page was opened", async () => {
+    const mine = bid("Buyer+One", "MINE01", 15.5, end - HOUR);
+    const rows = [bid("Cy", "CCC333", 12, end - DAY), mine];
+    const world = auctionWorld(terms);
+    renderAuction(world, () => rows);
+    const panel = await screen.findByRole("region", { name: "Auction" });
+    const pay = await within(panel).findByRole("button", { name: "Pay 15.50 QORT" });
+    const { products } = world.shops[0];
+    products[11] = { ...products[11], auction: { ...terms, voided: [mine.identifier] } } as (typeof products)[number];
+    fireEvent.click(pay);
+    expect(await within(panel).findByText("The seller has changed this auction since you opened it. Check it again.")).toBeInTheDocument();
+    expect(await within(panel).findByText("Won by Cy for 12.00 QORT.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("lets nobody pay when the node can't give the auction's terms as they are now", async () => {
+    const world = auctionWorld(terms);
+    renderAuction(world, () => [bid("Buyer+One", "MINE01", 15.5, end - DAY)]);
+    const panel = await screen.findByRole("region", { name: "Auction" });
+    const pay = await within(panel).findByRole("button", { name: "Pay 15.50 QORT" });
+    world.shops = [];
+    fireEvent.click(pay);
+    expect(await within(panel).findByText("Couldn't confirm the result with your node. Try again in a moment.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("still lets the winner pay when only a late bid came in since", async () => {
     const rows = [bid("Buyer+One", "MINE01", 15.5, end - DAY)];
     const { panel } = await watch(() => rows, terms, "Buyer+One");
