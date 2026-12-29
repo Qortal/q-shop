@@ -546,7 +546,7 @@
   "Couldn't copy here. Select the text and copy it yourself.": "无法在此复制。请选中文本后自行复制。",
   "Couldn't copy: select the text instead": "无法复制：请选中文本后自行复制",
   "Couldn't end the auction. Try again.": "无法结束拍卖。请重试。",
-  "Couldn't find the winner's account.": "找不到中标者的账户。",
+  "Couldn't find the winner's account.": "找不到拍得者的账户。",
   "Couldn't list your shop's catalogues on your node, so nothing was deleted. Try again in a minute.": "无法在你的节点上列出店铺的目录，因此未删除任何内容。请过一分钟再试。",
   "Couldn't load assets from your node.": "无法从你的节点加载资产。",
   "Couldn't load more orders.": "无法加载更多订单。",
