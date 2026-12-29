@@ -2774,6 +2774,8 @@
   "available first": "сначала доступные",
   "buyers don't see it until it has some": "покупатели не видят её, пока в ней нет товаров",
   "by {name}": "Продавец: {name}",
+  "by {name} ## owner": "Владелец: {name}",
+  "by {name} ## publisher": "Опубликовано: {name}",
   "carousel": "карусель",
   "checked {done} of {total}": "проверено {done} из {total}",
   "close": "закрыть",

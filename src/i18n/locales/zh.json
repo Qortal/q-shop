@@ -2609,6 +2609,8 @@
   "available first": "在售优先",
   "buyers don't see it until it has some": "添加商品前买家看不到它",
   "by {name}": "来自 {name}",
+  "by {name} ## owner": "所有者：{name}",
+  "by {name} ## publisher": "发布者：{name}",
   "carousel": "轮播图",
   "checked {done} of {total}": "已查看 {done}/{total}",
   "close": "关闭",

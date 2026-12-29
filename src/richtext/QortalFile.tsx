@@ -115,7 +115,7 @@ export function QortalFile({ embed }: { embed: FileEmbed }) {
   const [preview, setPreview] = useState(false);
   const pdf = isPdf(embed);
   const name = embed.title || embed.filename || t("File");
-  const details = [embed.title && embed.filename && embed.filename !== embed.title ? embed.filename : "", formatBytes(embed.size), t("by {name}", { name: embed.name })]
+  const details = [embed.title && embed.filename && embed.filename !== embed.title ? embed.filename : "", formatBytes(embed.size), tc("publisher", "by {name}", { name: embed.name })]
     .filter(Boolean)
     .join(" · ");
   const qshare = embed.link?.toLowerCase().startsWith("qortal://app/q-share/");

@@ -2719,6 +2719,8 @@
   "available first": "disponíveis primeiro",
   "buyers don't see it until it has some": "os compradores só a veem quando tiver algum",
   "by {name}": "por {name}",
+  "by {name} ## owner": "de {name}",
+  "by {name} ## publisher": "por {name}",
   "carousel": "carrossel",
   "checked {done} of {total}": "{done} de {total} verificadas",
   "close": "fechar",

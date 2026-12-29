@@ -33,7 +33,7 @@ import { publishMedia } from "./publishMedia";
 import { useQtubeThumbnail } from "./useQtubeThumbnail";
 import { formatBytes } from "./QortalFile";
 import { formatDate } from "../i18n/format";
-import { msg, t, tn, tr } from "../i18n/i18n";
+import { msg, t, tn, tr, tc } from "../i18n/i18n";
 import { T } from "../i18n/T";
 
 const PAGE = 20;
@@ -411,7 +411,7 @@ export function AddVideoDialog({
           <Box role="status" sx={{ p: 1.5, border: 1, borderColor: "divider", borderRadius: 2 }}>
             <Typography sx={{ fontWeight: 600, overflowWrap: "anywhere" }}>{found.title || t("Video")}</Typography>
             <Typography variant="body2" color="text.secondary">
-              {t("by {name}", { name: found.name })}
+              {tc("publisher", "by {name}", { name: found.name })}
             </Typography>
           </Box>
         )}

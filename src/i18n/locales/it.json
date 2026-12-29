@@ -2719,6 +2719,8 @@
   "available first": "prima i disponibili",
   "buyers don't see it until it has some": "gli acquirenti non la vedono finché non ne ha",
   "by {name}": "di {name}",
+  "by {name} ## owner": "di {name}",
+  "by {name} ## publisher": "di {name}",
   "carousel": "carosello",
   "checked {done} of {total}": "controllati {done} di {total}",
   "close": "chiudi",

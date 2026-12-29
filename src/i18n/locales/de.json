@@ -2664,6 +2664,8 @@
   "available first": "verfügbare zuerst",
   "buyers don't see it until it has some": "Käufer sehen sie erst, wenn sie Produkte enthält",
   "by {name}": "von {name}",
+  "by {name} ## owner": "von {name}",
+  "by {name} ## publisher": "von {name}",
   "carousel": "Karussell",
   "checked {done} of {total}": "{done} von {total} geprüft",
   "close": "schließen",

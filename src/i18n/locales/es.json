@@ -433,7 +433,7 @@
     "other": "Comprar en {n} tiendas",
     "many": "Comprar en {n} tiendas"
   },
-  "Check out {shop}": "Comprar en {shop}",
+  "Check out {shop}": "Finalizar compra en {shop}",
   "Check that Hub is connected to your node, then try again.": "Comprueba que Hub esté conectado a tu nodo e inténtalo de nuevo.",
   "Check that your node is running, then try again.": "Comprueba que tu nodo esté en marcha e inténtalo de nuevo.",
   "Check the amount from which delivery is free.": "Revisa el importe a partir del cual el envío es gratis.",
@@ -2719,6 +2719,8 @@
   "available first": "primero los disponibles",
   "buyers don't see it until it has some": "los compradores no la ven hasta que tenga alguno",
   "by {name}": "de {name}",
+  "by {name} ## owner": "de {name}",
+  "by {name} ## publisher": "de {name}",
   "carousel": "carrusel",
   "checked {done} of {total}": "comprobadas {done} de {total}",
   "close": "cerrar",

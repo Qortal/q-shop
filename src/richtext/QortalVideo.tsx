@@ -19,7 +19,7 @@ import { resourcePath } from "../qdn/search";
 import type { VideoEmbed } from "./embeds";
 import { useOpenQortalLink } from "./QortalText";
 import { useQtubeThumbnail } from "./useQtubeThumbnail";
-import { t } from "../i18n/i18n";
+import { t, tc } from "../i18n/i18n";
 
 type Phase = "idle" | "fetching" | "ready" | "failed";
 
@@ -148,7 +148,7 @@ export function QortalVideo({ embed }: { embed: VideoEmbed }) {
           {title}
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: "anywhere" }}>
-          {t("by {name}", { name: embed.name })}
+          {tc("publisher", "by {name}", { name: embed.name })}
         </Typography>
         {embed.link?.toLowerCase().startsWith("qortal://app/q-tube/") && (
           <Link href={embed.link} onClick={(event) => openLink(event, embed.link!)} className="qortal-link" variant="body2" underline="always" sx={{ display: "inline-flex", alignItems: "center", minHeight: 44 }}>

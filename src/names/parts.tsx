@@ -13,7 +13,7 @@ import { timeLeft, type AuctionState } from "../auctions/rules";
 import { POLL_MS, standingBy } from "../auctions/useAuction";
 import { explorerAccountLink, primaryNameOf, shortAddress } from "./market";
 import { auctionKey, fetchNameBids, type NameAuction } from "./auctions";
-import { t } from "../i18n/i18n";
+import { t, tc } from "../i18n/i18n";
 
 /** The seller's primary name (or their address while it loads, or when they have none). */
 export function useSellerName(owner: string, enabled = true): string | null {
@@ -40,7 +40,7 @@ export function SellerLine({ owner, enabled = true }: { owner: string; enabled?:
         </Box>
       )}
       <Box component="span" title={name ?? owner} sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {t("by {name}", { name: name ?? shortAddress(owner) })}
+        {tc("owner", "by {name}", { name: name ?? shortAddress(owner) })}
       </Box>
     </Typography>
   );
