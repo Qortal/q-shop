@@ -2,7 +2,7 @@
  * The version shown in Settings → About and the changelog dialog. Keep it in
  * step with package.json's "version" (a test checks).
  */
-export const APP_VERSION = "2.0.2";
+export const APP_VERSION = "2.1.0";
 
 export interface Release {
   version: string;
@@ -14,17 +14,21 @@ export interface Release {
 /** Newest first. */
 export const CHANGELOG: Release[] = [
   {
-    version: "2.0.2",
+    version: "2.1.0",
     date: "2026-12-29",
-    title: "An auction's winner is named once every bid is checked",
+    title: "Q-Shop in twelve languages, and auction winners named once every bid is checked",
     notes: [
-      "A bid counts only if a block had it within ten minutes of the time it claims, and every bid is checked, not only the leading one. So an auction's winner shows about ten minutes after the end, instead of three.",
-      "Until then, the auction says that its last bids are still being checked. When your node can't tell the result, it says that too and keeps trying, and nobody can pay.",
+      "Q-Shop speaks the twelve languages of Qortal Hub: Arabic, Chinese, English, Estonian, Finnish, French, German, Italian, Japanese, Portuguese, Russian and Spanish. It opens in Hub's language and follows it when you change it there; Settings → Language picks another.",
+      "Shops, products and messages stay in the language they were written in, and what Q-Shop publishes or sends is the same in every language. Prices are written the same way everywhere. This list of what's new is in English.",
+      "The translations are new. If a word is wrong in your language, tell us and it is put right.",
+      "Auctions: a bid counts only if a block had it within ten minutes of the time it claims, and every bid is checked, not only the leading one. So an auction's winner shows about ten minutes after the end, instead of three. Until then, the auction says that its last bids are still being checked.",
+      "When your node can't tell an auction's result, Q-Shop says so and keeps trying, and nobody can pay. An auction's result needs Qortal Core 6.1 or later on your node.",
       "Paying for an auction, signing a name over to its winner, listing it for them and ending an auction read the bids again first, and stop if the result has changed. Paying also checks whether the seller has changed the auction since you opened it.",
       "Bids that can't be loaded show a warning with Try again. An auction whose bids couldn't be read used to look like one without bids.",
-      "An auction of a name is listed only when the seller it names published it.",
-      "The Names app checks the bids on a name the same way from its version 1.0.1, so both apps name the same winner.",
-      "An auction's result needs Qortal Core 6.1 or later on your node.",
+      "An auction of a name is listed only when the seller it names published it. The Names app checks the bids on a name the same way from its version 1.0.1, so both apps name the same winner.",
+      "Checking out several shops at once: when something unexpected goes wrong while paying, Q-Shop no longer says that nothing was paid. It tells you not to pay again if Hub showed the payment as sent, and where to look for the order.",
+      "Sellers: texts about changes that wait name the Publish changes button, instead of a \"Ready to publish\" list that is no longer there.",
+      "A variant's values can be separated with Arabic, Chinese and Japanese commas too, and screen readers say what a pickup point's day buttons are for.",
     ],
   },
   {
